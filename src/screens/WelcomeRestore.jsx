@@ -1,11 +1,13 @@
-import { DatabaseBackup, FolderOpen, History as HistoryIc } from 'lucide-react'
+import { DatabaseBackup, FolderOpen, History as HistoryIc, CloudDownload } from 'lucide-react'
+import { driveAvailable } from '../drive.js'
+import { restoreFromDrive } from '../driveSync.js'
 import { useEffect, useRef, useState } from 'react'
 import { listSnapshots } from '../autoBackup.js'
 import { parseBackup, backupSummary } from '../store.js'
 
 // Mostrata quando l'app si apre senza dati su questo dispositivo.
 // Su iPhone ogni icona sulla Home e Safari hanno memorie separate: un'icona nuova parte vuota.
-export default function WelcomeRestore({ setData, onClose }) {
+export default function WelcomeRestore({ data, setData, onClose }) {
   const fileInput = useRef(null)
   const [snap, setSnap] = useState(null)
   const [error, setError] = useState('')
@@ -42,7 +44,12 @@ export default function WelcomeRestore({ setData, onClose }) {
             <HistoryIc size={17} strokeWidth={2.2} aria-hidden /> Ripristina la copia automatica
           </button>
         )}
-        <button className={`btn wide ${snap ? '' : 'primary'}`} onClick={() => fileInput.current.click()}>
+        {driveAvailable() && (
+          <button className={`btn wide ${snap ? '' : 'primary'}`} onClick={() => restoreFromDrive(data, setData, { askFirst: false })}>
+            <CloudDownload size={17} strokeWidth={2.2} aria-hidden /> Ripristina da Google Drive
+          </button>
+        )}
+        <button className={`btn wide ${snap || driveAvailable() ? '' : 'primary'}`} onClick={() => fileInput.current.click()}>
           <FolderOpen size={17} strokeWidth={2.2} aria-hidden /> Ripristina da file
         </button>
         <input ref={fileInput} type="file" hidden onChange={fromFile} />

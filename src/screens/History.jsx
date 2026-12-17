@@ -4,12 +4,15 @@ import { FbIcon } from '../icons.jsx'
 import { Download, Upload, ShieldCheck, ChartLine, History as HistoryIc } from 'lucide-react'
 import { EXERCISE_FEEDBACK, findFeedback, formatDate, formatDuration, exportBackup, autoBackupOn, daysSince, parseBackup, confirmRestore } from '../store.js'
 import { BackupReminder } from '../components.jsx'
+import DriveCard from './DriveCard.jsx'
+import { useDrive } from '../drive.js'
 
 export default function History({ data, setData, go }) {
   const fileInput = useRef(null)
 
   const exportData = () => exportBackup(data, setData)
   const autoOn = autoBackupOn(data)
+  const onDrive = !!useDrive().folderId
 
   // Copie automatiche interne (aggiornate a ogni modifica)
   const [snaps, setSnaps] = useState([])
@@ -95,7 +98,7 @@ export default function History({ data, setData, go }) {
                 {data.settings?.lastBackupAt
                   ? `Ultimo backup ${daysSince(data.settings.lastBackupAt) === 0 ? 'oggi' : `${daysSince(data.settings.lastBackupAt)} giorni fa`}`
                   : 'Nessun backup eseguito'}
-                {' · '}dati salvati solo su questo dispositivo
+                {' · '}{onDrive ? 'copia anche su Google Drive' : 'dati salvati solo su questo dispositivo'}
               </p>
             </div>
           </div>
@@ -139,6 +142,7 @@ export default function History({ data, setData, go }) {
             </div>
           )}
         </div>
+        <DriveCard data={data} setData={setData} />
         <div className="backup-card">
           <div className="backup-head">
             <span className="backup-ic"><HistoryIc size={20} strokeWidth={2} aria-hidden /></span>

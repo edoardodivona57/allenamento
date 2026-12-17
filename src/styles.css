@@ -1054,3 +1054,15 @@ input:-webkit-autofill-strong-password, input:-webkit-autofill-and-obscured { ba
 .welcome-sheet p { margin: 0; }
 .welcome-ic { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
 .welcome-tip { padding: 12px 14px; border-radius: var(--r-sm); background: var(--surface-2); line-height: 1.45; }
+
+/* Google Drive */
+.backup-ic.drive-on { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+.drive-note { margin: 0; line-height: 1.45; }
+.drive-folder { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: var(--r-sm); background: var(--surface-2); }
+.drive-folder > svg { flex-shrink: 0; color: var(--muted); }
+.drive-folder input { flex: 1; min-width: 0; padding: 8px 10px; }
+.drive-path { flex: 1; min-width: 0; line-height: 1.4; overflow-wrap: anywhere; }
+.drive-status { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.drive-status.ok { color: var(--ok); }
+.drive-status.warn { color: #f5b83d; }
+.drive-unlink { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; color: var(--muted); }
