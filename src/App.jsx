@@ -1,6 +1,6 @@
 import { TrainIcon, ProgramsIcon, HistoryIcon, ProfileIcon } from './tabIcons.jsx'
 import { useEffect, useState } from 'react'
-import { useData, autoCloseIfIdle, dataSignature, hasUserData, exportBackup } from './store.js'
+import { useData, autoBackupOn, autoCloseIfIdle, dataSignature, hasUserData, exportBackup } from './store.js'
 import Train from './screens/Train.jsx'
 import Programs from './screens/Programs.jsx'
 import ProgramEditor from './screens/ProgramEditor.jsx'
@@ -90,6 +90,7 @@ export default function App() {
     settledSig === sig &&
     ['train', 'programs', 'history', 'profile'].includes(view.name) &&
     hasUserData(data) &&
+    !autoBackupOn(data) &&
     st.backupSig !== sig &&
     !snoozed
   const backupToast = askBackup && (
