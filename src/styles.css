@@ -914,3 +914,7 @@ h1 { font-weight: 800; letter-spacing: -0.03em; font-size: 34px; }
 .back { justify-content: center; }
 .toast.backup-toast { top: auto; bottom: calc(84px + var(--safe-bottom)); background: #1d1e22; }
 .measure-btn { width: 100%; min-height: 50px; font-size: 16px; }
+.resume { cursor: pointer; }
+.resume-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+.resume-actions .btn { min-height: 42px; background: rgba(0, 0, 0, 0.22); color: #fff; }
+.resume-actions .btn.ghost { background: transparent; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35); }
