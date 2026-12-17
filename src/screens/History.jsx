@@ -1,6 +1,7 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { listSnapshots } from '../autoBackup.js'
 import { FbIcon } from '../icons.jsx'
-import { Download, Upload, ShieldCheck, ChartLine } from 'lucide-react'
+import { Download, Upload, ShieldCheck, ChartLine, History as HistoryIc } from 'lucide-react'
 import { EXERCISE_FEEDBACK, findFeedback, formatDate, formatDuration, exportBackup, daysSince, parseBackup, confirmRestore } from '../store.js'
 import { BackupReminder } from '../components.jsx'
 
@@ -8,6 +9,22 @@ export default function History({ data, setData, go }) {
   const fileInput = useRef(null)
 
   const exportData = () => exportBackup(data, setData)
+
+  // Copie automatiche interne (aggiornate a ogni modifica)
+  const [snaps, setSnaps] = useState([])
+  const [showSnaps, setShowSnaps] = useState(false)
+  useEffect(() => {
+    const t = setTimeout(() => listSnapshots().then(setSnaps), 2600)
+    return () => clearTimeout(t)
+  }, [data])
+  const restoreSnap = (snap) => {
+    const backup = parseBackup(JSON.stringify(snap.data))
+    if (!backup || !confirmRestore(backup)) return
+    setData(backup)
+    alert('Copia ripristinata.')
+  }
+  const snapLabel = (iso) =>
+    new Date(iso).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
   const importData = async (e) => {
     const file = e.target.files[0]
@@ -89,6 +106,42 @@ export default function History({ data, setData, go }) {
             </button>
           </div>
           <input ref={fileInput} type="file" hidden onChange={importData} />
+          <p className="muted small backup-note">
+            Il file si chiama sempre gym-bro-backup.json: salvalo nella stessa cartella di File e scegli Sostituisci per
+            tenere solo l'ultimo.
+          </p>
+        </div>
+        <div className="backup-card">
+          <div className="backup-head">
+            <span className="backup-ic"><HistoryIc size={20} strokeWidth={2} aria-hidden /></span>
+            <div>
+              <strong>Copia automatica</strong>
+              <p className="muted small">
+                {snaps.length ? `Aggiornata ${snapLabel(snaps[0].savedAt)}` : 'Si crea alla prossima modifica'}
+                {' · '}a ogni modifica, sul telefono. Non sostituisce il file se cancelli l'app.
+              </p>
+            </div>
+          </div>
+          {snaps.length > 0 && (
+            <button className="btn small" onClick={() => setShowSnaps((v) => !v)}>
+              {showSnaps ? 'Nascondi copie' : `Vedi copie (${snaps.length})`}
+            </button>
+          )}
+          {showSnaps && (
+            <div className="snap-list">
+              {snaps.map((s, i) => (
+                <div key={s.key} className="snap-row">
+                  <div>
+                    <strong className="small">{i === 0 && s.key === 'latest' ? 'Ultima' : 'Giornaliera'}</strong>
+                    <div className="muted small">
+                      {snapLabel(s.savedAt)} · {(s.data.programs || []).length} programmi · {(s.data.history || []).length} allenamenti
+                    </div>
+                  </div>
+                  <button className="btn small ghost" onClick={() => restoreSnap(s)}>Ripristina</button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
     </>
