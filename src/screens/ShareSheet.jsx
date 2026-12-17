@@ -1,3 +1,4 @@
+import { Lock, Share } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { encodeProgram, shareUrl, programFile } from '../share.js'
 
@@ -25,7 +26,7 @@ export default function ShareSheet({ program, onClose }) {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url)
-      setStatus('✓ Link copiato')
+      setStatus('Link copiato')
     } catch {
       setStatus('Copia non riuscita: tieni premuto sul link qui sotto per copiarlo.')
     }
@@ -56,7 +57,7 @@ export default function ShareSheet({ program, onClose }) {
         <div className="sheet-head">
           <h2>Condividi scheda</h2>
           <button className="icon-btn" onClick={onClose} aria-label="Chiudi">
-            ✕
+            <X size={20} strokeWidth={2.2} aria-hidden />
           </button>
         </div>
         <div className="card">
@@ -65,12 +66,12 @@ export default function ShareSheet({ program, onClose }) {
             {program.days.length} giorni · {exCount} esercizi
           </span>
           <span className="small share-note">
-            🔒 Condividi solo la struttura della scheda: giorni, esercizi, serie, reps, recuperi e note. Pesi, storico e
+            <Lock size={14} strokeWidth={2.2} aria-hidden /> Condividi solo la struttura della scheda: giorni, esercizi, serie, reps, recuperi e note. Pesi, storico e
             profilo restano sul tuo telefono.
           </span>
         </div>
         <button className="btn primary wide" disabled={!url} onClick={shareLink}>
-          ↗ Condividi link
+          <Share size={17} strokeWidth={2.2} aria-hidden /> Condividi link
         </button>
         <div className="row">
           <button className="btn grow" disabled={!url} onClick={copy}>

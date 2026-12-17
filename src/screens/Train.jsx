@@ -1,4 +1,6 @@
+import { Play } from 'lucide-react'
 import { useState } from 'react'
+import { BackupReminder } from '../components.jsx'
 import { newWorkout, formatDate, mesoWeek } from '../store.js'
 
 export default function Train({ data, setData, go }) {
@@ -20,6 +22,7 @@ export default function Train({ data, setData, go }) {
       <header className="page-header">
         <h1>Allenati</h1>
       </header>
+      <BackupReminder data={data} setData={setData} />
 
       {active && (() => {
         const done = active.exercises.reduce((n, e) => n + e.setsLog.filter((x) => x.done).length, 0)
@@ -36,7 +39,7 @@ export default function Train({ data, setData, go }) {
                 <strong className="resume-day">{active.dayName}</strong>
                 <span className="resume-prog ellipsis">{active.programName}</span>
               </div>
-              <span className="resume-btn">Riprendi ▶</span>
+              <span className="resume-btn">Riprendi <Play size={14} strokeWidth={2.2} aria-hidden /></span>
             </div>
             <div className="resume-progress">
               <div className="resume-bar">
@@ -80,7 +83,7 @@ export default function Train({ data, setData, go }) {
                     <span key={i} className={`mw ${i + 1 === mw.week ? 'cur' : ''} ${i + 1 < mw.week ? 'past' : ''} ${program.meso.deload && i + 1 === mw.weeks ? 'dl' : ''}`} />
                   ))}
                 </div>
-                <strong>{mw.deload ? '🛌 Settimana di scarico' : `Settimana ${mw.week} di ${mw.weeks}`}</strong>
+                <strong>{mw.deload ? 'Settimana di scarico' : `Settimana ${mw.week} di ${mw.weeks}`}</strong>
                 <span className="muted small">
                   {mw.deload
                     ? 'Metà serie, carichi −10% e RIR 3+: recuperi la fatica accumulata.'
@@ -110,7 +113,7 @@ export default function Train({ data, setData, go }) {
                     </div>
                     <div className="muted small ellipsis">{day.exercises.map((e) => e.name).join(', ')}</div>
                   </div>
-                  <span className="go">▶</span>
+                  <span className="go"><Play size={16} strokeWidth={2.2} aria-hidden /></span>
                 </button>
               )
             })}

@@ -1,3 +1,4 @@
+import { List } from 'lucide-react'
 import { useState } from 'react'
 import { uid, formatDate } from '../store.js'
 import { InfoSheet, Sparkline, smoothPath } from './Analysis.jsx'
@@ -51,7 +52,7 @@ function MeasureSheet({ initial, previous, onSave, onDelete, onClose, onInfo }) 
         <div className="sheet-head">
           <h2>{onDelete ? 'Modifica misure' : 'Nuove misure'}</h2>
           <button className="icon-btn" onClick={onClose} aria-label="Chiudi">
-            ✕
+            <X size={20} strokeWidth={2.2} aria-hidden />
           </button>
         </div>
         <label className="field">
@@ -240,7 +241,7 @@ function MetricDetail({ metric, list, onBack, onEdit }) {
             )}
           </div>
           <button className="card list-row" onClick={() => setShowAll(!showAll)}>
-            <span className="list-icon">☰</span>
+            <span className="list-icon"><List size={18} strokeWidth={2.2} aria-hidden /></span>
             <strong>{showAll ? 'Nascondi i dati' : 'Visualizza tutti i dati'}</strong>
           </button>
           {showAll && (

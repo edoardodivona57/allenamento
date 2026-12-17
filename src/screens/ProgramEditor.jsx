@@ -1,3 +1,4 @@
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Share, Timer } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { uid, mesoWeek } from '../store.js'
 import { EXERCISE_LIBRARY, MUSCLES, musclesOf } from '../exercises.js'
@@ -60,7 +61,7 @@ function ExerciseSheet({ initial, isNew, knownNames, onSave, onDelete, onMove, o
         <div className="sheet-head">
           <h2>{isNew ? 'Nuovo esercizio' : 'Modifica esercizio'}</h2>
           <button className="icon-btn" onClick={onClose} aria-label="Chiudi">
-            ✕
+            <X size={20} strokeWidth={2.2} aria-hidden />
           </button>
         </div>
 
@@ -158,10 +159,10 @@ function ExerciseSheet({ initial, isNew, knownNames, onSave, onDelete, onMove, o
         {!isNew && (
           <div className="row">
             <button className="btn small" onClick={() => onMove(-1)}>
-              ↑ Sposta su
+              <ArrowUp size={16} strokeWidth={2.2} aria-hidden /> Sposta su
             </button>
             <button className="btn small" onClick={() => onMove(1)}>
-              ↓ Sposta giù
+              <ArrowDown size={16} strokeWidth={2.2} aria-hidden /> Sposta giù
             </button>
           </div>
         )}
@@ -326,7 +327,7 @@ export default function ProgramEditor({ data, setData, go, programId }) {
         onBack={() => go('programs')}
         right={
           <button className="sq-btn" onClick={() => setSharing(true)} aria-label="Condividi">
-            ↗
+            <Share size={18} strokeWidth={2.2} aria-hidden />
           </button>
         }
       />
@@ -399,12 +400,12 @@ export default function ProgramEditor({ data, setData, go, programId }) {
                   <span>
                     <b>{ex.sets}</b> × <b>{ex.reps}</b>
                   </span>
-                  {Number(ex.rest) > 0 && <span>⏱ {mmss(Number(ex.rest))}</span>}
+                  {Number(ex.rest) > 0 && <span><Timer size={13} strokeWidth={2.2} aria-hidden /> {mmss(Number(ex.rest))}</span>}
                   {ex.rir !== undefined && ex.rir !== '' && <span>RIR {ex.rir}</span>}
                 </div>
                 {ex.notes && <span className="muted small ellipsis">{ex.notes}</span>}
               </div>
-              <span className="chev">›</span>
+              <span className="chev"><ChevronRight size={18} strokeWidth={2.2} aria-hidden /></span>
             </button>
           ))}
 
@@ -426,14 +427,14 @@ export default function ProgramEditor({ data, setData, go, programId }) {
               onClick={() => update((p) => ({ ...p, days: move(p.days, dayIndex, -1) }))}
               disabled={dayIndex === 0}
             >
-              ← Sposta
+              <ArrowLeft size={16} strokeWidth={2.2} aria-hidden /> Sposta
             </button>
             <button
               className="btn small ghost"
               onClick={() => update((p) => ({ ...p, days: move(p.days, dayIndex, 1) }))}
               disabled={dayIndex === program.days.length - 1}
             >
-              Sposta →
+              Sposta <ArrowRight size={16} strokeWidth={2.2} aria-hidden />
             </button>
             <button className="btn small ghost" onClick={duplicateDay}>
               ⧉ Duplica giorno

@@ -1,3 +1,4 @@
+import { ArrowLeftRight, ClipboardList, Download, Plus } from 'lucide-react'
 import { uid } from '../store.js'
 
 export default function Programs({ data, setData, go, onImport }) {
@@ -28,22 +29,22 @@ export default function Programs({ data, setData, go, onImport }) {
         </div>
         <div className="row">
           <button className="btn small" onClick={onImport}>
-            ⬇ Importa
+            <Download size={16} strokeWidth={2.2} aria-hidden /> Importa
           </button>
           {data.programs.length >= 2 && (
             <button className="btn small" onClick={() => go('compare')}>
-              ⇄
+              <ArrowLeftRight size={16} strokeWidth={2.2} aria-hidden />
             </button>
           )}
           <button className="btn primary small" onClick={create}>
-            + Nuovo
+            <Plus size={16} strokeWidth={2.2} aria-hidden /> Nuovo
           </button>
         </div>
       </header>
 
       {data.programs.length === 0 && (
         <div className="empty">
-          <div className="big-emoji">📋</div>
+          <div className="big-emoji"><ClipboardList size={44} strokeWidth={2.2} aria-hidden /></div>
           <p className="muted">Nessun programma ancora. Creane uno per iniziare.</p>
           <button className="btn primary" onClick={create}>
             Crea programma

@@ -1,3 +1,4 @@
+import { ClipboardPaste, FileUp } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { decodeProgram, extractCode, toProgram, validate, isStandalone } from '../share.js'
 
@@ -67,7 +68,7 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
         <div className="sheet-head">
           <h2>Importa scheda</h2>
           <button className="icon-btn" onClick={onClose} aria-label="Chiudi">
-            ✕
+            <X size={20} strokeWidth={2.2} aria-hidden />
           </button>
         </div>
 
@@ -79,7 +80,7 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
               dalla Home, vai in Programmi → Importa e incollalo.
             </span>
             <button className="btn small" onClick={copyLink}>
-              {copied ? '✓ Link copiato' : 'Copia link'}
+              {copied ? 'Link copiato' : 'Copia link'}
             </button>
           </div>
         )}
@@ -102,11 +103,11 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
                     }
                   }}
                 >
-                  📋 Incolla
+                  <ClipboardPaste size={16} strokeWidth={2.2} aria-hidden /> Incolla
                 </button>
               )}
               <button className="btn small" onClick={() => fileInput.current.click()}>
-                📄 Da file
+                <FileUp size={16} strokeWidth={2.2} aria-hidden /> Da file
               </button>
               <input ref={fileInput} type="file" accept="application/json,.json" hidden onChange={readFile} />
             </div>

@@ -1,3 +1,4 @@
+import { Dumbbell, ClipboardList, ChartLine, UserRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useData, autoCloseIfIdle } from './store.js'
 import Train from './screens/Train.jsx'
@@ -11,10 +12,10 @@ import Compare from './screens/Compare.jsx'
 import ImportSheet from './screens/ImportSheet.jsx'
 
 const TABS = [
-  { id: 'train', icon: '🏋️', label: 'Allenati' },
-  { id: 'programs', icon: '📋', label: 'Programmi' },
-  { id: 'history', icon: '📈', label: 'Storico' },
-  { id: 'profile', icon: '👤', label: 'Profilo' },
+  { id: 'train', icon: Dumbbell, label: 'Allenati' },
+  { id: 'programs', icon: ClipboardList, label: 'Programmi' },
+  { id: 'history', icon: ChartLine, label: 'Storico' },
+  { id: 'profile', icon: UserRound, label: 'Profilo' },
 ]
 
 export default function App() {
@@ -151,7 +152,7 @@ export default function App() {
       <nav className="tabbar">
         {TABS.map((t) => (
           <button key={t.id} className={activeTab === t.id ? 'tab active' : 'tab'} onClick={() => go(t.id)}>
-            <span className="tab-icon">{t.icon}</span>
+            <span className="tab-icon"><t.icon size={22} strokeWidth={activeTab === t.id ? 2.4 : 1.9} aria-hidden /></span>
             <span>{t.label}</span>
           </button>
         ))}

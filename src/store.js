@@ -164,3 +164,27 @@ export function autoCloseIfIdle(data, now = Date.now()) {
     data: { ...data, active: null, history: anyDone ? [closed, ...data.history] : data.history },
   }
 }
+
+// Promemoria backup: dopo 14 giorni senza backup (da quando ci sono allenamenti salvati)
+export const BACKUP_REMINDER_DAYS = 14
+export function backupDue(data, now = Date.now()) {
+  if (!data.history?.length) return false
+  const st = data.settings || {}
+  if (st.backupSnoozeUntil && now < new Date(st.backupSnoozeUntil).getTime()) return false
+  const ref = st.lastBackupAt || data.history.reduce((m, w) => (w.finishedAt < m ? w.finishedAt : m), data.history[0].finishedAt)
+  return now - new Date(ref).getTime() >= BACKUP_REMINDER_DAYS * 86400000
+}
+export function daysSince(iso, now = Date.now()) {
+  return iso ? Math.floor((now - new Date(iso).getTime()) / 86400000) : null
+}
+export function exportBackup(data, setData) {
+  const now = new Date().toISOString()
+  const out = { ...data, settings: { ...(data.settings || {}), lastBackupAt: now, backupSnoozeUntil: null } }
+  const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = `allenamento-backup-${now.slice(0, 10)}.json`
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  setData((d) => ({ ...d, settings: { ...(d.settings || {}), lastBackupAt: now, backupSnoozeUntil: null } }))
+}
