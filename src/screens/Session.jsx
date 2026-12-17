@@ -10,8 +10,34 @@ import {
 } from '../store.js'
 import { suggestProgression, warmupSets, roundTo, fmtKg } from '../progression.js'
 
+// Suono di fine recupero (Web Audio: va "sbloccato" da un tocco, cioè quando parte il timer)
+let audioCtx = null
+const unlockAudio = () => {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)()
+    if (audioCtx.state === 'suspended') audioCtx.resume()
+  } catch {
+    /* audio non disponibile */
+  }
+}
+const beep = () => {
+  if (!audioCtx) return
+  ;[0, 0.25, 0.5].forEach((t, i) => {
+    const o = audioCtx.createOscillator()
+    const g = audioCtx.createGain()
+    o.frequency.value = i === 2 ? 1320 : 880
+    g.gain.setValueAtTime(0.0001, audioCtx.currentTime + t)
+    g.gain.exponentialRampToValueAtTime(0.4, audioCtx.currentTime + t + 0.02)
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + t + 0.18)
+    o.connect(g).connect(audioCtx.destination)
+    o.start(audioCtx.currentTime + t)
+    o.stop(audioCtx.currentTime + t + 0.2)
+  })
+}
+
 function useRestTimer() {
   const [endsAt, setEndsAt] = useState(null)
+  const [total, setTotal] = useState(0)
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
     if (!endsAt) return
@@ -20,6 +46,7 @@ function useRestTimer() {
       setNow(n)
       if (n >= endsAt) {
         navigator.vibrate?.([200, 100, 200])
+        beep()
         setEndsAt(null)
       }
     }, 250)
@@ -28,14 +55,20 @@ function useRestTimer() {
   const left = endsAt ? Math.max(0, Math.ceil((endsAt - now) / 1000)) : 0
   return {
     left,
+    total,
     running: !!endsAt,
     start: (sec) => {
       if (sec > 0) {
+        unlockAudio()
         setNow(Date.now())
+        setTotal(sec)
         setEndsAt(Date.now() + sec * 1000)
       }
     },
-    add: (sec) => setEndsAt((e) => (e ? e + sec * 1000 : e)),
+    add: (sec) => {
+      setEndsAt((e) => (e ? Math.max(Date.now() + 1000, e + sec * 1000) : e))
+      setTotal((t) => Math.max(1, t + sec))
+    },
     stop: () => setEndsAt(null),
   }
 }
@@ -60,7 +93,7 @@ function FeedbackPicker({ options, value, onChange, showHint }) {
   )
 }
 
-function ExercisePage({ ex, index, total, history, deload, onChange, onSetDone }) {
+function ExercisePage({ ex, index, total, history, deload, onChange, onSetDone, autoRest, onToggleAuto }) {
   const last = lastPerformance(history, ex.name)
   const lastSets = last?.exercise.setsLog ?? []
   const [showWarmup, setShowWarmup] = useState(false)
@@ -233,6 +266,12 @@ function ExercisePage({ ex, index, total, history, deload, onChange, onSetDone }
           </div>
         ))}
         <div className="row set-actions">
+          <button className="auto-toggle" onClick={onToggleAuto} aria-pressed={autoRest}>
+            <span className={`switch small-switch ${autoRest ? 'on' : ''}`}>
+              <span />
+            </span>
+            <span className="small">Recupero automatico</span>
+          </button>
           <button
             className="btn small"
             onClick={() => onChange({ ...ex, setsLog: [...ex.setsLog, { weight: '', reps: '', done: false, rir: null }] })}
@@ -278,6 +317,7 @@ export default function Session({ data, setData, go }) {
   const scroller = useRef(null)
   const [page, setPage] = useState(0)
   const timer = useRestTimer()
+  const autoRest = data.settings?.autoRest !== false // attivo di default
   const total = w.exercises.length
 
   const onScroll = () => {
@@ -361,7 +401,9 @@ export default function Session({ data, setData, go }) {
               history={data.history}
               deload={!!w.deload}
               onChange={(next) => updateExercise(i, next)}
-              onSetDone={() => timer.start(Number(ex.rest) || 0)}
+              onSetDone={() => autoRest && timer.start(Number(ex.rest) || 0)}
+              autoRest={autoRest}
+              onToggleAuto={() => setData((d) => ({ ...d, settings: { ...d.settings, autoRest: !autoRest } }))}
             />
           </section>
         ))}
@@ -397,10 +439,14 @@ export default function Session({ data, setData, go }) {
       <footer className="session-footer">
         {timer.running ? (
           <div className="timer">
+            <span className="timer-fill" style={{ width: `${(timer.left / (timer.total || 1)) * 100}%` }} />
             <span>Recupero</span>
             <strong>{mmss(timer.left)}</strong>
+            <button className="btn small" onClick={() => timer.add(-15)}>
+              −15
+            </button>
             <button className="btn small" onClick={() => timer.add(15)}>
-              +15s
+              +15
             </button>
             <button className="btn small" onClick={timer.stop}>
               Salta
@@ -408,11 +454,17 @@ export default function Session({ data, setData, go }) {
           </div>
         ) : (
           <div className="nav-buttons">
-            <button className="btn" disabled={page === 0} onClick={() => goTo(page - 1)}>
-              ‹ Prec.
+            <button className="btn nav-sq" disabled={page === 0} onClick={() => goTo(page - 1)} aria-label="Precedente">
+              ‹
+            </button>
+            <button
+              className="btn timer-start"
+              onClick={() => timer.start(Number(w.exercises[Math.min(page, total - 1)]?.rest) || 90)}
+            >
+              ⏱ Recupero {mmss(Number(w.exercises[Math.min(page, total - 1)]?.rest) || 90)}
             </button>
             <button className="btn primary" disabled={page === total} onClick={() => goTo(page + 1)}>
-              {page === total - 1 ? 'Fine ›' : 'Succ. ›'}
+              {page === total - 1 ? 'Fine ›' : 'Avanti ›'}
             </button>
           </div>
         )}
