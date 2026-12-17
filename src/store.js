@@ -177,14 +177,29 @@ export function backupDue(data, now = Date.now()) {
 export function daysSince(iso, now = Date.now()) {
   return iso ? Math.floor((now - new Date(iso).getTime()) / 86400000) : null
 }
+// Firma dei dati "importanti" (programmi, mesocicli, profilo, misure): cambia a ogni modifica
+export function dataSignature(data) {
+  const str = JSON.stringify([data.programs, data.profile, data.measurements])
+  let h = 5381
+  for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0
+  return (h >>> 0).toString(36)
+}
+export function hasUserData(data) {
+  const p = data.profile || {}
+  const noIds = (pr) => JSON.stringify(pr, (k, v) => (k === 'id' ? undefined : v))
+  const sample = noIds(sampleProgram())
+  const own = (data.programs || []).filter((pr) => noIds(pr) !== sample)
+  return own.length > 0 || (data.measurements || []).length > 0 || !!(p.name || p.height || p.birth || p.photo)
+}
 export function exportBackup(data, setData) {
   const now = new Date().toISOString()
-  const out = { ...data, settings: { ...(data.settings || {}), lastBackupAt: now, backupSnoozeUntil: null } }
+  const sig = dataSignature(data)
+  const out = { ...data, settings: { ...(data.settings || {}), lastBackupAt: now, backupSnoozeUntil: null, backupSig: sig } }
   const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
   a.download = `allenamento-backup-${now.slice(0, 10)}.json`
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
-  setData((d) => ({ ...d, settings: { ...(d.settings || {}), lastBackupAt: now, backupSnoozeUntil: null } }))
+  setData((d) => ({ ...d, settings: { ...(d.settings || {}), lastBackupAt: now, backupSnoozeUntil: null, backupSig: sig } }))
 }

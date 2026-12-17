@@ -1,6 +1,6 @@
 import { TrainIcon, ProgramsIcon, HistoryIcon, ProfileIcon } from './tabIcons.jsx'
 import { useEffect, useState } from 'react'
-import { useData, autoCloseIfIdle } from './store.js'
+import { useData, autoCloseIfIdle, dataSignature, hasUserData, exportBackup } from './store.js'
 import Train from './screens/Train.jsx'
 import Programs from './screens/Programs.jsx'
 import ProgramEditor from './screens/ProgramEditor.jsx'
@@ -70,6 +70,46 @@ export default function App() {
         </button>
         <button className="btn small ghost" onClick={() => setAutoClosed(null)}>
           OK
+        </button>
+      </div>
+    </div>
+  )
+
+  // Richiesta di backup dopo modifiche a programmi, mesocicli, profilo o misure
+  // (solo nelle schermate principali e dopo qualche secondo senza modifiche)
+  const sig = dataSignature(data)
+  const [settledSig, setSettledSig] = useState(sig)
+  useEffect(() => {
+    const t = setTimeout(() => setSettledSig(sig), 2500)
+    return () => clearTimeout(t)
+  }, [sig])
+  const st = data.settings || {}
+  const snoozed = st.backupPromptSnooze && st.backupPromptSnooze.sig === sig
+  const askBackup =
+    !autoClosed &&
+    settledSig === sig &&
+    ['train', 'programs', 'history', 'profile'].includes(view.name) &&
+    hasUserData(data) &&
+    st.backupSig !== sig &&
+    !snoozed
+  const backupToast = askBackup && (
+    <div className="toast backup-toast">
+      <div className="toast-text">
+        <strong>Salva un backup delle modifiche</strong>
+        <span className="small">
+          Hai modificato programmi, profilo o misure dopo l'ultimo backup. Scarica una copia sul telefono, così puoi
+          ripristinarla se cambi dispositivo o cancelli i dati di Safari.
+        </span>
+      </div>
+      <div className="toast-actions">
+        <button
+          className="btn small ghost"
+          onClick={() => setData((d) => ({ ...d, settings: { ...(d.settings || {}), backupPromptSnooze: { sig } } }))}
+        >
+          Più tardi
+        </button>
+        <button className="btn small primary" onClick={() => exportBackup(data, setData)}>
+          Scarica backup
         </button>
       </div>
     </div>
@@ -159,6 +199,7 @@ export default function App() {
       </nav>
       {importSheet}
       {toast}
+      {backupToast}
     </div>
   )
 }
