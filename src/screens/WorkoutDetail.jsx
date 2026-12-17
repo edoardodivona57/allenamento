@@ -31,6 +31,7 @@ export default function WorkoutDetail({ data, setData, go, workoutId }) {
       <p className="muted">
         {w.programName} · {formatDuration(w.startedAt, w.finishedAt)}
       </p>
+      {w.autoClosed && <p className="muted small">⏱ Chiuso automaticamente dopo 10 minuti di inattività: la fine è l'ultima attività registrata.</p>}
 
       <div className="list">
         {w.exercises.map((e, i) => {
