@@ -191,15 +191,62 @@ export function hasUserData(data) {
   const own = (data.programs || []).filter((pr) => noIds(pr) !== sample)
   return own.length > 0 || (data.measurements || []).length > 0 || !!(p.name || p.height || p.birth || p.photo)
 }
-export function exportBackup(data, setData) {
+// Backup completo: programmi (con mesocicli), storico, allenamento in corso, profilo (foto inclusa), misure, impostazioni
+export async function exportBackup(data, setData) {
   const now = new Date().toISOString()
   const sig = dataSignature(data)
-  const out = { ...data, settings: { ...(data.settings || {}), lastBackupAt: now, backupSnoozeUntil: null, backupSig: sig } }
-  const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' })
+  const settings = { ...(data.settings || {}), lastBackupAt: now, backupSnoozeUntil: null, backupSig: sig }
+  const payload = { app: 'gym-bro', kind: 'backup', version: 1, exportedAt: now, ...data, settings }
+  const name = `gym-bro-backup-${now.slice(0, 10)}.json`
+  const json = JSON.stringify(payload, null, 2)
+  const markDone = () => setData((d) => ({ ...d, settings: { ...(d.settings || {}), lastBackupAt: now, backupSnoozeUntil: null, backupSig: sig } }))
+  // Su iPhone il foglio di condivisione permette "Salva su File" in modo affidabile (anche dall'app sulla Home)
+  const file = typeof File !== 'undefined' ? new File([json], name, { type: 'application/json' }) : null
+  if (file && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: 'Backup Gym Bro' })
+      markDone()
+      return true
+    } catch (e) {
+      if (e?.name === 'AbortError') return false
+    }
+  }
   const a = document.createElement('a')
-  a.href = URL.createObjectURL(blob)
-  a.download = `allenamento-backup-${now.slice(0, 10)}.json`
+  a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
+  a.download = name
+  document.body.appendChild(a)
   a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
-  setData((d) => ({ ...d, settings: { ...(d.settings || {}), lastBackupAt: now, backupSnoozeUntil: null, backupSig: sig } }))
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000)
+  markDone()
+  return true
+}
+
+// Legge un file di backup (anche dei backup vecchi) e restituisce i dati completi, oppure null
+export function parseBackup(text) {
+  let obj
+  try {
+    obj = JSON.parse(String(text).replace(/^\uFEFF/, '').trim())
+  } catch {
+    return null
+  }
+  if (!obj || typeof obj !== 'object' || !Array.isArray(obj.programs)) return null
+  return {
+    programs: obj.programs,
+    history: Array.isArray(obj.history) ? obj.history : [],
+    active: obj.active ?? null,
+    profile: obj.profile && typeof obj.profile === 'object' ? obj.profile : {},
+    measurements: Array.isArray(obj.measurements) ? obj.measurements : [],
+    settings: obj.settings && typeof obj.settings === 'object' ? obj.settings : {},
+  }
+}
+
+export function backupSummary(b) {
+  const parts = [`${b.programs.length} programmi`, `${b.history.length} allenamenti`, `${b.measurements.length} misurazioni`]
+  if (b.profile?.name) parts.push(`profilo di ${b.profile.name}`)
+  return parts.join(', ')
+}
+
+export function confirmRestore(b) {
+  return confirm(`Ripristinare il backup?\n\nContiene ${backupSummary(b)}.\n\nTutti i dati attuali su questo telefono verranno sostituiti.`)
 }

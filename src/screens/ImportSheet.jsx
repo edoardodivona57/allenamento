@@ -1,6 +1,7 @@
 import { ClipboardPaste, FileUp, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { decodeProgram, extractCode, toProgram, validate, isStandalone } from '../share.js'
+import { parseBackup, confirmRestore } from '../store.js'
 
 // Pannello per importare una scheda: da link, codice incollato o file
 export default function ImportSheet({ data, setData, initialCode, onClose, onImported }) {
@@ -36,8 +37,18 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
     const file = e.target.files[0]
     e.target.value = ''
     if (!file) return
+    const textContent = await file.text()
+    // Se è un backup completo, lo ripristina tutto insieme
+    const backup = parseBackup(textContent)
+    if (backup) {
+      if (!confirmRestore(backup)) return
+      setData(backup)
+      onClose()
+      alert('Backup ripristinato.')
+      return
+    }
     try {
-      setPreview(validate(JSON.parse(await file.text())))
+      setPreview(validate(JSON.parse(textContent)))
       setError('')
       setText('')
     } catch {
@@ -109,7 +120,7 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
               <button className="btn small" onClick={() => fileInput.current.click()}>
                 <FileUp size={16} strokeWidth={2.2} aria-hidden /> Da file
               </button>
-              <input ref={fileInput} type="file" accept="application/json,.json" hidden onChange={readFile} />
+              <input ref={fileInput} type="file" hidden onChange={readFile} />
             </div>
           </>
         )}
