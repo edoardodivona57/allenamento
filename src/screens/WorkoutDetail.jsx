@@ -1,4 +1,6 @@
+import {  } from 'lucide-react'
 import { SubHeader } from '../components.jsx'
+import { FbIcon } from '../icons.jsx'
 import { WEIGHT_FEEDBACK, EXERCISE_FEEDBACK, findFeedback, formatDate, formatDuration } from '../store.js'
 
 export default function WorkoutDetail({ data, setData, go, workoutId }) {
@@ -28,7 +30,7 @@ export default function WorkoutDetail({ data, setData, go, workoutId }) {
       <p className="muted">
         {w.programName} · {formatDuration(w.startedAt, w.finishedAt)}
       </p>
-      {w.autoClosed && <p className="muted small">⏱ Chiuso automaticamente dopo 10 minuti di inattività: la fine è l'ultima attività registrata.</p>}
+      {w.autoClosed && <p className="muted small">Chiuso automaticamente dopo 10 minuti di inattività: la fine è l'ultima attività registrata.</p>}
 
       <div className="list">
         {w.exercises.map((e, i) => {
@@ -55,12 +57,12 @@ export default function WorkoutDetail({ data, setData, go, workoutId }) {
                 <div className="small">
                   {wf && (
                     <span className="pill">
-                      {wf.icon} Peso {wf.label.toLowerCase()}
+                      <FbIcon id={wf.id} size={14} /> Peso {wf.label.toLowerCase()}
                     </span>
                   )}{' '}
                   {ef && (
                     <span className="pill">
-                      {ef.icon} {ef.label}
+                      <FbIcon id={ef.id} size={14} /> {ef.label}
                     </span>
                   )}
                 </div>

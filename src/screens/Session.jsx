@@ -1,3 +1,4 @@
+import { Check, ChevronLeft, ChevronRight, Flame, StickyNote, Timer } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import {
   RIR_OPTIONS,
@@ -8,6 +9,7 @@ import {
   formatDate,
   formatDuration,
 } from '../store.js'
+import { FbIcon, fbColor } from '../icons.jsx'
 import { suggestProgression, warmupSets, roundTo, fmtKg } from '../progression.js'
 
 // Suono di fine recupero (Web Audio: va "sbloccato" da un tocco, cioè quando parte il timer)
@@ -77,18 +79,24 @@ const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
 function FeedbackPicker({ options, value, onChange, showHint }) {
   return (
-    <div className="feedback">
-      {options.map((o) => (
-        <button
-          key={o.id}
-          className={value === o.id ? 'fb selected' : 'fb'}
-          onClick={() => onChange(value === o.id ? null : o.id)}
-        >
-          <span className="fb-icon">{o.icon}</span>
-          <span className="fb-label">{o.label}</span>
-          {showHint && <span className="fb-hint">{o.hint}</span>}
-        </button>
-      ))}
+    <div className={showHint ? 'feedback' : 'feedback stacked'}>
+      {options.map((o) => {
+        const on = value === o.id
+        return (
+          <button
+            key={o.id}
+            className={on ? 'fb selected' : 'fb'}
+            style={on ? { '--fc': fbColor(o.id) } : undefined}
+            onClick={() => onChange(on ? null : o.id)}
+          >
+            <FbIcon id={o.id} size={18} colored={on} />
+            <span className="fb-text">
+              <span className="fb-label">{o.label}</span>
+              {showHint && <span className="fb-hint">{o.hint}</span>}
+            </span>
+          </button>
+        )
+      })}
     </div>
   )
 }
@@ -151,9 +159,9 @@ function ExercisePage({ ex, index, total, history, deload, onChange, onSetDone, 
             <span className="muted small">RIR</span>
           </span>
         )}
-        {Number(ex.rest) > 0 && <span className="pill">⏱ {mmss(Number(ex.rest))}</span>}
+        {Number(ex.rest) > 0 && <span className="pill"><Timer size={13} strokeWidth={2.2} aria-hidden /> {mmss(Number(ex.rest))}</span>}
       </div>
-      {ex.notes && <p className="notes">📝 {ex.notes}</p>}
+      {ex.notes && <p className="notes"><StickyNote size={15} strokeWidth={2.2} aria-hidden /> {ex.notes}</p>}
 
       {last && (
         <div className="last-time">
@@ -166,8 +174,16 @@ function ExercisePage({ ex, index, total, history, deload, onChange, onSetDone, 
           </div>
           {(lastWeightFb || lastExFb || last.exercise.comment) && (
             <div className="muted small">
-              {lastWeightFb && `${lastWeightFb.icon} ${lastWeightFb.label} → ${lastWeightFb.hint.toLowerCase()} `}
-              {lastExFb && `${lastExFb.icon} ${lastExFb.label} `}
+              {lastWeightFb && (
+                <span className="inline-fb">
+                  <FbIcon id={lastWeightFb.id} size={14} /> {lastWeightFb.label} → {lastWeightFb.hint.toLowerCase()}
+                </span>
+              )}
+              {lastExFb && (
+                <span className="inline-fb">
+                  <FbIcon id={lastExFb.id} size={14} /> {lastExFb.label}
+                </span>
+              )}
               {last.exercise.comment && `“${last.exercise.comment}”`}
             </div>
           )}
@@ -201,7 +217,7 @@ function ExercisePage({ ex, index, total, history, deload, onChange, onSetDone, 
       {warmupSets(ex.setsLog.find((st) => st.weight !== '')?.weight || sugg?.weight).length > 0 && (
         <div className="warmup">
           <button className="warmup-toggle" onClick={() => setShowWarmup(!showWarmup)}>
-            <span>🔥 Riscaldamento</span>
+            <span className="ic-label"><Flame size={16} strokeWidth={2.2} aria-hidden /> Riscaldamento</span>
             <span className="muted small">{showWarmup ? 'Nascondi' : '3 serie di avvicinamento'}</span>
           </button>
           {showWarmup && (
@@ -245,7 +261,7 @@ function ExercisePage({ ex, index, total, history, deload, onChange, onSetDone, 
               onChange={(e) => setField(i, { reps: e.target.value })}
             />
             <button className="check" onClick={() => toggleDone(i)} aria-label="Serie fatta">
-              {s.done ? '✓' : ''}
+              {s.done ? <Check size={18} strokeWidth={3} aria-hidden /> : ''}
             </button>
             {s.done && (
               <div className="rir-row">
@@ -361,7 +377,7 @@ export default function Session({ data, setData, go }) {
     <div className="session">
       <header className="session-header">
         <button className="back" onClick={() => go('train')}>
-          ‹ Esci
+          <ChevronLeft size={18} strokeWidth={2.2} aria-hidden /> Esci
         </button>
         <div className="session-title">
           <strong>{w.dayName}</strong>
@@ -420,7 +436,7 @@ export default function Session({ data, setData, go }) {
                   <li key={i} onClick={() => goTo(i)}>
                     <span>{e.name}</span>
                     <span className="muted">
-                      {e.setsLog.filter((s) => s.done).length}/{e.setsLog.length} {fb?.icon}
+                      {e.setsLog.filter((s) => s.done).length}/{e.setsLog.length} {fb && <FbIcon id={fb.id} size={14} />}
                     </span>
                   </li>
                 )
@@ -455,16 +471,16 @@ export default function Session({ data, setData, go }) {
         ) : (
           <div className="nav-buttons">
             <button className="btn nav-sq" disabled={page === 0} onClick={() => goTo(page - 1)} aria-label="Precedente">
-              ‹
+              <ChevronLeft size={22} strokeWidth={2.2} aria-hidden />
             </button>
             <button
               className="btn timer-start"
               onClick={() => timer.start(Number(w.exercises[Math.min(page, total - 1)]?.rest) || 90)}
             >
-              ⏱ Recupero {mmss(Number(w.exercises[Math.min(page, total - 1)]?.rest) || 90)}
+              <Timer size={17} strokeWidth={2.2} aria-hidden /> Recupero {mmss(Number(w.exercises[Math.min(page, total - 1)]?.rest) || 90)}
             </button>
             <button className="btn primary" disabled={page === total} onClick={() => goTo(page + 1)}>
-              {page === total - 1 ? 'Fine ›' : 'Avanti ›'}
+              {page === total - 1 ? 'Fine' : 'Avanti'} <ChevronRight size={18} strokeWidth={2.2} aria-hidden />
             </button>
           </div>
         )}

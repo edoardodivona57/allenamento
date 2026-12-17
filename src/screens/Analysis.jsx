@@ -1,3 +1,4 @@
+import {  } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { MUSCLES, muscleById, musclesOf } from '../exercises.js'
 import { RIR_OPTIONS } from '../store.js'
@@ -363,7 +364,7 @@ export function InfoSheet({ k, onClose }) {
         <div className="sheet-head">
           <h2>{info.title}</h2>
           <button className="icon-btn" onClick={onClose} aria-label="Chiudi">
-            ✕
+            <X size={20} strokeWidth={2.2} aria-hidden />
           </button>
         </div>
         <section>

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { List, Camera, Plus } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { uid, formatDate } from '../store.js'
 import { InfoSheet, Sparkline, smoothPath } from './Analysis.jsx'
 import { INFO } from '../info.js'
@@ -51,7 +52,7 @@ function MeasureSheet({ initial, previous, onSave, onDelete, onClose, onInfo }) 
         <div className="sheet-head">
           <h2>{onDelete ? 'Modifica misure' : 'Nuove misure'}</h2>
           <button className="icon-btn" onClick={onClose} aria-label="Chiudi">
-            ✕
+            <X size={20} strokeWidth={2.2} aria-hidden />
           </button>
         </div>
         <label className="field">
@@ -240,7 +241,7 @@ function MetricDetail({ metric, list, onBack, onEdit }) {
             )}
           </div>
           <button className="card list-row" onClick={() => setShowAll(!showAll)}>
-            <span className="list-icon">☰</span>
+            <span className="list-icon"><List size={18} strokeWidth={2.2} aria-hidden /></span>
             <strong>{showAll ? 'Nascondi i dati' : 'Visualizza tutti i dati'}</strong>
           </button>
           {showAll && (
@@ -319,6 +320,17 @@ export default function Profile({ data, setData }) {
   const circ = MEASURES.filter((d) => !d.main).map((d) => ({ id: d.id, title: d.label, unit: d.unit, get: (m) => num(m[d.id]) }))
   const age = ageFrom(profile.birthDate)
   const initial = (profile.name || '?').trim().charAt(0).toUpperCase()
+  const photoInput = useRef(null)
+  const pickPhoto = async (e) => {
+    const file = e.target.files[0]
+    e.target.value = ''
+    if (!file) return
+    try {
+      setProfile({ photo: await squarePhoto(file, 320) })
+    } catch {
+      alert('Impossibile leggere questa immagine.')
+    }
+  }
   const newMeasure = () => setEditing({ m: { id: uid(), date: today() }, isNew: true })
 
   const sheets = (
@@ -355,14 +367,25 @@ export default function Profile({ data, setData }) {
       <header className="page-header">
         <h1>Profilo</h1>
         <button className="btn primary small" onClick={newMeasure}>
-          + Misure
+          <Plus size={16} strokeWidth={2.4} aria-hidden /> Misure
         </button>
       </header>
 
       <div className="card profile-card">
         <div className="profile-top">
-          <div className="avatar">{initial}</div>
-          <input className="name-input" value={profile.name || ''} placeholder="Il tuo nome" onChange={(e) => setProfile({ name: e.target.value })} />
+          <button className={`avatar avatar-btn${!profile.photo && !profile.name?.trim() ? ' empty' : ''}`} onClick={() => photoInput.current.click()} aria-label="Cambia foto profilo">
+            {profile.photo ? <img src={profile.photo} alt="" /> : profile.name?.trim() ? initial : <AvatarSilhouette />}
+            <span className="avatar-cam"><Camera size={13} strokeWidth={2.4} aria-hidden /></span>
+          </button>
+          <input ref={photoInput} type="file" accept="image/*" hidden onChange={pickPhoto} />
+          <div className="profile-name">
+            <input className="name-input" value={profile.name || ''} placeholder="Il tuo nome" onChange={(e) => setProfile({ name: e.target.value })} />
+            {profile.photo && (
+              <button className="link-btn" onClick={() => setProfile({ photo: null })}>
+                Rimuovi foto
+              </button>
+            )}
+          </div>
         </div>
         <div className="segmented">
           {[
@@ -453,5 +476,41 @@ export default function Profile({ data, setData }) {
       <p className="muted small note">I dati del profilo restano solo su questo dispositivo e sono inclusi nel backup.</p>
       {sheets}
     </>
+  )
+}
+
+// Ritaglio quadrato centrato e ridimensionamento: la foto resta piccola (~30 KB) nel salvataggio locale
+async function squarePhoto(file, size) {
+  const url = URL.createObjectURL(file)
+  try {
+    const img = await new Promise((res, rej) => {
+      const i = new Image()
+      i.onload = () => res(i)
+      i.onerror = rej
+      i.src = url
+    })
+    const side = Math.min(img.naturalWidth, img.naturalHeight)
+    const c = document.createElement('canvas')
+    c.width = c.height = size
+    c.getContext('2d').drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size)
+    return c.toDataURL('image/jpeg', 0.85)
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
+// Sagoma segnaposto per il profilo senza foto
+function AvatarSilhouette() {
+  return (
+    <svg className="silhouette" viewBox="0 0 64 64" aria-hidden>
+      <defs>
+        <linearGradient id="sil" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#9aa1ad" />
+          <stop offset="1" stopColor="#5d636e" />
+        </linearGradient>
+      </defs>
+      <circle cx="32" cy="25" r="11" fill="url(#sil)" />
+      <path d="M10 64c0-13 9.8-22 22-22s22 9 22 22z" fill="url(#sil)" />
+    </svg>
   )
 }
