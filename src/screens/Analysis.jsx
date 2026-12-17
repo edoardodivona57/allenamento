@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { MUSCLES, muscleById, musclesOf } from '../exercises.js'
 import { RIR_OPTIONS } from '../store.js'
 import { INFO } from '../info.js'
-import { DROP_SET_WEIGHT, isBackoff, backoffReps, dropCount, dropSetsPlanned, effectiveSets, setTonnage } from '../techniques.js'
+import { DROP_SET_WEIGHT, isBackoff, backoffReps, dropCount, dropSetsPlanned, effectiveSets, setTonnage, doneDrops, groupsOf } from '../techniques.js'
 
 // ---------- Calcoli ----------
 
@@ -39,6 +39,8 @@ export function analyzePlan(program) {
   let rirSum = 0
   let rirSets = 0
   let rirZeroSets = 0
+  let baseSets = 0
+  const tech = { supersets: 0, supersetExercises: 0, dropSets: 0, drops: 0, backoffSets: 0, topSets: 0 }
   const unmapped = []
 
   const perDay = days.map((day) => {
@@ -56,6 +58,13 @@ export function analyzePlan(program) {
       const linkedNext = !!day.exercises[idx + 1]?.superset
       const rest = linkedNext ? 0 : Number(ex.rest) || 0
       sets += n
+      baseSets += base * mult
+      tech.dropSets += nDropSets * mult
+      tech.drops += nDrops * mult
+      if (isBackoff(ex) && base > 1) {
+        tech.topSets += mult
+        tech.backoffSets += (base - 1) * mult
+      }
       seconds += base * WORK_SECONDS_PER_SET + nDrops * DROP_SECONDS + Math.max(0, base - 1) * rest
       const boReps = isBackoff(ex) ? repsValue(backoffReps(ex)) : null
       if (reps) weeklyReps += (boReps && base > 1 ? reps + (base - 1) * boReps : base * reps) * mult
@@ -82,6 +91,12 @@ export function analyzePlan(program) {
       muscle[id].maxSession = Math.max(muscle[id].maxSession, v.d + v.i * 0.5)
     }
     weeklySets += sets * mult
+    for (const g of groupsOf(day.exercises)) {
+      if (g.length > 1) {
+        tech.supersets += 1
+        tech.supersetExercises += g.length
+      }
+    }
     return { id: day.id, name: day.name, sets, minutes: Math.round(seconds / 60) }
   })
 
@@ -93,7 +108,8 @@ export function analyzePlan(program) {
     weeklyReps,
     avgRest: restSets ? restSum / restSets : null,
     avgRir: rirSets ? rirSum / rirSets : null,
-    rirCoverage: weeklySets ? (rirSets * mult) / weeklySets : 0,
+    rirCoverage: baseSets ? (rirSets * mult) / baseSets : 0,
+    tech,
     failurePlanned: rirSets ? rirZeroSets / rirSets : null,
     avgMinutes: perDay.length ? perDay.reduce((a, d) => a + d.minutes, 0) / perDay.length : 0,
     muscle,
@@ -148,13 +164,14 @@ function analyzeHistory(program, history) {
 
   return {
     count: sessions.length,
-    totalSets: sets.length,
+    totalSets: sessions.reduce((t, w) => t + w.exercises.reduce((a, e) => a + effectiveSets(e), 0), 0),
     weekly,
     sessionsPerWeek: last4.reduce((a, w) => a + w.sessions, 0) / 4,
     withRir: withRir.length,
     avgRir: withRir.length ? withRir.reduce((a, s) => a + s.rir, 0) / withRir.length : null,
     failureRate: withRir.length ? rirDist[0].n / withRir.length : null,
-    nearFailure: withRir.filter((s) => s.rir <= 2).length,
+    // i drop sono sempre a cedimento: ognuno vale mezza serie efficace
+    nearFailure: withRir.filter((s) => s.rir <= 2).length + sets.reduce((a, s) => a + doneDrops(s).length * DROP_SET_WEIGHT, 0),
     rirDist,
     e1rm: [...e1rm.entries()].map(([name, pts]) => ({ name, pts })),
   }
@@ -462,6 +479,37 @@ export default function Analysis({ program, history, update, bodyWeight }) {
         />
       </div>
 
+      {(plan.tech.supersets > 0 || plan.tech.dropSets > 0 || plan.tech.topSets > 0) && (
+        <div className="card">
+          <Title k="techniques" onInfo={setInfo}>
+            Tecniche di intensità
+          </Title>
+          <div className="tech-grid">
+            {plan.tech.supersets > 0 && (
+              <div>
+                <b>{plan.tech.supersets}</b>
+                <span>superserie</span>
+                <span className="muted small">{plan.tech.supersetExercises} esercizi</span>
+              </div>
+            )}
+            {plan.tech.dropSets > 0 && (
+              <div>
+                <b>{fmt(plan.tech.dropSets)}</b>
+                <span>drop set / sett.</span>
+                <span className="muted small">{fmt(plan.tech.drops)} drop = +{fmt(plan.tech.drops * DROP_SET_WEIGHT)} serie</span>
+              </div>
+            )}
+            {plan.tech.topSets > 0 && (
+              <div>
+                <b>{fmt(plan.tech.topSets)} + {fmt(plan.tech.backoffSets)}</b>
+                <span>top + backoff / sett.</span>
+                <span className="muted small">serie normali</span>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       <div className="card">
         <Title k="muscleSets" onInfo={setInfo}>
           Serie settimanali per muscolo
@@ -538,14 +586,14 @@ export default function Analysis({ program, history, update, bodyWeight }) {
           <div className="kpis">
             <Kpi value={hist.count} info="sessions" onInfo={setInfo} label="sedute" />
             <Kpi value={fmt(hist.sessionsPerWeek)} info="sessions" onInfo={setInfo} label="sedute / sett." hint="ultime 4 sett." />
-            <Kpi value={hist.totalSets} info="doneSets" onInfo={setInfo} label="serie fatte" />
+            <Kpi value={fmt(hist.totalSets)} info="doneSets" onInfo={setInfo} label="serie fatte" />
             <Kpi value={hist.avgRir != null ? fmt(hist.avgRir) : '—'} info="avgRir" onInfo={setInfo} label="RIR medio reale" hint={hist.avgRir == null ? 'segna il RIR' : null} />
             <Kpi
               value={hist.failureRate != null ? `${Math.round(hist.failureRate * 100)}%` : '—'}
               info="failureRate" onInfo={setInfo} label="a cedimento"
               hint="RIR 0"
             />
-            <Kpi value={hist.withRir ? hist.nearFailure : '—'} info="effectiveSets" onInfo={setInfo} label="serie efficaci" hint="stima: RIR ≤ 2" />
+            <Kpi value={hist.withRir ? fmt(hist.nearFailure) : '—'} info="effectiveSets" onInfo={setInfo} label="serie efficaci" hint="stima: RIR ≤ 2" />
           </div>
 
           <div className="card">

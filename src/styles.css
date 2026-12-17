@@ -1029,3 +1029,6 @@ input:-webkit-autofill-strong-password, input:-webkit-autofill-and-obscured { ba
 .ex-row .meta > span { white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
 .link-toggle:not(.on) { opacity: 0.7; }
 .stepper-box .segmented { align-self: stretch; }
+.tech-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 10px; }
+.tech-grid > div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--surface-2); }
+.tech-grid b { font-size: 22px; font-weight: 800; }
