@@ -1049,3 +1049,8 @@ input:-webkit-autofill-strong-password, input:-webkit-autofill-and-obscured { ba
 .backup-steps { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: var(--r-sm); background: var(--surface-2); }
 .backup-steps p, .backup-steps ol { margin: 0; }
 .backup-steps ol { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.welcome-sheet { display: flex; flex-direction: column; gap: 12px; }
+.welcome-sheet h2 { margin: 0; }
+.welcome-sheet p { margin: 0; }
+.welcome-ic { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.welcome-tip { padding: 12px 14px; border-radius: var(--r-sm); background: var(--surface-2); line-height: 1.45; }

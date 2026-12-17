@@ -11,6 +11,7 @@ import Profile from './screens/Profile.jsx'
 import Compare from './screens/Compare.jsx'
 import ImportSheet from './screens/ImportSheet.jsx'
 import { watchUpdates, reloadApp } from './updates.js'
+import WelcomeRestore from './screens/WelcomeRestore.jsx'
 
 const TABS = [
   { id: 'train', icon: TrainIcon, label: 'Allenati' },
@@ -172,6 +173,14 @@ export default function App() {
     />
   )
 
+  // Primo avvio con memoria vuota (nuova icona sulla Home, Safari, dati cancellati): propongo il ripristino
+  const welcome = data.settings?.welcomePending && (
+    <WelcomeRestore
+      setData={setData}
+      onClose={() => setData((d) => ({ ...d, settings: { ...(d.settings || {}), welcomePending: false } }))}
+    />
+  )
+
   const go = (name, params = {}) => {
     setView({ name, ...params })
     window.scrollTo(0, 0)
@@ -183,8 +192,8 @@ export default function App() {
         <Session data={data} setData={setData} go={go} />
         {importSheet}
         {toast}
-      {updateBar}
         {updateBar}
+        {welcome}
       </>
     )
   }
@@ -229,6 +238,7 @@ export default function App() {
       {importSheet}
       {toast}
       {updateBar}
+      {welcome}
       {backupToast}
     </div>
   )
