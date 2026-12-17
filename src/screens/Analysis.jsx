@@ -207,7 +207,7 @@ function MuscleBar({ m, data, selected, onSelect, onInfo }) {
 }
 
 // Curva morbida monotona (Fritsch–Carlson): passa per tutti i punti senza "rimbalzi" oltre i valori reali
-function smoothPath(P) {
+export function smoothPath(P) {
   if (P.length < 2) return ''
   if (P.length === 2) return `M${P[0][0]},${P[0][1]} L${P[1][0]},${P[1][1]}`
   const n = P.length
@@ -286,6 +286,21 @@ function WeeklyBars({ weekly }) {
         </span>
       </div>
       <div className="wbars-plot">
+        {[0.5, 1].map((t) => (
+          <div key={t} className="wgrid" style={{ bottom: `${t * 100}%` }}>
+            <span>{metric === 'tvl' ? `${Math.round((max * t) / 100) / 10}t` : Math.round(max * t)}</span>
+          </div>
+        ))}
+        {(() => {
+          const act = weekly.filter((w) => w.sessions > 0)
+          if (act.length < 2) return null
+          const avg = act.reduce((a, w) => a + val(w), 0) / act.length
+          return (
+            <div className="wavg" style={{ bottom: `${(avg / max) * 100}%` }}>
+              <span>{metric === 'tvl' ? `${Math.round(avg / 100) / 10}t` : Math.round(avg)}</span>
+            </div>
+          )
+        })()}
         {weekly.map((w, i) => (
           <button
             key={i}
@@ -298,7 +313,7 @@ function WeeklyBars({ weekly }) {
         ))}
       </div>
       <div className="wbars-axis muted">
-        <span>8 sett. fa</span>
+        <span>8 sett. fa · tratteggio = media</span>
         {weekly.some((w) => w.deload) && (
           <span>
             <i className="lg" style={{ background: '#60a5fa' }} /> scarico

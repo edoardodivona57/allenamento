@@ -84,9 +84,10 @@ function ExercisePage({ ex, index, total, history, deload, onChange, onSetDone }
 
   const toggleDone = (i) => {
     const s = ex.setsLog[i]
-    if (s.done) return setField(i, { done: false })
+    if (s.done) return setField(i, { done: false, doneAt: null })
     setField(i, {
       done: true,
+      doneAt: new Date().toISOString(),
       weight: s.weight !== '' ? s.weight : suggestedWeight(i),
       reps: s.reps !== '' ? s.reps : targetReps,
     })
@@ -281,7 +282,11 @@ export default function Session({ data, setData, go }) {
 
   const onScroll = () => {
     const el = scroller.current
-    setPage(Math.round(el.scrollLeft / el.clientWidth))
+    const next = Math.round(el.scrollLeft / el.clientWidth)
+    if (next !== page) {
+      setPage(next)
+      setData((d) => (d.active ? { ...d, active: { ...d.active, lastActivityAt: new Date().toISOString() } } : d))
+    }
   }
   const goTo = (i) => {
     const el = scroller.current
@@ -289,7 +294,14 @@ export default function Session({ data, setData, go }) {
   }
 
   const updateExercise = (i, ex) =>
-    setData((d) => ({ ...d, active: { ...d.active, exercises: d.active.exercises.map((e, j) => (j === i ? ex : e)) } }))
+    setData((d) => ({
+      ...d,
+      active: {
+        ...d.active,
+        lastActivityAt: new Date().toISOString(),
+        exercises: d.active.exercises.map((e, j) => (j === i ? ex : e)),
+      },
+    }))
 
   const finish = () => {
     const done = { ...w, finishedAt: new Date().toISOString() }

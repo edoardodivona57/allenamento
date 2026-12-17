@@ -3,6 +3,7 @@ import { uid, mesoWeek } from '../store.js'
 import { EXERCISE_LIBRARY, MUSCLES, musclesOf } from '../exercises.js'
 import Analysis from './Analysis.jsx'
 import ShareSheet from './ShareSheet.jsx'
+import { SubHeader } from '../components.jsx'
 
 const move = (arr, i, dir) => {
   const j = i + dir
@@ -320,14 +321,15 @@ export default function ProgramEditor({ data, setData, go, programId }) {
 
   return (
     <>
-      <header className="page-header">
-        <button className="back" onClick={() => go('programs')}>
-          ‹ Programmi
-        </button>
-        <button className="btn small" onClick={() => setSharing(true)}>
-          ↗ Condividi
-        </button>
-      </header>
+      <SubHeader
+        title="Programma"
+        onBack={() => go('programs')}
+        right={
+          <button className="sq-btn" onClick={() => setSharing(true)} aria-label="Condividi">
+            ↗
+          </button>
+        }
+      />
       {sharing && <ShareSheet program={program} onClose={() => setSharing(false)} />}
 
       <input

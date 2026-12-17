@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { MUSCLES } from '../exercises.js'
+import { SubHeader } from '../components.jsx'
 import { analyzePlan, zoneOf, InfoSheet } from './Analysis.jsx'
 
 const fmt = (x, d = 1) => (x == null ? '—' : x.toLocaleString('it-IT', { maximumFractionDigits: d }))
@@ -43,12 +44,7 @@ export default function Compare({ data, go }) {
 
   return (
     <>
-      <header className="page-header">
-        <button className="back" onClick={() => go('programs')}>
-          ‹ Programmi
-        </button>
-      </header>
-      <h1>Confronta</h1>
+      <SubHeader title="Confronta programmi" onBack={() => go('programs')} />
 
       <div className="compare-pick">
         <label className="field">

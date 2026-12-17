@@ -21,17 +21,34 @@ export default function Train({ data, setData, go }) {
         <h1>Allenati</h1>
       </header>
 
-      {active && (
-        <button className="card resume" onClick={() => go('session')}>
-          <div>
-            <div className="eyebrow">Allenamento in corso</div>
-            <strong>
-              {active.programName} · {active.dayName}
-            </strong>
-          </div>
-          <span className="pill">Riprendi →</span>
-        </button>
-      )}
+      {active && (() => {
+        const done = active.exercises.reduce((n, e) => n + e.setsLog.filter((x) => x.done).length, 0)
+        const all = active.exercises.reduce((n, e) => n + e.setsLog.length, 0)
+        const min = Math.max(0, Math.round((Date.now() - new Date(active.startedAt)) / 60000))
+        return (
+          <button className="card resume" onClick={() => go('session')}>
+            <div className="resume-top">
+              <span className="live-dot" />
+              <span className="eyebrow">Allenamento in corso</span>
+            </div>
+            <div className="resume-main">
+              <div className="resume-text">
+                <strong className="resume-day">{active.dayName}</strong>
+                <span className="resume-prog ellipsis">{active.programName}</span>
+              </div>
+              <span className="resume-btn">Riprendi ▶</span>
+            </div>
+            <div className="resume-progress">
+              <div className="resume-bar">
+                <span style={{ width: `${all ? (done / all) * 100 : 0}%` }} />
+              </div>
+              <span className="small">
+                {done}/{all} serie · {min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`}
+              </span>
+            </div>
+          </button>
+        )
+      })()}
 
       {programs.length === 0 ? (
         <div className="empty">

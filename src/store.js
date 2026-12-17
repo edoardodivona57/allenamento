@@ -107,6 +107,7 @@ export function newWorkout(program, day) {
     dayId: day.id,
     dayName: day.name,
     startedAt: new Date().toISOString(),
+    lastActivityAt: new Date().toISOString(),
     finishedAt: null,
     exercises: day.exercises.map((e) => ({
       exerciseId: e.id,
@@ -139,4 +140,27 @@ export const formatDate = (iso) =>
 export const formatDuration = (from, to) => {
   const min = Math.round((new Date(to) - new Date(from)) / 60000)
   return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`
+}
+
+// Chiusura automatica: dopo 10 minuti senza attività l'allenamento si chiude.
+// La fine viene fissata all'ultima attività, così il tempo di inattività non conta.
+export const IDLE_LIMIT_MS = 10 * 60 * 1000
+
+export const lastActivity = (w) => {
+  const times = [w.startedAt, w.lastActivityAt, ...w.exercises.flatMap((e) => e.setsLog.map((s) => s.doneAt))].filter(Boolean)
+  return times.reduce((a, b) => (a > b ? a : b))
+}
+
+export function autoCloseIfIdle(data, now = Date.now()) {
+  const w = data.active
+  if (!w) return null
+  const last = lastActivity(w)
+  if (now - new Date(last).getTime() < IDLE_LIMIT_MS) return null
+  const anyDone = w.exercises.some((e) => e.setsLog.some((s) => s.done))
+  const closed = { ...w, finishedAt: last, autoClosed: true }
+  return {
+    workout: closed,
+    saved: anyDone,
+    data: { ...data, active: null, history: anyDone ? [closed, ...data.history] : data.history },
+  }
 }

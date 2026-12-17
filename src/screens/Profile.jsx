@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { uid, formatDate } from '../store.js'
-import { InfoSheet, Sparkline } from './Analysis.jsx'
+import { InfoSheet, Sparkline, smoothPath } from './Analysis.jsx'
+import { INFO } from '../info.js'
+import { SubHeader, Scale, MetricCard, GOOD, OKISH, WARN, BAD, NEUTRAL } from '../components.jsx'
 
 export const MEASURES = [
   { id: 'weight', label: 'Peso', unit: 'kg', main: true },
@@ -91,20 +93,220 @@ function MeasureSheet({ initial, previous, onSave, onDelete, onClose, onInfo }) 
   )
 }
 
+
+const dateShort = (d) => new Date(d).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })
+
+// Fasce di riferimento
+const B = (to, label, color) => ({ to, label, color })
+const bmiBands = [B(18.5, 'Sottopeso', WARN), B(25, 'Normale', GOOD), B(30, 'Alto', WARN), B(Infinity, 'Molto alto', BAD)]
+const fatBands = (sex) =>
+  sex === 'F'
+    ? [B(14, 'Essenziale', WARN), B(21, 'Atletico', GOOD), B(25, 'Fitness', GOOD), B(32, 'Nella media', OKISH), B(Infinity, 'Alto', WARN)]
+    : [B(6, 'Essenziale', WARN), B(14, 'Atletico', GOOD), B(18, 'Fitness', GOOD), B(25, 'Nella media', OKISH), B(Infinity, 'Alto', WARN)]
+const ffmiBands = (sex) => {
+  const k = sex === 'F' ? 3 : 0
+  return [B(18 - k, 'Basso', NEUTRAL), B(20 - k, 'Nella media', OKISH), B(22 - k, 'Buono', GOOD), B(25 - k, 'Molto alto', GOOD), B(Infinity, 'Eccezionale', GOOD)]
+}
+const whrBands = [B(0.4, 'Molto basso', WARN), B(0.5, 'Sano', GOOD), B(0.6, 'Alto', WARN), B(Infinity, 'Molto alto', BAD)]
+
+// Indicatori calcolati per ogni misurazione
+function buildMetrics(profile) {
+  const h = num(profile.height)
+  const hm = h ? h / 100 : null
+  const sex = profile.sex
+  const lean = (m) => (num(m.weight) && num(m.bodyFat) != null ? num(m.weight) * (1 - num(m.bodyFat) / 100) : null)
+  return [
+    {
+      id: 'weight', title: 'Peso', unit: 'kg', get: (m) => num(m.weight),
+      bands: hm ? bmiBands.map((b) => ({ ...b, to: b.to === Infinity ? b.to : round1(b.to * hm * hm) })) : null,
+      min: hm ? round1(15 * hm * hm) : 0, info: 'bmi', rangeUnit: 'kg',
+    },
+    {
+      id: 'bodyFat', title: 'Massa grassa', unit: '%', get: (m) => num(m.bodyFat),
+      sub: (m) => (num(m.weight) && num(m.bodyFat) != null ? fmt((num(m.weight) * num(m.bodyFat)) / 100) : null), subUnit: 'kg',
+      bands: fatBands(sex), min: sex === 'F' ? 10 : 2, rangeUnit: '%',
+    },
+    { id: 'lean', title: 'Massa magra', unit: 'kg', get: lean },
+    {
+      id: 'ffmi', title: 'FFMI', unit: '', get: (m) => (hm && lean(m) ? lean(m) / hm ** 2 + 6.1 * (1.8 - hm) : null),
+      bands: ffmiBands(sex), min: 15, info: 'ffmi',
+    },
+    { id: 'bmi', title: 'BMI', unit: '', get: (m) => (hm && num(m.weight) ? num(m.weight) / hm ** 2 : null), bands: bmiBands, min: 15, info: 'bmi' },
+    {
+      id: 'whr', title: 'Vita / altezza', unit: '', get: (m) => (h && num(m.waist) ? num(m.waist) / h : null),
+      bands: whrBands, min: 0.3, info: 'waistHeight', decimals: 2,
+    },
+  ]
+}
+const round1 = (x) => Math.round(x * 10) / 10
+
+function TrendChart({ pts, sel, onSel, decimals = 1 }) {
+  const W = 340
+  const H = 190
+  const padR = 46
+  const vals = pts.map((p) => p.v)
+  let lo = Math.min(...vals)
+  let hi = Math.max(...vals)
+  if (hi - lo < 1e-9) {
+    lo -= 1
+    hi += 1
+  }
+  const pad = (hi - lo) * 0.25
+  lo -= pad
+  hi += pad
+  const x = (i) => (pts.length === 1 ? (W - padR) / 2 : 18 + (i / (pts.length - 1)) * (W - padR - 36))
+  const y = (v) => 14 + (1 - (v - lo) / (hi - lo)) * (H - 44)
+  const P = pts.map((p, i) => [x(i), y(p.v)])
+  const ticks = [0.2, 0.5, 0.8].map((t) => lo + (hi - lo) * (1 - t))
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="trend">
+      {ticks.map((t, i) => (
+        <g key={i}>
+          <line x1="0" x2={W - padR + 6} y1={y(t)} y2={y(t)} className="trend-grid" />
+          <text x={W - 4} y={y(t) + 5} textAnchor="end" className="trend-tick">
+            {t.toLocaleString('it-IT', { maximumFractionDigits: decimals })}
+          </text>
+        </g>
+      ))}
+      {sel != null && <line x1={P[sel][0]} x2={P[sel][0]} y1="6" y2={H - 28} className="trend-cursor" />}
+      {P.length > 1 && <path d={smoothPath(P)} className="trend-line" />}
+      {P.map(([px, py], i) => (
+        <g key={i} onClick={() => onSel(i)} style={{ cursor: 'pointer' }}>
+          <rect x={px - 16} y="0" width="32" height={H} fill="transparent" />
+          {i === sel ? (
+            <>
+              <circle cx={px} cy={py} r="10" fill="#fff" />
+              <circle cx={px} cy={py} r="4.5" fill="var(--accent)" />
+            </>
+          ) : (
+            <circle cx={px} cy={py} r="4.5" fill="#d6d6db" />
+          )}
+          <text x={px} y={H - 6} textAnchor="middle" className={`trend-x ${i === sel ? 'on' : ''}`}>
+            {pts.length <= 7 || i === sel || i === 0 || i === pts.length - 1 ? dateShort(pts[i].date) : ''}
+          </text>
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+function MetricDetail({ metric, list, onBack, onEdit }) {
+  const entries = list.filter((m) => metric.get(m) != null).slice().reverse() // dalla più vecchia
+  const pts = entries.map((m) => ({ date: m.date, v: metric.get(m), m }))
+  const [sel, setSel] = useState(pts.length - 1)
+  const [showAll, setShowAll] = useState(false)
+  const d = metric.decimals ?? 1
+  const f = (v) => fmt(v, d)
+  const cur = pts[sel]
+  const prev = sel > 0 ? pts[sel - 1] : null
+  const delta = cur && prev ? cur.v - prev.v : null
+  const info = metric.info ? INFO[metric.info] : null
+  const vals = pts.map((p) => p.v)
+
+  return (
+    <>
+      <SubHeader title={metric.title} onBack={onBack} />
+      {pts.length === 0 ? (
+        <div className="empty-day">Nessun dato. Registra una misura per vedere l'andamento.</div>
+      ) : (
+        <>
+          <div className="trend-wrap">
+            <TrendChart pts={pts} sel={sel} onSel={setSel} decimals={d} />
+          </div>
+          <div className="card readout">
+            <span className="metric-date">{formatDate(cur.date)}</span>
+            <div className="readout-row">
+              <div className="metric-main">
+                <span className="metric-value">{f(cur.v)}</span>
+                {metric.unit && <span className="metric-unit">{metric.unit}</span>}
+                {metric.sub?.(cur.m) && (
+                  <>
+                    <span className="metric-sub">{metric.sub(cur.m)}</span>
+                    <span className="metric-unit">{metric.subUnit}</span>
+                  </>
+                )}
+                {delta != null && Math.abs(delta) > 1e-9 && (
+                  <span className="delta-badge">
+                    {delta > 0 ? '↑' : '↓'} {fmt(Math.abs(delta), d)}
+                  </span>
+                )}
+              </div>
+              {metric.bands && <Scale value={cur.v} bands={metric.bands} min={metric.min} />}
+            </div>
+            {pts.length > 1 && (
+              <span className="readout-minmax">
+                Minimo: {f(Math.min(...vals))} · Massimo: {f(Math.max(...vals))}
+              </span>
+            )}
+          </div>
+          <button className="card list-row" onClick={() => setShowAll(!showAll)}>
+            <span className="list-icon">☰</span>
+            <strong>{showAll ? 'Nascondi i dati' : 'Visualizza tutti i dati'}</strong>
+          </button>
+          {showAll && (
+            <div className="card">
+              {pts
+                .slice()
+                .reverse()
+                .map((p, i) => (
+                  <button key={i} className="log-row" onClick={() => onEdit(p.m)}>
+                    <span className="row spread">
+                      <span className="log-date">{formatDate(p.date)}</span>
+                      <b className="metric-unit" style={{ color: 'var(--text)' }}>
+                        {f(p.v)} {metric.unit}
+                      </b>
+                    </span>
+                  </button>
+                ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {metric.bands && (
+        <div className="card bands-card">
+          <strong className="bands-title">Fasce di riferimento</strong>
+          {metric.bands
+            .map((b, i) => ({ ...b, from: i === 0 ? null : metric.bands[i - 1].to }))
+            .reverse()
+            .map((b, i) => (
+              <div key={i} className="band-row">
+                <i style={{ background: b.color }} />
+                <div>
+                  <b>{b.label}</b>
+                  <span className="band-range">
+                    {b.from == null ? `< ${fmt(b.to, d)}` : b.to === Infinity ? `≥ ${fmt(b.from, d)}` : `${fmt(b.from, d)} – ${fmt(b.to, d)}`}
+                    {metric.rangeUnit ? ` ${metric.rangeUnit}` : ''}
+                  </span>
+                </div>
+              </div>
+            ))}
+          {metric.id === 'weight' && <span className="muted small">Calcolate dal BMI con la tua altezza.</span>}
+        </div>
+      )}
+
+      {info && (
+        <section className="learn">
+          <h2 className="section-title">Scopri di più</h2>
+          <p>{info.what}</p>
+          <p className="muted">{info.how}</p>
+          <p>{info.read}</p>
+        </section>
+      )}
+    </>
+  )
+}
+
 export default function Profile({ data, setData }) {
   const profile = data.profile || {}
   const list = [...(data.measurements || [])].sort((a, b) => (a.date < b.date ? 1 : -1))
   const [editing, setEditing] = useState(null)
   const [info, setInfo] = useState(null)
-  const [showAll, setShowAll] = useState(false)
+  const [detail, setDetail] = useState(null)
 
   const setProfile = (patch) => setData((d) => ({ ...d, profile: { ...d.profile, ...patch } }))
-
   const saveMeasure = (m) => {
-    setData((d) => {
-      const others = (d.measurements || []).filter((x) => x.id !== m.id)
-      return { ...d, measurements: [...others, m] }
-    })
+    setData((d) => ({ ...d, measurements: [...(d.measurements || []).filter((x) => x.id !== m.id), m] }))
     setEditing(null)
   }
   const deleteMeasure = (id) => {
@@ -113,37 +315,54 @@ export default function Profile({ data, setData }) {
     setEditing(null)
   }
 
-  // Indicatori
-  const h = num(profile.height)
-  const weight = latestOf(list, 'weight')
-  const bf = latestOf(list, 'bodyFat')
-  const waist = latestOf(list, 'waist')
-  const w = weight ? num(weight.weight) : null
-  const bmi = h && w ? w / (h / 100) ** 2 : null
-  const ffmi = h && w && bf ? (w * (1 - num(bf.bodyFat) / 100)) / (h / 100) ** 2 + 6.1 * (1.8 - h / 100) : null
-  const whr = h && waist ? num(waist.waist) / h : null
+  const metrics = buildMetrics(profile)
+  const circ = MEASURES.filter((d) => !d.main).map((d) => ({ id: d.id, title: d.label, unit: d.unit, get: (m) => num(m[d.id]) }))
   const age = ageFrom(profile.birthDate)
-
-  const bmiLabel = (b) => (b < 18.5 ? 'Sottopeso' : b < 25 ? 'Normopeso' : b < 30 ? 'Sovrappeso' : 'Obesità')
   const initial = (profile.name || '?').trim().charAt(0).toUpperCase()
+  const newMeasure = () => setEditing({ m: { id: uid(), date: today() }, isNew: true })
 
-  const tracked = MEASURES.filter((d) => latestOf(list, d.id))
+  const sheets = (
+    <>
+      {editing && (
+        <MeasureSheet
+          key={editing.m.id}
+          initial={editing.m}
+          previous={list.find((x) => x.id !== editing.m.id)}
+          onSave={saveMeasure}
+          onDelete={editing.isNew ? null : () => deleteMeasure(editing.m.id)}
+          onClose={() => setEditing(null)}
+          onInfo={setInfo}
+        />
+      )}
+      {info && <InfoSheet k={info} onClose={() => setInfo(null)} />}
+    </>
+  )
+
+  if (detail) {
+    const metric = [...metrics, ...circ].find((m) => m.id === detail)
+    return (
+      <>
+        <MetricDetail metric={metric} list={list} onBack={() => setDetail(null)} onEdit={(m) => setEditing({ m, isNew: false })} />
+        {sheets}
+      </>
+    )
+  }
+
+  const latestEntry = (metric) => list.find((m) => metric.get(m) != null)
 
   return (
     <>
       <header className="page-header">
         <h1>Profilo</h1>
+        <button className="btn primary small" onClick={newMeasure}>
+          + Misure
+        </button>
       </header>
 
       <div className="card profile-card">
         <div className="profile-top">
           <div className="avatar">{initial}</div>
-          <input
-            className="name-input"
-            value={profile.name || ''}
-            placeholder="Il tuo nome"
-            onChange={(e) => setProfile({ name: e.target.value })}
-          />
+          <input className="name-input" value={profile.name || ''} placeholder="Il tuo nome" onChange={(e) => setProfile({ name: e.target.value })} />
         </div>
         <div className="segmented">
           {[
@@ -162,131 +381,77 @@ export default function Profile({ data, setData }) {
           </label>
           <label className="field">
             <span>Altezza (cm)</span>
-            <input
-              type="number"
-              inputMode="decimal"
-              value={profile.height || ''}
-              placeholder="180"
-              onChange={(e) => setProfile({ height: e.target.value })}
-            />
+            <input type="number" inputMode="decimal" value={profile.height || ''} placeholder="180" onChange={(e) => setProfile({ height: e.target.value })} />
           </label>
         </div>
       </div>
 
       <h2 className="section-title">Composizione corporea</h2>
-      <div className="kpis">
-        <button className="kpi" onClick={() => setEditing({ m: { id: uid(), date: today() }, isNew: true })}>
-          <b>{w != null ? `${fmt(w)}` : '—'}</b>
-          <span>peso (kg)</span>
-          {weight && <span className="kpi-hint">{formatDate(weight.date)}</span>}
-        </button>
-        <button className="kpi" onClick={() => setInfo('bmi')}>
-          <i className="info-dot">i</i>
-          <b>{bmi ? fmt(bmi) : '—'}</b>
-          <span>BMI</span>
-          <span className="kpi-hint">{bmi ? bmiLabel(bmi) : 'serve peso e altezza'}</span>
-        </button>
-        <button className="kpi" onClick={() => setInfo('ffmi')}>
-          <i className="info-dot">i</i>
-          <b>{ffmi ? fmt(ffmi) : '—'}</b>
-          <span>FFMI</span>
-          <span className="kpi-hint">{ffmi ? 'massa magra' : 'serve % grasso'}</span>
-        </button>
-        <button className="kpi" onClick={() => setInfo('waistHeight')}>
-          <i className="info-dot">i</i>
-          <b>{whr ? fmt(whr, 2) : '—'}</b>
-          <span>vita / altezza</span>
-          <span className="kpi-hint">{whr ? (whr < 0.5 ? 'sotto 0,5 ✓' : 'sopra 0,5') : 'serve la vita'}</span>
-        </button>
-        <div className="kpi">
-          <b>{bf ? `${fmt(num(bf.bodyFat))}%` : '—'}</b>
-          <span>massa grassa</span>
-        </div>
-        <div className="kpi">
-          <b>{w && bf ? fmt(w * (1 - num(bf.bodyFat) / 100)) : '—'}</b>
-          <span>massa magra (kg)</span>
-        </div>
+      <div className="list">
+        {metrics.map((mt) => {
+          const e = latestEntry(mt)
+          const v = e ? mt.get(e) : null
+          return (
+            <MetricCard
+              key={mt.id}
+              title={mt.title}
+              date={e ? formatDate(e.date) : null}
+              value={v != null ? fmt(v, mt.decimals ?? 1) : null}
+              unit={mt.unit}
+              sub={e && mt.sub ? mt.sub(e) : null}
+              subUnit={mt.subUnit}
+              empty={v == null ? '—' : null}
+              scale={v != null && mt.bands ? <Scale value={v} bands={mt.bands} min={mt.min} /> : null}
+              onClick={() => setDetail(mt.id)}
+            />
+          )
+        })}
       </div>
 
-      <button className="btn primary wide" onClick={() => setEditing({ m: { id: uid(), date: today() }, isNew: true })}>
-        + Registra misure
-      </button>
-
-      {tracked.length > 0 && (
-        <div className="card">
-          <div className="card-title">
-            <strong>Andamento</strong>
+      {circ.some((c) => latestEntry(c)) && (
+        <>
+          <h2 className="section-title">Circonferenze</h2>
+          <div className="circ-grid">
+            {circ
+              .filter((c) => latestEntry(c))
+              .map((c) => {
+                const pts = list.filter((m) => c.get(m) != null).map((m) => ({ date: m.date, v: c.get(m) })).reverse()
+                const last = pts[pts.length - 1].v
+                const diff = pts.length > 1 ? last - pts[pts.length - 2].v : null
+                return (
+                  <button key={c.id} className="card circ-card" onClick={() => setDetail(c.id)}>
+                    <span className="circ-title">{c.title}</span>
+                    <span className="metric-main">
+                      <span className="metric-value circ-value">{fmt(last)}</span>
+                      <span className="metric-unit">cm</span>
+                    </span>
+                    <span className="row spread">
+                      {diff != null && Math.abs(diff) > 1e-9 ? (
+                        <span className="delta-badge small-badge">
+                          {diff > 0 ? '↑' : '↓'} {fmt(Math.abs(diff))}
+                        </span>
+                      ) : (
+                        <span />
+                      )}
+                      {pts.length > 1 && <Sparkline pts={pts} />}
+                    </span>
+                  </button>
+                )
+              })}
           </div>
-          <span className="muted small">Ultimo valore e variazione dalla prima misura</span>
-          {tracked.map((d) => {
-            const pts = seriesOf(list, d.id)
-            const last = pts[pts.length - 1].v
-            const diff = pts.length > 1 ? last - pts[0].v : null
-            return (
-              <div key={d.id} className="e1rm-row">
-                <div className="e1rm-info">
-                  <span>{d.label}</span>
-                  <span className="muted small">
-                    {pts.length} {pts.length === 1 ? 'misura' : 'misure'}
-                    {diff != null && diff !== 0 && (
-                      <span className="neutral-delta">
-                        {' '}
-                        · {diff > 0 ? '+' : '−'}
-                        {fmt(Math.abs(diff))} {d.unit}
-                      </span>
-                    )}
-                  </span>
-                </div>
-                {pts.length > 1 && <Sparkline pts={pts} />}
-                <b className="e1rm-val">
-                  {fmt(last)} {d.unit}
-                </b>
-              </div>
-            )
-          })}
-        </div>
+        </>
       )}
 
-      {list.length > 0 && (
-        <div className="card">
-          <strong>Registro</strong>
-          {(showAll ? list : list.slice(0, 5)).map((m) => {
-            const filled = MEASURES.filter((d) => num(m[d.id]) != null)
-            return (
-              <button key={m.id} className="log-row" onClick={() => setEditing({ m, isNew: false })}>
-                <span className="log-date">{formatDate(m.date)}</span>
-                <span className="muted small ellipsis">
-                  {filled
-                    .slice(0, 4)
-                    .map((d) => `${d.label} ${fmt(num(m[d.id]))}${d.unit === '%' ? '%' : ''}`)
-                    .join(' · ')}
-                  {filled.length > 4 && ` +${filled.length - 4}`}
-                </span>
-              </button>
-            )
-          })}
-          {list.length > 5 && (
-            <button className="link-btn" onClick={() => setShowAll(!showAll)}>
-              {showAll ? 'Mostra meno' : `Mostra tutte (${list.length})`}
-            </button>
-          )}
-        </div>
+      {list.length === 0 && (
+        <button className="btn primary wide" onClick={newMeasure}>
+          + Registra le prime misure
+        </button>
       )}
-
+      <button className="link-btn" style={{ alignSelf: 'center' }} onClick={() => setInfo('measures')}>
+        Come prendere le misure correttamente?
+      </button>
       <p className="muted small note">I dati del profilo restano solo su questo dispositivo e sono inclusi nel backup.</p>
-
-      {editing && (
-        <MeasureSheet
-          key={editing.m.id}
-          initial={editing.m}
-          previous={list.find((x) => x.id !== editing.m.id)}
-          onSave={saveMeasure}
-          onDelete={editing.isNew ? null : () => deleteMeasure(editing.m.id)}
-          onClose={() => setEditing(null)}
-          onInfo={setInfo}
-        />
-      )}
-      {info && <InfoSheet k={info} onClose={() => setInfo(null)} />}
+      {sheets}
     </>
   )
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useData } from './store.js'
+import { useData, autoCloseIfIdle } from './store.js'
 import Train from './screens/Train.jsx'
 import Programs from './screens/Programs.jsx'
 import ProgramEditor from './screens/ProgramEditor.jsx'
@@ -21,6 +21,59 @@ export default function App() {
   const [data, setData] = useData()
   // view: { name, ...params }
   const [view, setView] = useState({ name: 'train' })
+  // Orologio: ogni 30 s ridisegna i tempi e controlla l'inattività
+  const [, setTick] = useState(0)
+  const [autoClosed, setAutoClosed] = useState(null)
+  useEffect(() => {
+    const check = () => {
+      setTick((t) => t + 1)
+      setData((d) => {
+        const r = autoCloseIfIdle(d)
+        if (!r) return d
+        setAutoClosed({ workout: r.workout, saved: r.saved })
+        return r.data
+      })
+    }
+    check()
+    const t = setInterval(check, 30000)
+    const onVis = () => document.visibilityState === 'visible' && check()
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', onVis)
+    }
+  }, [setData])
+  const resumeAutoClosed = () => {
+    const w = autoClosed.workout
+    setData((d) => ({
+      ...d,
+      history: d.history.filter((h) => h.id !== w.id),
+      active: { ...w, finishedAt: null, autoClosed: false, lastActivityAt: new Date().toISOString() },
+    }))
+    setAutoClosed(null)
+    setView({ name: 'session' })
+  }
+  const toast = autoClosed && (
+    <div className="toast">
+      <div className="toast-text">
+        <strong>Allenamento chiuso</strong>
+        <span className="small">
+          {autoClosed.saved
+            ? 'Nessuna attività per 10 minuti: l\'ho salvato nello storico, con la fine all\'ultima serie.'
+            : 'Nessuna attività per 10 minuti e nessuna serie fatta: non è stato salvato.'}
+        </span>
+      </div>
+      <div className="toast-actions">
+        <button className="btn small primary" onClick={resumeAutoClosed}>
+          Riprendi
+        </button>
+        <button className="btn small ghost" onClick={() => setAutoClosed(null)}>
+          OK
+        </button>
+      </div>
+    </div>
+  )
+
   // Import da link: #import=<codice>, oppure apertura manuale da Programmi
   const [importing, setImporting] = useState(() => {
     const m = window.location.hash.match(/import=([zj][A-Za-z0-9_-]+)/)
@@ -61,6 +114,7 @@ export default function App() {
       <>
         <Session data={data} setData={setData} go={go} />
         {importSheet}
+        {toast}
       </>
     )
   }
@@ -103,6 +157,7 @@ export default function App() {
         ))}
       </nav>
       {importSheet}
+      {toast}
     </div>
   )
 }
