@@ -10,7 +10,7 @@ export default function ShareSheet({ program, onClose }) {
     encodeProgram(program).then((code) => setUrl(shareUrl(code)))
   }, [program])
 
-  const text = `Ti condivido la mia scheda "${program.name}". Aprila con l'app Allenamento:`
+  const text = `Ti condivido la mia scheda "${program.name}". Aprila con l'app Gym Bro:`
 
   const shareLink = async () => {
     if (navigator.share) {
