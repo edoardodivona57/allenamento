@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { saveSnapshot, requestPersistence } from './autoBackup.js'
 
 const KEY = 'allenamento-data-v1'
 
@@ -64,6 +65,14 @@ export function useData() {
   const [data, setData] = useState(load)
   useEffect(() => {
     localStorage.setItem(KEY, JSON.stringify(data))
+  }, [data])
+  useEffect(requestPersistence, [])
+  // Copia automatica interna: sovrascritta a ogni modifica, dopo 2 s di calma
+  useEffect(() => {
+    // (mai sovrascrivere la copia con dati vuoti, es. dopo una cancellazione di Safari)
+    if (!data.history?.length && !hasUserData(data)) return
+    const t = setTimeout(() => saveSnapshot(data).catch(() => {}), 2000)
+    return () => clearTimeout(t)
   }, [data])
   return [data, setData]
 }
@@ -197,7 +206,8 @@ export async function exportBackup(data, setData) {
   const sig = dataSignature(data)
   const settings = { ...(data.settings || {}), lastBackupAt: now, backupSnoozeUntil: null, backupSig: sig }
   const payload = { app: 'gym-bro', kind: 'backup', version: 1, exportedAt: now, ...data, settings }
-  const name = `gym-bro-backup-${now.slice(0, 10)}.json`
+  // Nome fisso: salvandolo nella stessa cartella di File sostituisce il backup precedente
+  const name = 'gym-bro-backup.json'
   const json = JSON.stringify(payload, null, 2)
   const markDone = () => setData((d) => ({ ...d, settings: { ...(d.settings || {}), lastBackupAt: now, backupSnoozeUntil: null, backupSig: sig } }))
   // Su iPhone il foglio di condivisione permette "Salva su File" in modo affidabile (anche dall'app sulla Home)
