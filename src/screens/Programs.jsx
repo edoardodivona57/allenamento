@@ -22,25 +22,23 @@ export default function Programs({ data, setData, go, onImport }) {
 
   return (
     <>
-      <header className="page-header">
-        <div>
-          <h1>Programmi</h1>
-          <div className="muted small sub">Crea e modifica le tue schede</div>
-        </div>
-        <div className="row">
-          <button className="btn small" onClick={onImport}>
-            <Download size={16} strokeWidth={2.2} aria-hidden /> Importa
-          </button>
-          {data.programs.length >= 2 && (
-            <button className="btn small" onClick={() => go('compare')}>
-              <ArrowLeftRight size={16} strokeWidth={2.2} aria-hidden />
-            </button>
-          )}
-          <button className="btn primary small" onClick={create}>
-            <Plus size={16} strokeWidth={2.2} aria-hidden /> Nuovo
-          </button>
-        </div>
+      <header className="page-header stacked">
+        <h1>Programmi</h1>
+        <div className="muted sub">Crea e modifica le tue schede</div>
       </header>
+      <div className="page-actions">
+        <button className="btn primary small" onClick={create}>
+          <Plus size={16} strokeWidth={2.4} aria-hidden /> Nuovo
+        </button>
+        <button className="btn small" onClick={onImport}>
+          <Download size={16} strokeWidth={2.2} aria-hidden /> Importa
+        </button>
+        {data.programs.length >= 2 && (
+          <button className="btn small" onClick={() => go('compare')}>
+            <ArrowLeftRight size={16} strokeWidth={2.2} aria-hidden /> Confronta
+          </button>
+        )}
+      </div>
 
       {data.programs.length === 0 && (
         <div className="empty">

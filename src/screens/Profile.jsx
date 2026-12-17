@@ -364,12 +364,15 @@ export default function Profile({ data, setData }) {
 
   return (
     <>
-      <header className="page-header">
+      <header className="page-header stacked">
         <h1>Profilo</h1>
-        <button className="btn primary small" onClick={newMeasure}>
-          <Plus size={16} strokeWidth={2.4} aria-hidden /> Misure
-        </button>
+        <div className="muted sub">Dati personali e misure corporee</div>
       </header>
+      <div className="page-actions">
+        <button className="btn primary small" onClick={newMeasure}>
+          <Plus size={16} strokeWidth={2.4} aria-hidden /> Nuove misure
+        </button>
+      </div>
 
       <div className="card profile-card">
         <div className="profile-top">
