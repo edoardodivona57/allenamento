@@ -918,6 +918,60 @@ h1 { font-weight: 800; letter-spacing: -0.03em; font-size: 34px; }
 .resume-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
 .resume-actions .btn { min-height: 42px; background: rgba(0, 0, 0, 0.22); color: #fff; }
 .resume-actions .btn.ghost { background: transparent; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35); }
+
+/* ============ Profilo: dati di base più leggibili ============ */
+/* Niente sfondo giallo dell'autocompletamento di Safari/Chrome */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-text-fill-color: var(--text);
+  -webkit-box-shadow: 0 0 0 1000px var(--card-solid) inset;
+  box-shadow: 0 0 0 1000px var(--card-solid) inset;
+  caret-color: var(--text);
+  transition: background-color 9999s ease-out 0s;
+}
+input:-webkit-autofill-strong-password, input:-webkit-autofill-and-obscured { background-color: transparent !important; }
+
+.profile-card { gap: 18px; padding: 20px; }
+.profile-top { gap: 18px; }
+.avatar-btn { width: 84px; height: 84px; font-size: 32px; }
+.avatar-cam { width: 30px; height: 30px; }
+.avatar-cam svg { width: 15px; height: 15px; }
+.profile-name { gap: 2px; }
+.pf-label { font-size: 14px; font-weight: 650; color: var(--muted); letter-spacing: 0.01em; }
+.profile-card .name-input {
+  font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15;
+  padding: 2px 0 6px; background: transparent; border: 0; border-radius: 0;
+  border-bottom: 1.5px solid var(--surface-3);
+}
+.profile-card .name-input:focus { background: transparent; border-bottom-color: var(--accent); }
+.profile-card .name-input:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px var(--card-solid) inset; box-shadow: 0 0 0 1000px var(--card-solid) inset; }
+.profile-name .link-btn { font-size: 15px; margin-top: 8px; text-decoration: none; }
+.profile-card .segmented button { font-size: 17px; padding: 14px 0; }
+
+.profile-fields { gap: 12px; }
+.pf-tile {
+  display: flex; flex-direction: column; gap: 4px; min-width: 0;
+  background: var(--surface-2); border-radius: 18px; padding: 14px 16px 14px;
+  border: 1.5px solid transparent; transition: border-color 0.2s;
+}
+.pf-tile:focus-within { border-color: rgba(255, 122, 61, 0.6); }
+.pf-value-row { display: flex; align-items: baseline; gap: 6px; }
+.profile-fields .pf-input {
+  font-family: var(--font-num); font-size: 34px; font-weight: 700; line-height: 1.1;
+  background: transparent; border: 0; border-radius: 0; padding: 0; min-height: 0;
+  width: 100%; min-width: 0; text-align: left; color: var(--text);
+}
+.profile-fields .pf-input:focus { background: transparent; border: 0; }
+.pf-value-row .pf-input { flex: none; }
+.pf-date { font-size: 28px !important; }
+.pf-date::-webkit-date-and-time-value { text-align: left; margin: 0; }
+.pf-date::-webkit-calendar-picker-indicator { display: none; }
+.pf-unit { font-family: var(--font-num); font-size: 22px; font-weight: 600; color: var(--muted); }
+.pf-sub { font-size: 14px; font-weight: 600; color: var(--muted); }
+.pf-input::-webkit-inner-spin-button, .pf-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.pf-input[type='number'] { -moz-appearance: textfield; }
 .backup-note { margin: 0; line-height: 1.4; }
 .snap-list { display: flex; flex-direction: column; gap: 8px; }
 .snap-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--surface-3); }

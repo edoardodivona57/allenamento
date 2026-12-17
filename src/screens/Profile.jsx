@@ -377,7 +377,19 @@ export default function Profile({ data, setData }) {
           </button>
           <input ref={photoInput} type="file" accept="image/*" hidden onChange={pickPhoto} />
           <div className="profile-name">
-            <input className="name-input" value={profile.name || ''} placeholder="Il tuo nome" onChange={(e) => setProfile({ name: e.target.value })} />
+            <span className="pf-label">Nome</span>
+            <input
+              className="name-input"
+              value={profile.name || ''}
+              placeholder="Il tuo nome"
+              name="gymbro-display-name"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              data-lpignore="true"
+              data-1p-ignore
+              onChange={(e) => setProfile({ name: e.target.value })}
+            />
             {profile.photo && (
               <button className="link-btn" onClick={() => setProfile({ photo: null })}>
                 Rimuovi foto
@@ -396,13 +408,18 @@ export default function Profile({ data, setData }) {
           ))}
         </div>
         <div className="profile-fields">
-          <label className="field">
-            <span>Data di nascita{age != null && ` · ${age} anni`}</span>
-            <input type="date" value={profile.birthDate || ''} onChange={(e) => setProfile({ birthDate: e.target.value })} />
+          <label className="pf-tile">
+            <span className="pf-label">Data di nascita</span>
+            <input className="pf-input pf-date" type="date" value={profile.birthDate || ''} onChange={(e) => setProfile({ birthDate: e.target.value })} />
+            <span className="pf-sub">{age != null ? `${age} anni` : 'Tocca per inserire'}</span>
           </label>
-          <label className="field">
-            <span>Altezza (cm)</span>
-            <input type="number" inputMode="decimal" value={profile.height || ''} placeholder="180" onChange={(e) => setProfile({ height: e.target.value })} />
+          <label className="pf-tile">
+            <span className="pf-label">Altezza</span>
+            <span className="pf-value-row">
+              <input className="pf-input" style={{ width: `${Math.max(String(profile.height || '180').length, 2) * 0.4 + 0.1}em` }} type="number" inputMode="decimal" autoComplete="off" value={profile.height || ''} placeholder="180" onChange={(e) => setProfile({ height: e.target.value })} />
+              <span className="pf-unit">cm</span>
+            </span>
+            <span className="pf-sub">{profile.height ? `${(profile.height / 100).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m` : 'Tocca per inserire'}</span>
           </label>
         </div>
       </div>
