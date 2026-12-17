@@ -373,8 +373,8 @@ export default function Profile({ data, setData }) {
 
       <div className="card profile-card">
         <div className="profile-top">
-          <button className="avatar avatar-btn" onClick={() => photoInput.current.click()} aria-label="Cambia foto profilo">
-            {profile.photo ? <img src={profile.photo} alt="" /> : initial}
+          <button className={`avatar avatar-btn${!profile.photo && !profile.name?.trim() ? ' empty' : ''}`} onClick={() => photoInput.current.click()} aria-label="Cambia foto profilo">
+            {profile.photo ? <img src={profile.photo} alt="" /> : profile.name?.trim() ? initial : <AvatarSilhouette />}
             <span className="avatar-cam"><Camera size={13} strokeWidth={2.4} aria-hidden /></span>
           </button>
           <input ref={photoInput} type="file" accept="image/*" hidden onChange={pickPhoto} />
@@ -497,4 +497,20 @@ async function squarePhoto(file, size) {
   } finally {
     URL.revokeObjectURL(url)
   }
+}
+
+// Sagoma segnaposto per il profilo senza foto
+function AvatarSilhouette() {
+  return (
+    <svg className="silhouette" viewBox="0 0 64 64" aria-hidden>
+      <defs>
+        <linearGradient id="sil" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#9aa1ad" />
+          <stop offset="1" stopColor="#5d636e" />
+        </linearGradient>
+      </defs>
+      <circle cx="32" cy="25" r="11" fill="url(#sil)" />
+      <path d="M10 64c0-13 9.8-22 22-22s22 9 22 22z" fill="url(#sil)" />
+    </svg>
+  )
 }
