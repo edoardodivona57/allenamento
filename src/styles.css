@@ -910,3 +910,5 @@ h1 { font-weight: 800; letter-spacing: -0.03em; font-size: 34px; }
 .page-header.stacked .sub { font-size: 15px; margin: 0; }
 .page-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
 .page-actions .btn { min-height: 40px; padding: 0 16px; }
+.sq-btn { justify-content: center; width: 44px; height: 44px; border-radius: 13px; padding: 0; gap: 0; }
+.back { justify-content: center; }
