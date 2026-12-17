@@ -1,3 +1,4 @@
+import { SubHeader } from '../components.jsx'
 import { WEIGHT_FEEDBACK, EXERCISE_FEEDBACK, findFeedback, formatDate, formatDuration } from '../store.js'
 
 export default function WorkoutDetail({ data, setData, go, workoutId }) {
@@ -21,11 +22,7 @@ export default function WorkoutDetail({ data, setData, go, workoutId }) {
 
   return (
     <>
-      <header className="page-header">
-        <button className="back" onClick={() => go('history')}>
-          ‹ Storico
-        </button>
-      </header>
+      <SubHeader title="Allenamento" onBack={() => go('history')} />
       <div className="eyebrow">{formatDate(w.startedAt)}</div>
       <h1>{w.dayName}</h1>
       <p className="muted">
