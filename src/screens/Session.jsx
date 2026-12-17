@@ -93,7 +93,7 @@ function FeedbackPicker({ options, value, onChange, showHint }) {
   )
 }
 
-function ExercisePage({ ex, index, total, history, deload, onChange, onSetDone }) {
+function ExercisePage({ ex, index, total, history, deload, onChange, onSetDone, autoRest, onToggleAuto }) {
   const last = lastPerformance(history, ex.name)
   const lastSets = last?.exercise.setsLog ?? []
   const [showWarmup, setShowWarmup] = useState(false)
@@ -266,6 +266,12 @@ function ExercisePage({ ex, index, total, history, deload, onChange, onSetDone }
           </div>
         ))}
         <div className="row set-actions">
+          <button className="auto-toggle" onClick={onToggleAuto} aria-pressed={autoRest}>
+            <span className={`switch small-switch ${autoRest ? 'on' : ''}`}>
+              <span />
+            </span>
+            <span className="small">Recupero automatico</span>
+          </button>
           <button
             className="btn small"
             onClick={() => onChange({ ...ex, setsLog: [...ex.setsLog, { weight: '', reps: '', done: false, rir: null }] })}
@@ -311,6 +317,7 @@ export default function Session({ data, setData, go }) {
   const scroller = useRef(null)
   const [page, setPage] = useState(0)
   const timer = useRestTimer()
+  const autoRest = data.settings?.autoRest !== false // attivo di default
   const total = w.exercises.length
 
   const onScroll = () => {
@@ -394,7 +401,9 @@ export default function Session({ data, setData, go }) {
               history={data.history}
               deload={!!w.deload}
               onChange={(next) => updateExercise(i, next)}
-              onSetDone={() => timer.start(Number(ex.rest) || 0)}
+              onSetDone={() => autoRest && timer.start(Number(ex.rest) || 0)}
+              autoRest={autoRest}
+              onToggleAuto={() => setData((d) => ({ ...d, settings: { ...d.settings, autoRest: !autoRest } }))}
             />
           </section>
         ))}

@@ -27,6 +27,7 @@ export default function History({ data, setData, go }) {
         active: parsed.active ?? null,
         profile: parsed.profile ?? {},
         measurements: parsed.measurements ?? [],
+        settings: parsed.settings ?? {},
       })
     } catch {
       alert('File di backup non valido.')
