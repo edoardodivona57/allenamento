@@ -4,7 +4,8 @@
 //   superset: true  → l'esercizio è unito in superserie al precedente dello stesso giorno.
 //                     Una superserie è una sequenza di esercizi consecutivi uniti così.
 //   drops: N        → numero di riduzioni di peso (0 = nessun drop set)
-//   dropOn: 'last' | 'all' → drop set solo sull'ultima serie (default) o su tutte
+//   dropOn: 'last' | 'from' | 'all' → drop set solo sull'ultima serie (default), dalla serie dropFrom in poi, o su tutte
+//   dropFrom: 2     → con dropOn 'from', prima serie (da 1) che ha i drop
 //   dropPct: 20     → riduzione di peso a ogni drop, in %
 //
 // Allenamento (serie registrata): { weight, reps, done, rir, drops?: [{ weight, reps, done, doneAt }] }
@@ -23,19 +24,29 @@ export const dropPct = (ex) => Number(ex?.dropPct) || DEFAULT_DROP_PCT
 export const hasDrop = (ex) => dropCount(ex) > 0
 
 // Quante serie dell'esercizio (pianificato) sono drop set
-export const dropSetsPlanned = (ex) => (hasDrop(ex) ? (ex.dropOn === 'all' ? Number(ex.sets) || 0 : Math.min(1, Number(ex.sets) || 0)) : 0)
+// Indice (da 0) della prima serie con drop, su un totale di count serie
+export function dropStart(ex, count) {
+  if (ex?.dropOn === 'all') return 0
+  if (ex?.dropOn === 'from') return Math.max(0, Math.min(count - 1, (Number(ex.dropFrom) || 2) - 1))
+  return Math.max(0, count - 1)
+}
+export const dropSetsPlanned = (ex) => {
+  const n = Number(ex.sets) || 0
+  return hasDrop(ex) && n ? n - dropStart(ex, n) : 0
+}
 
 const emptyDrops = (n) => Array.from({ length: n }, () => ({ weight: '', reps: '', done: false }))
 
 // Serie iniziali per l'allenamento. In scarico niente drop set (si resta lontani dal cedimento).
 export function initialSetsLog(ex, count, deload) {
   const n = deload ? 0 : dropCount(ex)
+  const start = dropStart(ex, count)
   return Array.from({ length: count }, (_, i) => ({
     weight: '',
     reps: '',
     done: false,
     rir: null,
-    ...(n && (ex.dropOn === 'all' || i === count - 1) ? { drops: emptyDrops(n) } : {}),
+    ...(n && i >= start ? { drops: emptyDrops(n) } : {}),
   }))
 }
 
@@ -45,7 +56,7 @@ export function addSet(ex) {
   const n = dropCount(ex)
   const next = { weight: '', reps: '', done: false, rir: null }
   if (!n || !log.some((s) => s.drops)) return [...log, next] // nessun drop (o settimana di scarico)
-  if (ex.dropOn === 'all') return [...log, { ...next, drops: emptyDrops(n) }]
+  if (ex.dropOn === 'all' || ex.dropOn === 'from') return [...log, { ...next, drops: emptyDrops(n) }]
   const last = log[log.length - 1]
   const untouched = last.drops && !last.done && !last.drops.some((d) => d.done || d.weight !== '' || d.reps !== '')
   if (!untouched) return [...log, next]
@@ -57,7 +68,7 @@ export function removeSet(ex) {
   const log = ex.setsLog
   const removed = log[log.length - 1]
   const out = log.slice(0, -1)
-  if (ex.dropOn !== 'all' && removed.drops && out.length) {
+  if ((ex.dropOn || 'last') === 'last' && removed.drops && out.length) {
     const prev = out[out.length - 1]
     if (!prev.done && !prev.drops) out[out.length - 1] = { ...prev, drops: removed.drops.map(() => ({ weight: '', reps: '', done: false })) }
   }

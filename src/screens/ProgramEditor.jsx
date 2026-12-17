@@ -5,7 +5,7 @@ import { EXERCISE_LIBRARY, MUSCLES, musclesOf } from '../exercises.js'
 import Analysis from './Analysis.jsx'
 import ShareSheet from './ShareSheet.jsx'
 import { SubHeader } from '../components.jsx'
-import { DROP_PCT_OPTIONS, DEFAULT_DROP_PCT, BACKOFF_PCT_OPTIONS, DEFAULT_BACKOFF_PCT, dropCount, isBackoff, supersetInfo } from '../techniques.js'
+import { DROP_PCT_OPTIONS, DEFAULT_DROP_PCT, BACKOFF_PCT_OPTIONS, DEFAULT_BACKOFF_PCT, dropCount, dropStart, isBackoff, supersetInfo } from '../techniques.js'
 
 const move = (arr, i, dir) => {
   const j = i + dir
@@ -198,12 +198,36 @@ function ExerciseSheet({ initial, isNew, canSuperset, knownNames, onSave, onDele
                 ))}
               </div>
               <div className="segmented small-seg">
-                <button className={ex.dropOn !== 'all' ? 'on' : ''} onClick={() => set({ dropOn: 'last' })}>
-                  Solo ultima serie
+                <button className={(ex.dropOn || 'last') === 'last' ? 'on' : ''} onClick={() => set({ dropOn: 'last' })}>
+                  Solo ultima
+                </button>
+                <button
+                  className={ex.dropOn === 'from' ? 'on' : ''}
+                  onClick={() => set({ dropOn: 'from', dropFrom: Math.min(Number(ex.dropFrom) || 2, Math.max(1, Number(ex.sets) || 1)) })}
+                >
+                  Dalla serie…
                 </button>
                 <button className={ex.dropOn === 'all' ? 'on' : ''} onClick={() => set({ dropOn: 'all' })}>
-                  Tutte le serie
+                  Tutte
                 </button>
+              </div>
+              {ex.dropOn === 'from' && (
+                <div className="row spread">
+                  <span>Drop dalla serie</span>
+                  <Stepper
+                    value={Math.min(Number(ex.dropFrom) || 2, Number(ex.sets) || 1)}
+                    min={1}
+                    onChange={(v) => set({ dropFrom: Math.min(v, Number(ex.sets) || 1) })}
+                  />
+                </div>
+              )}
+              <div className="drop-preview">
+                {Array.from({ length: Number(ex.sets) || 1 }, (_, i) => (
+                  <span key={i} className={i >= dropStart(ex, Number(ex.sets) || 1) ? 'on' : ''}>
+                    {i + 1}
+                  </span>
+                ))}
+                <span className="muted small">serie con drop</span>
               </div>
               <span className="muted small">
                 La serie è a cedimento, poi scarichi il {Number(ex.dropPct) || DEFAULT_DROP_PCT}% e continui fino a cedimento, per{' '}
@@ -538,7 +562,7 @@ export default function ProgramEditor({ data, setData, go, programId }) {
                       {dropCount(ex) > 0 && (
                         <span className="tech-tag">
                           <TrendingDown size={13} strokeWidth={2.4} aria-hidden /> Drop ×{dropCount(ex)}
-                          {ex.dropOn === 'all' ? ' ogni serie' : ''}
+                          {ex.dropOn === 'all' ? ' ogni serie' : ex.dropOn === 'from' ? ` dalla ${Math.min(Number(ex.dropFrom) || 2, Number(ex.sets) || 1)}ª` : ''}
                         </span>
                       )}
                     </div>

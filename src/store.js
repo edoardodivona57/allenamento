@@ -132,6 +132,7 @@ export function newWorkout(program, day) {
       superset: !!e.superset,
       drops: deload ? 0 : Number(e.drops) || 0,
       dropOn: e.dropOn || 'last',
+      dropFrom: e.dropFrom,
       dropPct: e.dropPct,
       backoff: !!e.backoff && !(Number(e.drops) > 0),
       backoffPct: e.backoffPct,
