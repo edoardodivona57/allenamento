@@ -806,3 +806,10 @@ h1 { font-weight: 800; letter-spacing: -0.03em; font-size: 34px; }
 .circ-title { font-weight: 800; font-size: 14px; }
 .circ-value { font-size: 40px; }
 .circ-card .spark { width: 70px; }
+
+/* Timer di recupero */
+.timer { position: relative; overflow: hidden; }
+.timer > *:not(.timer-fill) { position: relative; }
+.timer-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent-soft); transition: width 0.25s linear; }
+.nav-buttons .nav-sq { flex: 0 0 52px; padding: 13px 0; font-size: 20px; }
+.nav-buttons .timer-start { flex: 1.3; white-space: nowrap; }
