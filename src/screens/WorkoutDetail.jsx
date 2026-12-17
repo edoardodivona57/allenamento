@@ -1,0 +1,80 @@
+import { WEIGHT_FEEDBACK, EXERCISE_FEEDBACK, findFeedback, formatDate, formatDuration } from '../store.js'
+
+export default function WorkoutDetail({ data, setData, go, workoutId }) {
+  const w = data.history.find((h) => h.id === workoutId)
+  if (!w) {
+    return (
+      <div className="empty">
+        <p>Allenamento non trovato.</p>
+        <button className="btn" onClick={() => go('history')}>
+          Torna allo storico
+        </button>
+      </div>
+    )
+  }
+
+  const remove = () => {
+    if (!confirm('Eliminare questo allenamento dallo storico?')) return
+    setData((d) => ({ ...d, history: d.history.filter((h) => h.id !== workoutId) }))
+    go('history')
+  }
+
+  return (
+    <>
+      <header className="page-header">
+        <button className="back" onClick={() => go('history')}>
+          ‹ Storico
+        </button>
+      </header>
+      <div className="eyebrow">{formatDate(w.startedAt)}</div>
+      <h1>{w.dayName}</h1>
+      <p className="muted">
+        {w.programName} · {formatDuration(w.startedAt, w.finishedAt)}
+      </p>
+
+      <div className="list">
+        {w.exercises.map((e, i) => {
+          const wf = findFeedback(WEIGHT_FEEDBACK, e.weightFeedback)
+          const ef = findFeedback(EXERCISE_FEEDBACK, e.exerciseFeedback)
+          return (
+            <div key={i} className="card">
+              <div className="row spread">
+                <strong>{e.name}</strong>
+                <span className="muted small">
+                  {e.sets} × {e.reps}
+                </span>
+              </div>
+              <div className="set-chips">
+                {!e.setsLog.some((s) => s.done) && <span className="muted small">Non eseguito</span>}
+                {e.setsLog.some((s) => s.done) && e.setsLog.map((s, j) => (
+                  <span key={j} className={s.done ? 'chip' : 'chip skipped'}>
+                    {s.weight || '–'}kg × {s.reps || '–'}
+                  </span>
+                ))}
+              </div>
+              {(wf || ef) && (
+                <div className="small">
+                  {wf && (
+                    <span className="pill">
+                      {wf.icon} Peso {wf.label.toLowerCase()}
+                    </span>
+                  )}{' '}
+                  {ef && (
+                    <span className="pill">
+                      {ef.icon} {ef.label}
+                    </span>
+                  )}
+                </div>
+              )}
+              {e.comment && <p className="notes">“{e.comment}”</p>}
+            </div>
+          )
+        })}
+      </div>
+
+      <button className="btn danger-text wide" onClick={remove}>
+        Elimina allenamento
+      </button>
+    </>
+  )
+}

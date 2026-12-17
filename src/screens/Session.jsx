@@ -1,0 +1,325 @@
+import { useEffect, useRef, useState } from 'react'
+import {
+  WEIGHT_FEEDBACK,
+  EXERCISE_FEEDBACK,
+  findFeedback,
+  lastPerformance,
+  formatDate,
+  formatDuration,
+} from '../store.js'
+
+function useRestTimer() {
+  const [endsAt, setEndsAt] = useState(null)
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => {
+    if (!endsAt) return
+    const t = setInterval(() => {
+      const n = Date.now()
+      setNow(n)
+      if (n >= endsAt) {
+        navigator.vibrate?.([200, 100, 200])
+        setEndsAt(null)
+      }
+    }, 250)
+    return () => clearInterval(t)
+  }, [endsAt])
+  const left = endsAt ? Math.max(0, Math.ceil((endsAt - now) / 1000)) : 0
+  return {
+    left,
+    running: !!endsAt,
+    start: (sec) => {
+      if (sec > 0) {
+        setNow(Date.now())
+        setEndsAt(Date.now() + sec * 1000)
+      }
+    },
+    add: (sec) => setEndsAt((e) => (e ? e + sec * 1000 : e)),
+    stop: () => setEndsAt(null),
+  }
+}
+
+const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+
+function FeedbackPicker({ options, value, onChange, showHint }) {
+  return (
+    <div className="feedback">
+      {options.map((o) => (
+        <button
+          key={o.id}
+          className={value === o.id ? 'fb selected' : 'fb'}
+          onClick={() => onChange(value === o.id ? null : o.id)}
+        >
+          <span className="fb-icon">{o.icon}</span>
+          <span className="fb-label">{o.label}</span>
+          {showHint && <span className="fb-hint">{o.hint}</span>}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function ExercisePage({ ex, index, total, history, onChange, onSetDone }) {
+  const last = lastPerformance(history, ex.name)
+  const lastSets = last?.exercise.setsLog ?? []
+
+  const setField = (i, patch) =>
+    onChange({ ...ex, setsLog: ex.setsLog.map((s, j) => (j === i ? { ...s, ...patch } : s)) })
+
+  // Peso suggerito: quello della serie precedente di oggi, altrimenti quello dell'ultima volta
+  const suggestedWeight = (i) => {
+    for (let j = i - 1; j >= 0; j--) if (ex.setsLog[j].weight !== '') return ex.setsLog[j].weight
+    if (lastSets[i]?.weight) return lastSets[i].weight
+    return [...lastSets].reverse().find((s) => s.weight !== '')?.weight ?? ''
+  }
+  const targetReps = /^\d+$/.test(String(ex.reps).trim()) ? String(ex.reps).trim() : ''
+
+  const toggleDone = (i) => {
+    const s = ex.setsLog[i]
+    if (s.done) return setField(i, { done: false })
+    setField(i, {
+      done: true,
+      weight: s.weight !== '' ? s.weight : suggestedWeight(i),
+      reps: s.reps !== '' ? s.reps : targetReps,
+    })
+    onSetDone()
+  }
+
+  const lastWeightFb = last && findFeedback(WEIGHT_FEEDBACK, last.exercise.weightFeedback)
+  const lastExFb = last && findFeedback(EXERCISE_FEEDBACK, last.exercise.exerciseFeedback)
+
+  return (
+    <div className="page-inner">
+      <div className="eyebrow">
+        Esercizio {index + 1} di {total}
+      </div>
+      <h2 className="ex-name">{ex.name || 'Esercizio'}</h2>
+      <div className="target">
+        <span className="big">
+          {ex.setsLog.length} × {ex.reps || '?'}
+        </span>
+        <span className="muted"> serie × reps</span>
+        {Number(ex.rest) > 0 && <span className="pill">⏱ {mmss(Number(ex.rest))}</span>}
+      </div>
+      {ex.notes && <p className="notes">📝 {ex.notes}</p>}
+
+      {last && (
+        <div className="last-time">
+          <div className="eyebrow">Ultima volta · {formatDate(last.workout.startedAt)}</div>
+          <div>
+            {last.exercise.setsLog
+              .filter((s) => s.weight !== '' || s.reps !== '')
+              .map((s) => `${s.weight || '–'}kg×${s.reps || '–'}`)
+              .join('  ·  ') || '—'}
+          </div>
+          {(lastWeightFb || lastExFb || last.exercise.comment) && (
+            <div className="muted small">
+              {lastWeightFb && `${lastWeightFb.icon} ${lastWeightFb.label} → ${lastWeightFb.hint.toLowerCase()} `}
+              {lastExFb && `${lastExFb.icon} ${lastExFb.label} `}
+              {last.exercise.comment && `“${last.exercise.comment}”`}
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="sets">
+        <div className="set-row head">
+          <span>Serie</span>
+          <span>Peso (kg)</span>
+          <span>Reps</span>
+          <span></span>
+        </div>
+        {ex.setsLog.map((s, i) => (
+          <div key={i} className={s.done ? 'set-row done' : 'set-row'}>
+            <span className="set-num">{i + 1}</span>
+            <input
+              type="number"
+              inputMode="decimal"
+              step="0.5"
+              value={s.weight}
+              placeholder={suggestedWeight(i) || '–'}
+              onChange={(e) => setField(i, { weight: e.target.value })}
+            />
+            <input
+              type="number"
+              inputMode="numeric"
+              value={s.reps}
+              placeholder={ex.reps || '–'}
+              onChange={(e) => setField(i, { reps: e.target.value })}
+            />
+            <button className="check" onClick={() => toggleDone(i)} aria-label="Serie fatta">
+              {s.done ? '✓' : ''}
+            </button>
+          </div>
+        ))}
+        <div className="row set-actions">
+          <button
+            className="btn small"
+            onClick={() => onChange({ ...ex, setsLog: [...ex.setsLog, { weight: '', reps: '', done: false }] })}
+          >
+            + Serie
+          </button>
+          {ex.setsLog.length > 1 && (
+            <button className="btn small" onClick={() => onChange({ ...ex, setsLog: ex.setsLog.slice(0, -1) })}>
+              − Serie
+            </button>
+          )}
+        </div>
+      </div>
+
+      <h3 className="fb-title">Com'era il peso?</h3>
+      <FeedbackPicker
+        options={WEIGHT_FEEDBACK}
+        value={ex.weightFeedback}
+        onChange={(v) => onChange({ ...ex, weightFeedback: v })}
+        showHint
+      />
+
+      <h3 className="fb-title">Come è andato l'esercizio?</h3>
+      <FeedbackPicker
+        options={EXERCISE_FEEDBACK}
+        value={ex.exerciseFeedback}
+        onChange={(v) => onChange({ ...ex, exerciseFeedback: v })}
+      />
+
+      <textarea
+        className="comment"
+        rows={2}
+        value={ex.comment}
+        placeholder="Commento (sensazioni, tecnica, cosa cambiare...)"
+        onChange={(e) => onChange({ ...ex, comment: e.target.value })}
+      />
+    </div>
+  )
+}
+
+export default function Session({ data, setData, go }) {
+  const w = data.active
+  const scroller = useRef(null)
+  const [page, setPage] = useState(0)
+  const timer = useRestTimer()
+  const total = w.exercises.length
+
+  const onScroll = () => {
+    const el = scroller.current
+    setPage(Math.round(el.scrollLeft / el.clientWidth))
+  }
+  const goTo = (i) => {
+    const el = scroller.current
+    el.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' })
+  }
+
+  const updateExercise = (i, ex) =>
+    setData((d) => ({ ...d, active: { ...d.active, exercises: d.active.exercises.map((e, j) => (j === i ? ex : e)) } }))
+
+  const finish = () => {
+    const done = { ...w, finishedAt: new Date().toISOString() }
+    setData((d) => ({ ...d, active: null, history: [done, ...d.history] }))
+    go('workout', { workoutId: done.id })
+  }
+  const discard = () => {
+    if (!confirm('Annullare questo allenamento? I dati inseriti andranno persi.')) return
+    setData((d) => ({ ...d, active: null }))
+    go('train')
+  }
+
+  const doneSets = w.exercises.reduce((n, e) => n + e.setsLog.filter((s) => s.done).length, 0)
+  const allSets = w.exercises.reduce((n, e) => n + e.setsLog.length, 0)
+
+  return (
+    <div className="session">
+      <header className="session-header">
+        <button className="back" onClick={() => go('train')}>
+          ‹ Esci
+        </button>
+        <div className="session-title">
+          <strong>{w.dayName}</strong>
+          <span className="muted small">{w.programName}</span>
+        </div>
+        <span className="muted small">
+          {doneSets}/{allSets}
+        </span>
+      </header>
+
+      <div className="dots">
+        {w.exercises.map((e, i) => {
+          const complete = e.setsLog.every((s) => s.done)
+          return (
+            <button
+              key={i}
+              className={`dot ${i === page ? 'current' : ''} ${complete ? 'complete' : ''}`}
+              onClick={() => goTo(i)}
+              aria-label={e.name}
+            />
+          )
+        })}
+        <button className={`dot end ${page === total ? 'current' : ''}`} onClick={() => goTo(total)} aria-label="Fine" />
+      </div>
+
+      <div className="pager" ref={scroller} onScroll={onScroll}>
+        {w.exercises.map((ex, i) => (
+          <section className="page" key={i}>
+            <ExercisePage
+              ex={ex}
+              index={i}
+              total={total}
+              history={data.history}
+              onChange={(next) => updateExercise(i, next)}
+              onSetDone={() => timer.start(Number(ex.rest) || 0)}
+            />
+          </section>
+        ))}
+        <section className="page">
+          <div className="page-inner summary">
+            <h2>Fine allenamento</h2>
+            <p className="muted">
+              {doneSets} serie su {allSets} completate · {formatDuration(w.startedAt, new Date().toISOString())}
+            </p>
+            <ul className="summary-list">
+              {w.exercises.map((e, i) => {
+                const fb = findFeedback(EXERCISE_FEEDBACK, e.exerciseFeedback)
+                return (
+                  <li key={i} onClick={() => goTo(i)}>
+                    <span>{e.name}</span>
+                    <span className="muted">
+                      {e.setsLog.filter((s) => s.done).length}/{e.setsLog.length} {fb?.icon}
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+            <button className="btn primary wide" onClick={finish}>
+              Salva e termina
+            </button>
+            <button className="btn danger-text wide" onClick={discard}>
+              Annulla allenamento
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <footer className="session-footer">
+        {timer.running ? (
+          <div className="timer">
+            <span>Recupero</span>
+            <strong>{mmss(timer.left)}</strong>
+            <button className="btn small" onClick={() => timer.add(15)}>
+              +15s
+            </button>
+            <button className="btn small" onClick={timer.stop}>
+              Salta
+            </button>
+          </div>
+        ) : (
+          <div className="nav-buttons">
+            <button className="btn" disabled={page === 0} onClick={() => goTo(page - 1)}>
+              ‹ Prec.
+            </button>
+            <button className="btn primary" disabled={page === total} onClick={() => goTo(page + 1)}>
+              {page === total - 1 ? 'Fine ›' : 'Succ. ›'}
+            </button>
+          </div>
+        )}
+      </footer>
+    </div>
+  )
+}
