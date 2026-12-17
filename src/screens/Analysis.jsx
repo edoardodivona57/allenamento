@@ -489,21 +489,21 @@ export default function Analysis({ program, history, update, bodyWeight }) {
               <div>
                 <b>{plan.tech.supersets}</b>
                 <span>superserie</span>
-                <span className="muted small">{plan.tech.supersetExercises} esercizi, nella scheda</span>
+                <span className="muted small">{plan.tech.supersetExercises} esercizi</span>
               </div>
             )}
             {plan.tech.dropSets > 0 && (
               <div>
                 <b>{fmt(plan.tech.dropSets)}</b>
-                <span>serie drop / sett.</span>
+                <span>drop set / sett.</span>
                 <span className="muted small">{fmt(plan.tech.drops)} drop = +{fmt(plan.tech.drops * DROP_SET_WEIGHT)} serie</span>
               </div>
             )}
             {plan.tech.topSets > 0 && (
               <div>
                 <b>{fmt(plan.tech.topSets)} + {fmt(plan.tech.backoffSets)}</b>
-                <span>top set + backoff / sett.</span>
-                <span className="muted small">contano come serie normali</span>
+                <span>top + backoff / sett.</span>
+                <span className="muted small">serie normali</span>
               </div>
             )}
           </div>
