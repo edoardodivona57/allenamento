@@ -215,12 +215,15 @@ export function hasUserData(data) {
   const own = (data.programs || []).filter((pr) => noIds(pr) !== sample)
   return own.length > 0 || (data.measurements || []).length > 0 || !!(p.name || p.height || p.birth || p.photo)
 }
+export const backupPayload = (data, now = new Date().toISOString()) => ({ app: 'gym-bro', kind: 'backup', version: 1, exportedAt: now, ...data })
+export const isEmptyData = (data) => !data.history?.length && !hasUserData(data)
+
 // Backup completo: programmi (con mesocicli), storico, allenamento in corso, profilo (foto inclusa), misure, impostazioni
 export async function exportBackup(data, setData) {
   const now = new Date().toISOString()
   const sig = dataSignature(data)
   const settings = { ...(data.settings || {}), lastBackupAt: now, backupSnoozeUntil: null, backupSig: sig }
-  const payload = { app: 'gym-bro', kind: 'backup', version: 1, exportedAt: now, ...data, settings }
+  const payload = backupPayload({ ...data, settings }, now)
   // Nome fisso: salvandolo nella stessa cartella di File sostituisce il backup precedente
   const name = 'gym-bro-backup.json'
   const json = JSON.stringify(payload, null, 2)

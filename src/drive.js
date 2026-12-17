@@ -1,0 +1,260 @@
+// Backup su Google Drive, senza server.
+// - Accesso con OAuth "token" via redirect (in una PWA sulla Home di iPhone i popup non sono affidabili).
+// - Permesso minimo: drive.file = l'app vede solo i file e le cartelle che crea lei.
+// - Un solo file, gym-bro-backup.json, nella cartella scelta: sovrascritto a ogni modifica.
+// - Il token dura un'ora e senza server non si può rinnovare in silenzio: quando scade e ci sono
+//   modifiche da salvare, all'apertura dell'app faccio un rinnovo rapido (redirect con prompt=none).
+import { useSyncExternalStore } from 'react'
+import { GOOGLE_CLIENT_ID } from './googleConfig.js'
+
+export const CLIENT_ID = GOOGLE_CLIENT_ID || import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
+export const driveAvailable = () => !!CLIENT_ID
+
+const SCOPE = 'https://www.googleapis.com/auth/drive.file'
+const FILE_NAME = 'gym-bro-backup.json'
+const FOLDER_MIME = 'application/vnd.google-apps.folder'
+export const DEFAULT_FOLDER = 'Gym Bro'
+
+const TOKEN_KEY = 'gym-bro-drive-token'
+const STATE_KEY = 'gym-bro-drive'
+const INTENT_KEY = 'gym-bro-drive-intent'
+const SILENT_KEY = 'gym-bro-drive-silent-at'
+
+const read = (k, fb) => {
+  try {
+    return JSON.parse(localStorage.getItem(k)) ?? fb
+  } catch {
+    return fb
+  }
+}
+const write = (k, v) => (v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)))
+
+// ---- Stato (fuori dai dati dell'app, così il backup non cambia a ogni salvataggio) ----
+// { folderId, folderName, fileId, email, lastSyncAt, syncedHash, status: 'ok'|'pending'|'syncing'|'reconnect'|'error', error }
+let state = read(STATE_KEY, {})
+const listeners = new Set()
+function setState(patch) {
+  state = { ...state, ...patch }
+  write(STATE_KEY, state)
+  listeners.forEach((l) => l())
+}
+export const driveState = () => state
+export const useDrive = () =>
+  useSyncExternalStore(
+    (l) => (listeners.add(l), () => listeners.delete(l)),
+    () => state,
+  )
+export const driveConnected = () => !!state.folderId
+
+// ---- Token ----
+const token = () => {
+  const t = read(TOKEN_KEY, null)
+  return t && t.exp > Date.now() + 60000 ? t.value : null
+}
+export const tokenValid = () => !!token()
+
+const redirectUri = () => window.location.origin + window.location.pathname.replace(/index\.html$/, '')
+
+// intent: { type: 'connect', folderName } | { type: 'restore' } | { type: 'sync' } | { type: 'folder', folderName }
+export function startAuth(intent, { silent = false } = {}) {
+  const nonce = Math.random().toString(36).slice(2)
+  write(INTENT_KEY, { ...intent, nonce, silent })
+  // riapro la stessa schermata al ritorno
+  try {
+    if (window.__gymBroView) sessionStorage.setItem('gym-bro-view', JSON.stringify(window.__gymBroView))
+  } catch {
+    /* non disponibile */
+  }
+  const p = new URLSearchParams({
+    client_id: CLIENT_ID,
+    redirect_uri: redirectUri(),
+    response_type: 'token',
+    scope: SCOPE,
+    state: nonce,
+    include_granted_scopes: 'true',
+    prompt: silent ? 'none' : 'select_account',
+  })
+  if (silent && state.email) p.set('login_hint', state.email)
+  window.location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + p)
+}
+
+// Al caricamento: legge il risultato del login dall'indirizzo (#access_token=... oppure #error=...)
+// Restituisce l'azione da completare, oppure null.
+export function consumeAuthRedirect() {
+  const h = window.location.hash
+  if (!/(access_token|error)=/.test(h) || !/state=/.test(h)) return null
+  const p = new URLSearchParams(h.slice(1))
+  history.replaceState(null, '', window.location.pathname + window.location.search)
+  const intent = read(INTENT_KEY, null)
+  write(INTENT_KEY, null)
+  if (!intent || intent.nonce !== p.get('state')) return null
+  if (p.get('access_token')) {
+    write(TOKEN_KEY, { value: p.get('access_token'), exp: Date.now() + (Number(p.get('expires_in')) || 3600) * 1000 })
+    return intent
+  }
+  // rinnovo silenzioso non riuscito (sessione Google scaduta): serve un tocco su "Ricollega"
+  if (intent.silent) setState({ status: 'reconnect' })
+  else if (p.get('error') !== 'access_denied') setState({ status: 'error', error: 'Accesso a Google non riuscito.' })
+  return null
+}
+
+// ---- API Drive ----
+async function api(path, { method = 'GET', body, headers = {}, raw = false, upload = false } = {}) {
+  const t = token()
+  if (!t) {
+    const e = new Error('expired')
+    e.code = 401
+    throw e
+  }
+  const res = await fetch(`https://www.googleapis.com/${upload ? 'upload/' : ''}drive/v3/${path}`, {
+    method,
+    body,
+    headers: { Authorization: `Bearer ${t}`, ...headers },
+  })
+  if (res.status === 401) {
+    write(TOKEN_KEY, null)
+    const e = new Error('expired')
+    e.code = 401
+    throw e
+  }
+  if (!res.ok) {
+    const e = new Error(`Drive ${res.status}`)
+    e.code = res.status
+    throw e
+  }
+  return raw ? res.text() : res.json()
+}
+const q = (s) => s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")
+const list = (query, fields = 'files(id,name,parents,modifiedTime)') =>
+  api(`files?${new URLSearchParams({ q: query, fields, orderBy: 'modifiedTime desc', pageSize: '10', spaces: 'drive' })}`).then((r) => r.files || [])
+
+async function ensureFolder(name) {
+  const found = await list(`name='${q(name)}' and mimeType='${FOLDER_MIME}' and trashed=false`)
+  if (found[0]) return found[0].id
+  const f = await api('files?fields=id', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, mimeType: FOLDER_MIME }),
+  })
+  return f.id
+}
+
+const findBackupIn = (folderId) => list(`name='${FILE_NAME}' and '${folderId}' in parents and trashed=false`).then((f) => f[0] || null)
+export const findAnyBackup = () => list(`name='${FILE_NAME}' and trashed=false`).then((f) => f[0] || null)
+export const downloadBackup = (fileId) => api(`files/${fileId}?alt=media`, { raw: true })
+
+async function getEmail() {
+  try {
+    return (await api('about?fields=user(emailAddress)')).user?.emailAddress || ''
+  } catch {
+    return ''
+  }
+}
+
+// Collega una cartella (la crea se non esiste). Restituisce l'eventuale backup già presente.
+export async function linkFolder(folderName) {
+  const name = folderName.trim() || DEFAULT_FOLDER
+  const folderId = await ensureFolder(name)
+  const existing = await findBackupIn(folderId)
+  const email = state.email || (await getEmail())
+  setState({ folderId, folderName: name, fileId: existing?.id || null, email, status: 'pending', error: null, syncedHash: null })
+  return existing
+}
+
+// Sposta il backup in un'altra cartella (creata da Gym Bro)
+export async function changeFolder(folderName) {
+  const name = folderName.trim() || DEFAULT_FOLDER
+  const folderId = await ensureFolder(name)
+  if (state.fileId && state.folderId && folderId !== state.folderId) {
+    try {
+      await api(`files/${state.fileId}?addParents=${folderId}&removeParents=${state.folderId}&fields=id`, { method: 'PATCH' })
+    } catch {
+      setState({ fileId: null }) // file non più raggiungibile: ne creo uno nuovo
+    }
+  }
+  setState({ folderId, folderName: name })
+}
+
+export function disconnect() {
+  write(TOKEN_KEY, null)
+  state = {}
+  write(STATE_KEY, null)
+  listeners.forEach((l) => l())
+}
+
+export function hashOf(json) {
+  let h = 5381
+  for (let i = 0; i < json.length; i++) h = ((h << 5) + h + json.charCodeAt(i)) | 0
+  return (h >>> 0).toString(36)
+}
+
+// Carica il backup (crea il file la prima volta, poi lo sovrascrive)
+export async function uploadBackup(json, hash) {
+  if (!state.folderId) return
+  setState({ status: 'syncing' })
+  try {
+    if (state.fileId) {
+      try {
+        await api(`files/${state.fileId}?uploadType=media&fields=id`, {
+          method: 'PATCH',
+          upload: true,
+          headers: { 'Content-Type': 'application/json' },
+          body: json,
+        })
+      } catch (e) {
+        if (e.code !== 404) throw e
+        setState({ fileId: null }) // il file è stato cancellato su Drive: lo ricreo
+      }
+    }
+    if (!state.fileId) {
+      const boundary = 'gymbro' + Math.random().toString(36).slice(2)
+      const meta = JSON.stringify({ name: FILE_NAME, parents: [state.folderId], mimeType: 'application/json' })
+      const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${json}\r\n--${boundary}--`
+      const f = await api('files?uploadType=multipart&fields=id', {
+        method: 'POST',
+        upload: true,
+        headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+        body,
+      })
+      setState({ fileId: f.id })
+    }
+    setState({ status: 'ok', lastSyncAt: new Date().toISOString(), syncedHash: hash, error: null })
+  } catch (e) {
+    if (e.code === 401) setState({ status: 'pending' })
+    else if (e.code === 404) setState({ status: 'error', error: 'Cartella non trovata su Drive. Scegli di nuovo la cartella.' })
+    else setState({ status: 'error', error: navigator.onLine === false ? 'Offline: salverò appena torna la connessione.' : 'Salvataggio su Drive non riuscito.' })
+  }
+}
+
+export const setDriveStatus = (patch) => setState(patch)
+
+// Collega il backup trovato su Drive (es. dopo un ripristino su un telefono nuovo)
+export async function adoptBackup(file) {
+  const folderId = file.parents?.[0] || null
+  let folderName = DEFAULT_FOLDER
+  try {
+    if (folderId) folderName = (await api(`files/${folderId}?fields=name`)).name || folderName
+  } catch {
+    /* cartella non leggibile: tengo il nome predefinito */
+  }
+  const email = state.email || (await getEmail())
+  setState({ folderId, folderName, fileId: file.id, email, status: 'ok', error: null, syncedHash: null })
+}
+
+// Rinnovo silenzioso: al massimo una volta ogni 10 minuti, per non entrare in un ciclo
+export function silentRenewAllowed() {
+  const last = Number(localStorage.getItem(SILENT_KEY)) || 0
+  return Date.now() - last > 10 * 60 * 1000
+}
+export function silentRenew() {
+  localStorage.setItem(SILENT_KEY, String(Date.now()))
+  startAuth({ type: 'sync' }, { silent: true })
+}
+
+// Risultato del login letto una sola volta, al caricamento della pagina
+let initialIntent = typeof window !== 'undefined' ? consumeAuthRedirect() : null
+export function takeInitialIntent() {
+  const i = initialIntent
+  initialIntent = null
+  return i
+}

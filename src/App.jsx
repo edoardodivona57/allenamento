@@ -12,6 +12,8 @@ import Compare from './screens/Compare.jsx'
 import ImportSheet from './screens/ImportSheet.jsx'
 import { watchUpdates, reloadApp } from './updates.js'
 import WelcomeRestore from './screens/WelcomeRestore.jsx'
+import { takeInitialIntent, driveConnected } from './drive.js'
+import { useDriveSync, runDriveIntent } from './driveSync.js'
 
 const TABS = [
   { id: 'train', icon: TrainIcon, label: 'Allenati' },
@@ -36,6 +38,12 @@ export default function App() {
   useEffect(() => {
     window.__gymBroView = view
   }, [view])
+  // Google Drive: salvataggio automatico e azione da completare dopo il login Google
+  useDriveSync(data)
+  useEffect(() => {
+    const intent = takeInitialIntent()
+    if (intent) setTimeout(() => runDriveIntent(intent, data, setData), 300)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // Orologio: ogni 30 s ridisegna i tempi e controlla l'inattività
   const [, setTick] = useState(0)
   const [autoClosed, setAutoClosed] = useState(null)
@@ -118,6 +126,7 @@ export default function App() {
     ['train', 'programs', 'history', 'profile'].includes(view.name) &&
     hasUserData(data) &&
     !autoBackupOn(data) &&
+    !driveConnected() &&
     st.backupSig !== sig &&
     !snoozed
   const backupToast = askBackup && (
@@ -176,6 +185,7 @@ export default function App() {
   // Primo avvio con memoria vuota (nuova icona sulla Home, Safari, dati cancellati): propongo il ripristino
   const welcome = data.settings?.welcomePending && (
     <WelcomeRestore
+      data={data}
       setData={setData}
       onClose={() => setData((d) => ({ ...d, settings: { ...(d.settings || {}), welcomePending: false } }))}
     />
