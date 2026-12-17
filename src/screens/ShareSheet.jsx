@@ -1,4 +1,4 @@
-import { Lock, Share } from 'lucide-react'
+import { Lock, Share, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { encodeProgram, shareUrl, programFile } from '../share.js'
 

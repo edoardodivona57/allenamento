@@ -1,4 +1,3 @@
-import {  } from 'lucide-react'
 import { SubHeader } from '../components.jsx'
 import { FbIcon } from '../icons.jsx'
 import { WEIGHT_FEEDBACK, EXERCISE_FEEDBACK, findFeedback, formatDate, formatDuration } from '../store.js'

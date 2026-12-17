@@ -1,4 +1,4 @@
-import { List, Camera, Plus } from 'lucide-react'
+import { List, Camera, Plus, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { uid, formatDate } from '../store.js'
 import { InfoSheet, Sparkline, smoothPath } from './Analysis.jsx'
