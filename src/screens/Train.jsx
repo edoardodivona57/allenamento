@@ -1,4 +1,4 @@
-import { Play } from 'lucide-react'
+import { Play, Check, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { BackupReminder } from '../components.jsx'
 import { newWorkout, formatDate, mesoWeek } from '../store.js'
@@ -29,7 +29,7 @@ export default function Train({ data, setData, go }) {
         const all = active.exercises.reduce((n, e) => n + e.setsLog.length, 0)
         const min = Math.max(0, Math.round((Date.now() - new Date(active.startedAt)) / 60000))
         return (
-          <button className="card resume" onClick={() => go('session')}>
+          <div className="card resume" role="button" tabIndex={0} onClick={() => go('session')}>
             <div className="resume-top">
               <span className="live-dot" />
               <span className="eyebrow">Allenamento in corso</span>
@@ -49,7 +49,29 @@ export default function Train({ data, setData, go }) {
                 {done}/{all} serie · {min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`}
               </span>
             </div>
-          </button>
+            <div className="resume-actions" onClick={(e) => e.stopPropagation()}>
+              <button
+                className="btn small"
+                onClick={() => {
+                  if (done === 0 && !confirm('Nessuna serie completata: salvare comunque l\'allenamento nello storico?')) return
+                  const fin = { ...active, finishedAt: new Date().toISOString() }
+                  setData((d) => ({ ...d, active: null, history: [fin, ...d.history] }))
+                  go('workout', { workoutId: fin.id })
+                }}
+              >
+                <Check size={16} strokeWidth={2.4} aria-hidden /> Termina e salva
+              </button>
+              <button
+                className="btn small ghost"
+                onClick={() => {
+                  if (!confirm('Scartare questo allenamento? I dati inseriti andranno persi.')) return
+                  setData((d) => ({ ...d, active: null }))
+                }}
+              >
+                <Trash2 size={16} strokeWidth={2.2} aria-hidden /> Scarta
+              </button>
+            </div>
+          </div>
         )
       })()}
 
