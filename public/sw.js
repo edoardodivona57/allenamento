@@ -1,5 +1,5 @@
 // Service worker minimale: rete prima, cache come riserva (così l'app si apre anche offline)
-const CACHE = 'allenamento-v2'
+const CACHE = 'allenamento-v3'
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (e) =>
