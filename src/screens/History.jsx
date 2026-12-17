@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { FbIcon } from '../icons.jsx'
 import { Download, Upload, ShieldCheck, ChartLine } from 'lucide-react'
-import { EXERCISE_FEEDBACK, findFeedback, formatDate, formatDuration, exportBackup, daysSince } from '../store.js'
+import { EXERCISE_FEEDBACK, findFeedback, formatDate, formatDuration, exportBackup, daysSince, parseBackup, confirmRestore } from '../store.js'
 import { BackupReminder } from '../components.jsx'
 
 export default function History({ data, setData, go }) {
@@ -13,22 +13,16 @@ export default function History({ data, setData, go }) {
     const file = e.target.files[0]
     e.target.value = ''
     if (!file) return
-    try {
-      const parsed = JSON.parse(await file.text())
-      if (!Array.isArray(parsed.programs) || !Array.isArray(parsed.history)) throw new Error()
-      if (!confirm('Sostituire tutti i dati attuali con quelli del backup?')) return
-      setData({
-        programs: parsed.programs,
-        history: parsed.history,
-        active: parsed.active ?? null,
-        profile: parsed.profile ?? {},
-        measurements: parsed.measurements ?? [],
-        settings: parsed.settings ?? {},
-      })
-    } catch {
-      alert('File di backup non valido.')
+    const backup = parseBackup(await file.text())
+    if (!backup) {
+      alert('Questo file non è un backup di Gym Bro. Scegli il file .json creato con "Esporta".')
+      return
     }
+    if (!confirmRestore(backup)) return
+    setData(backup)
+    alert('Backup ripristinato.')
   }
+
 
   return (
     <>
@@ -94,7 +88,7 @@ export default function History({ data, setData, go }) {
               <Upload size={16} strokeWidth={2.2} aria-hidden /> Ripristina
             </button>
           </div>
-          <input ref={fileInput} type="file" accept="application/json" hidden onChange={importData} />
+          <input ref={fileInput} type="file" hidden onChange={importData} />
         </div>
       </section>
     </>
