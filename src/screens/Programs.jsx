@@ -2,7 +2,7 @@ import { uid } from '../store.js'
 
 export default function Programs({ data, setData, go }) {
   const create = () => {
-    const program = { id: uid(), name: 'Nuovo programma', days: [{ id: uid(), name: 'Giorno 1', exercises: [] }] }
+    const program = { id: uid(), name: 'Nuovo programma', days: [{ id: uid(), name: 'Giorno A', exercises: [] }] }
     setData((d) => ({ ...d, programs: [...d.programs, program] }))
     go('program', { programId: program.id })
   }
@@ -17,29 +17,68 @@ export default function Programs({ data, setData, go }) {
     setData((d) => ({ ...d, programs: [...d.programs, copy] }))
   }
 
+  const sessions = (p) => data.history.filter((w) => w.programId === p.id).length
+
   return (
     <>
       <header className="page-header">
-        <h1>Programmi</h1>
+        <div>
+          <h1>Programmi</h1>
+          <div className="muted small sub">Crea e modifica le tue schede</div>
+        </div>
         <button className="btn primary small" onClick={create}>
           + Nuovo
         </button>
       </header>
 
-      {data.programs.length === 0 && <p className="muted">Crea un programma per iniziare.</p>}
+      {data.programs.length === 0 && (
+        <div className="empty">
+          <div className="big-emoji">📋</div>
+          <p className="muted">Nessun programma ancora. Creane uno per iniziare.</p>
+          <button className="btn primary" onClick={create}>
+            Crea programma
+          </button>
+        </div>
+      )}
 
       <div className="list">
         {data.programs.map((p) => {
           const exCount = p.days.reduce((n, d) => n + d.exercises.length, 0)
           return (
             <div key={p.id} className="card program-card">
+              <div className="stripe" />
               <button className="card-main" onClick={() => go('program', { programId: p.id })}>
-                <strong>{p.name}</strong>
-                <div className="muted small">
-                  {p.days.length} giorni · {exCount} esercizi
+                <div className="card-top">
+                  <h3 style={{ paddingRight: 44 }}>{p.name}</h3>
+                </div>
+                <div className="stats">
+                  <div className="stat">
+                    <b>{p.days.length}</b>
+                    <span>giorni</span>
+                  </div>
+                  <div className="stat">
+                    <b>{exCount}</b>
+                    <span>esercizi</span>
+                  </div>
+                  <div className="stat">
+                    <b>{sessions(p)}</b>
+                    <span>sessioni</span>
+                  </div>
+                </div>
+                <div className="chips">
+                  {p.days.map((d) => (
+                    <span key={d.id} className="chip">
+                      {d.name}
+                    </span>
+                  ))}
                 </div>
               </button>
-              <button className="icon-btn" title="Duplica" onClick={() => duplicate(p)}>
+              <button
+                className="icon-btn"
+                style={{ position: 'absolute', right: 14, top: 19 }}
+                title="Duplica"
+                onClick={() => duplicate(p)}
+              >
                 ⧉
               </button>
             </div>

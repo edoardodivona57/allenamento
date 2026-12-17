@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { uid } from '../store.js'
+import { EXERCISE_LIBRARY } from '../exercises.js'
 
 const move = (arr, i, dir) => {
   const j = i + dir
@@ -9,9 +10,149 @@ const move = (arr, i, dir) => {
   return copy
 }
 
+const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+const REPS_QUICK = ['5', '6', '8', '10', '12', '15', '8-10', '10-12', 'max']
+const REST_QUICK = [45, 60, 90, 120, 180]
+
+function Stepper({ value, onChange, min = 0, step = 1, format = (v) => v }) {
+  return (
+    <div className="stepper">
+      <button className="step-btn" onClick={() => onChange(Math.max(min, value - step))} aria-label="Meno">
+        −
+      </button>
+      <span className="val">{format(value)}</span>
+      <button className="step-btn" onClick={() => onChange(value + step)} aria-label="Più">
+        +
+      </button>
+    </div>
+  )
+}
+
+function ExerciseSheet({ initial, isNew, knownNames, onSave, onDelete, onMove, onClose }) {
+  const [ex, setEx] = useState(initial)
+  const set = (patch) => setEx((e) => ({ ...e, ...patch }))
+
+  const suggestions = useMemo(() => {
+    const q = ex.name.trim().toLowerCase()
+    if (!q) return []
+    return knownNames.filter((n) => n.toLowerCase().includes(q) && n.toLowerCase() !== q).slice(0, 6)
+  }, [ex.name, knownNames])
+
+  const save = () => onSave({ ...ex, name: ex.name.trim() || 'Esercizio' })
+
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="grabber" />
+        <div className="sheet-head">
+          <h2>{isNew ? 'Nuovo esercizio' : 'Modifica esercizio'}</h2>
+          <button className="icon-btn" onClick={onClose} aria-label="Chiudi">
+            ✕
+          </button>
+        </div>
+
+        <label className="field">
+          <span>Nome</span>
+          <input
+            value={ex.name}
+            autoFocus={isNew}
+            placeholder="es. Panca piana"
+            onChange={(e) => set({ name: e.target.value })}
+          />
+        </label>
+        {suggestions.length > 0 && (
+          <div className="suggestions">
+            {suggestions.map((n) => (
+              <button key={n} className="suggestion" onClick={() => set({ name: n })}>
+                {n}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="stepper-grid">
+          <div className="stepper-box">
+            <span className="label">Serie</span>
+            <Stepper value={Number(ex.sets) || 1} min={1} onChange={(v) => set({ sets: v })} />
+          </div>
+          <div className="stepper-box">
+            <span className="label">Reps</span>
+            <div className="stepper">
+              <input
+                className="val"
+                value={ex.reps}
+                onChange={(e) => set({ reps: e.target.value })}
+                placeholder="8"
+              />
+            </div>
+          </div>
+        </div>
+        <div className="quick">
+          {REPS_QUICK.map((r) => (
+            <button key={r} className={String(ex.reps) === r ? 'on' : ''} onClick={() => set({ reps: r })}>
+              {r}
+            </button>
+          ))}
+        </div>
+
+        <div className="stepper-box">
+          <span className="label">Recupero</span>
+          <Stepper value={Number(ex.rest) || 0} step={15} onChange={(v) => set({ rest: v })} format={mmss} />
+          <div className="quick">
+            {REST_QUICK.map((r) => (
+              <button key={r} className={Number(ex.rest) === r ? 'on' : ''} onClick={() => set({ rest: r })}>
+                {mmss(r)}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <label className="field">
+          <span>Note</span>
+          <textarea
+            rows={2}
+            value={ex.notes}
+            placeholder="Tecnica, tempo, RPE, varianti..."
+            onChange={(e) => set({ notes: e.target.value })}
+          />
+        </label>
+
+        {!isNew && (
+          <div className="row">
+            <button className="btn small" onClick={() => onMove(-1)}>
+              ↑ Sposta su
+            </button>
+            <button className="btn small" onClick={() => onMove(1)}>
+              ↓ Sposta giù
+            </button>
+          </div>
+        )}
+
+        <div className="sheet-actions">
+          {!isNew && (
+            <button className="btn danger-text" onClick={onDelete}>
+              Elimina
+            </button>
+          )}
+          <button className="btn primary" onClick={save}>
+            {isNew ? 'Aggiungi' : 'Salva'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export default function ProgramEditor({ data, setData, go, programId }) {
   const program = data.programs.find((p) => p.id === programId)
-  const [openDay, setOpenDay] = useState(program?.days[0]?.id ?? null)
+  const [dayId, setDayId] = useState(program?.days[0]?.id ?? null)
+  // editing: { exercise, isNew } oppure null
+  const [editing, setEditing] = useState(null)
+
+  const knownNames = useMemo(() => {
+    const used = data.programs.flatMap((p) => p.days.flatMap((d) => d.exercises.map((e) => e.name)))
+    return [...new Set([...used.filter(Boolean), ...EXERCISE_LIBRARY])]
+  }, [data.programs])
 
   if (!program) {
     return (
@@ -24,38 +165,54 @@ export default function ProgramEditor({ data, setData, go, programId }) {
     )
   }
 
+  const day = program.days.find((d) => d.id === dayId) || program.days[0]
+  const dayIndex = program.days.indexOf(day)
+
   const update = (fn) =>
     setData((d) => ({ ...d, programs: d.programs.map((p) => (p.id === programId ? fn(p) : p)) }))
-  const updateDay = (dayId, fn) =>
-    update((p) => ({ ...p, days: p.days.map((day) => (day.id === dayId ? fn(day) : day)) }))
-  const updateExercise = (dayId, exId, patch) =>
-    updateDay(dayId, (day) => ({
-      ...day,
-      exercises: day.exercises.map((e) => (e.id === exId ? { ...e, ...patch } : e)),
-    }))
+  const updateDay = (id, fn) => update((p) => ({ ...p, days: p.days.map((d) => (d.id === id ? fn(d) : d)) }))
 
   const addDay = () => {
-    const day = { id: uid(), name: `Giorno ${program.days.length + 1}`, exercises: [] }
-    update((p) => ({ ...p, days: [...p.days, day] }))
-    setOpenDay(day.id)
+    const letter = String.fromCharCode(65 + program.days.length)
+    const nd = { id: uid(), name: `Giorno ${letter}`, exercises: [] }
+    update((p) => ({ ...p, days: [...p.days, nd] }))
+    setDayId(nd.id)
   }
-  const removeDay = (day) => {
+  const duplicateDay = () => {
+    const nd = { ...day, id: uid(), name: `${day.name} (copia)`, exercises: day.exercises.map((e) => ({ ...e, id: uid() })) }
+    update((p) => ({ ...p, days: [...p.days.slice(0, dayIndex + 1), nd, ...p.days.slice(dayIndex + 1)] }))
+    setDayId(nd.id)
+  }
+  const removeDay = () => {
     if (!confirm(`Eliminare "${day.name}" e i suoi esercizi?`)) return
+    const next = program.days[dayIndex + 1] || program.days[dayIndex - 1]
     update((p) => ({ ...p, days: p.days.filter((d) => d.id !== day.id) }))
+    setDayId(next?.id ?? null)
   }
-  const addExercise = (dayId) =>
-    updateDay(dayId, (day) => ({
-      ...day,
-      exercises: [...day.exercises, { id: uid(), name: '', sets: 3, reps: '10', rest: 90, notes: '' }],
+
+  const saveExercise = (ex) => {
+    updateDay(day.id, (d) => ({
+      ...d,
+      exercises: d.exercises.some((e) => e.id === ex.id)
+        ? d.exercises.map((e) => (e.id === ex.id ? ex : e))
+        : [...d.exercises, ex],
     }))
-  const removeExercise = (dayId, exId) =>
-    updateDay(dayId, (day) => ({ ...day, exercises: day.exercises.filter((e) => e.id !== exId) }))
+    setEditing(null)
+  }
+  const deleteExercise = (id) => {
+    updateDay(day.id, (d) => ({ ...d, exercises: d.exercises.filter((e) => e.id !== id) }))
+    setEditing(null)
+  }
+  const moveExercise = (id, dir) =>
+    updateDay(day.id, (d) => ({ ...d, exercises: move(d.exercises, d.exercises.findIndex((e) => e.id === id), dir) }))
 
   const removeProgram = () => {
     if (!confirm(`Eliminare il programma "${program.name}"? Lo storico degli allenamenti resta.`)) return
     setData((d) => ({ ...d, programs: d.programs.filter((p) => p.id !== programId) }))
     go('programs')
   }
+
+  const totalSets = day ? day.exercises.reduce((n, e) => n + (Number(e.sets) || 0), 0) : 0
 
   return (
     <>
@@ -72,127 +229,108 @@ export default function ProgramEditor({ data, setData, go, programId }) {
         placeholder="Nome del programma"
       />
 
-      <div className="list">
-        {program.days.map((day, di) => {
-          const open = openDay === day.id
-          return (
-            <section key={day.id} className={open ? 'card day open' : 'card day'}>
-              <div className="day-head">
-                <button className="day-toggle" onClick={() => setOpenDay(open ? null : day.id)}>
-                  <span className="chev">{open ? '▾' : '▸'}</span>
-                  <strong>{day.name || 'Senza nome'}</strong>
-                  <span className="muted small"> · {day.exercises.length} esercizi</span>
-                </button>
-                <button
-                  className="icon-btn"
-                  title="Sposta su"
-                  onClick={() => update((p) => ({ ...p, days: move(p.days, di, -1) }))}
-                >
-                  ↑
-                </button>
-                <button
-                  className="icon-btn"
-                  title="Sposta giù"
-                  onClick={() => update((p) => ({ ...p, days: move(p.days, di, 1) }))}
-                >
-                  ↓
-                </button>
-              </div>
-
-              {open && (
-                <div className="day-body">
-                  <label className="field">
-                    <span>Nome del giorno</span>
-                    <input value={day.name} onChange={(e) => updateDay(day.id, (d) => ({ ...d, name: e.target.value }))} />
-                  </label>
-
-                  {day.exercises.map((ex, ei) => (
-                    <div key={ex.id} className="exercise-edit">
-                      <div className="row">
-                        <span className="num">{ei + 1}</span>
-                        <input
-                          className="grow"
-                          value={ex.name}
-                          placeholder="Nome esercizio"
-                          autoFocus={!ex.name}
-                          onChange={(e) => updateExercise(day.id, ex.id, { name: e.target.value })}
-                        />
-                      </div>
-                      <div className="row fields-3">
-                        <label className="mini">
-                          <span>Serie</span>
-                          <input
-                            type="number"
-                            inputMode="numeric"
-                            min="1"
-                            value={ex.sets}
-                            onChange={(e) => updateExercise(day.id, ex.id, { sets: e.target.value })}
-                          />
-                        </label>
-                        <label className="mini">
-                          <span>Reps</span>
-                          <input
-                            value={ex.reps}
-                            placeholder="es. 8-10"
-                            onChange={(e) => updateExercise(day.id, ex.id, { reps: e.target.value })}
-                          />
-                        </label>
-                        <label className="mini">
-                          <span>Recupero (s)</span>
-                          <input
-                            type="number"
-                            inputMode="numeric"
-                            min="0"
-                            step="15"
-                            value={ex.rest}
-                            onChange={(e) => updateExercise(day.id, ex.id, { rest: e.target.value })}
-                          />
-                        </label>
-                      </div>
-                      <input
-                        value={ex.notes}
-                        placeholder="Note (tecnica, tempo, RPE...)"
-                        onChange={(e) => updateExercise(day.id, ex.id, { notes: e.target.value })}
-                      />
-                      <div className="row actions">
-                        <button
-                          className="icon-btn"
-                          onClick={() => updateDay(day.id, (d) => ({ ...d, exercises: move(d.exercises, ei, -1) }))}
-                        >
-                          ↑
-                        </button>
-                        <button
-                          className="icon-btn"
-                          onClick={() => updateDay(day.id, (d) => ({ ...d, exercises: move(d.exercises, ei, 1) }))}
-                        >
-                          ↓
-                        </button>
-                        <button className="btn danger-text small" onClick={() => removeExercise(day.id, ex.id)}>
-                          Rimuovi
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-
-                  <button className="btn" onClick={() => addExercise(day.id)}>
-                    + Aggiungi esercizio
-                  </button>
-                  <button className="btn danger-text small" onClick={() => removeDay(day)}>
-                    Elimina giorno
-                  </button>
-                </div>
-              )}
-            </section>
-          )
-        })}
+      <div className="day-tabs">
+        {program.days.map((d) => (
+          <button key={d.id} className={d.id === day?.id ? 'day-tab active' : 'day-tab'} onClick={() => setDayId(d.id)}>
+            {d.name || 'Senza nome'}
+            <span className="count">{d.exercises.length}</span>
+          </button>
+        ))}
+        <button className="day-tab add" onClick={addDay}>
+          + Giorno
+        </button>
       </div>
 
-      <button className="btn wide" onClick={addDay}>
-        + Aggiungi giorno
-      </button>
-      <button className="btn danger-text wide" onClick={removeProgram}>
+      {day ? (
+        <div className="day-panel">
+          <div className="day-name-row">
+            <input
+              className="day-name-input grow"
+              value={day.name}
+              placeholder="Nome del giorno"
+              onChange={(e) => updateDay(day.id, (d) => ({ ...d, name: e.target.value }))}
+            />
+            <span className="muted small">
+              {day.exercises.length} esercizi · {totalSets} serie
+            </span>
+          </div>
+
+          {day.exercises.length === 0 && (
+            <div className="empty-day">Nessun esercizio. Aggiungi il primo qui sotto.</div>
+          )}
+
+          {day.exercises.map((ex, i) => (
+            <button key={ex.id} className="ex-row" onClick={() => setEditing({ exercise: ex, isNew: false })}>
+              <span className="num">{i + 1}</span>
+              <div className="info">
+                <span className="name ellipsis">{ex.name || 'Esercizio'}</span>
+                <div className="meta">
+                  <span>
+                    <b>{ex.sets}</b> × <b>{ex.reps}</b>
+                  </span>
+                  {Number(ex.rest) > 0 && <span>⏱ {mmss(Number(ex.rest))}</span>}
+                </div>
+                {ex.notes && <span className="muted small ellipsis">{ex.notes}</span>}
+              </div>
+              <span className="chev">›</span>
+            </button>
+          ))}
+
+          <button
+            className="btn dashed wide"
+            onClick={() =>
+              setEditing({
+                exercise: { id: uid(), name: '', sets: 3, reps: '10', rest: 90, notes: '' },
+                isNew: true,
+              })
+            }
+          >
+            + Aggiungi esercizio
+          </button>
+
+          <div className="day-menu">
+            <button
+              className="btn small ghost"
+              onClick={() => update((p) => ({ ...p, days: move(p.days, dayIndex, -1) }))}
+              disabled={dayIndex === 0}
+            >
+              ← Sposta
+            </button>
+            <button
+              className="btn small ghost"
+              onClick={() => update((p) => ({ ...p, days: move(p.days, dayIndex, 1) }))}
+              disabled={dayIndex === program.days.length - 1}
+            >
+              Sposta →
+            </button>
+            <button className="btn small ghost" onClick={duplicateDay}>
+              ⧉ Duplica giorno
+            </button>
+            <button className="btn small danger-text" onClick={removeDay}>
+              Elimina giorno
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="empty-day">Aggiungi un giorno per iniziare.</div>
+      )}
+
+      <button className="btn danger-text wide" onClick={removeProgram} style={{ marginTop: 24 }}>
         Elimina programma
       </button>
+
+      {editing && (
+        <ExerciseSheet
+          key={editing.exercise.id}
+          initial={editing.exercise}
+          isNew={editing.isNew}
+          knownNames={knownNames}
+          onSave={saveExercise}
+          onDelete={() => deleteExercise(editing.exercise.id)}
+          onMove={(dir) => moveExercise(editing.exercise.id, dir)}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </>
   )
 }

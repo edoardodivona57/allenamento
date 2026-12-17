@@ -94,10 +94,14 @@ function ExercisePage({ ex, index, total, history, onChange, onSetDone }) {
       </div>
       <h2 className="ex-name">{ex.name || 'Esercizio'}</h2>
       <div className="target">
-        <span className="big">
-          {ex.setsLog.length} × {ex.reps || '?'}
+        <span className="target-chip">
+          <span className="grad-text">{ex.setsLog.length}</span>
+          <span className="muted small">serie</span>
         </span>
-        <span className="muted"> serie × reps</span>
+        <span className="target-chip">
+          <span className="grad-text">{ex.reps || '?'}</span>
+          <span className="muted small">reps</span>
+        </span>
         {Number(ex.rest) > 0 && <span className="pill">⏱ {mmss(Number(ex.rest))}</span>}
       </div>
       {ex.notes && <p className="notes">📝 {ex.notes}</p>}
@@ -235,7 +239,7 @@ export default function Session({ data, setData, go }) {
           <strong>{w.dayName}</strong>
           <span className="muted small">{w.programName}</span>
         </div>
-        <span className="muted small">
+        <span className="progress-ring">
           {doneSets}/{allSets}
         </span>
       </header>
