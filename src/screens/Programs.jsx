@@ -1,6 +1,6 @@
 import { uid } from '../store.js'
 
-export default function Programs({ data, setData, go }) {
+export default function Programs({ data, setData, go, onImport }) {
   const create = () => {
     const program = { id: uid(), name: 'Nuovo programma', days: [{ id: uid(), name: 'Giorno A', exercises: [] }] }
     setData((d) => ({ ...d, programs: [...d.programs, program] }))
@@ -27,9 +27,12 @@ export default function Programs({ data, setData, go }) {
           <div className="muted small sub">Crea e modifica le tue schede</div>
         </div>
         <div className="row">
+          <button className="btn small" onClick={onImport}>
+            ⬇ Importa
+          </button>
           {data.programs.length >= 2 && (
             <button className="btn small" onClick={() => go('compare')}>
-              ⇄ Confronta
+              ⇄
             </button>
           )}
           <button className="btn primary small" onClick={create}>
