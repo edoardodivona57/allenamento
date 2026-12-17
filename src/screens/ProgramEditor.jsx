@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { uid, mesoWeek } from '../store.js'
 import { EXERCISE_LIBRARY, MUSCLES, musclesOf } from '../exercises.js'
 import Analysis from './Analysis.jsx'
+import ShareSheet from './ShareSheet.jsx'
 
 const move = (arr, i, dir) => {
   const j = i + dir
@@ -227,7 +228,7 @@ function MesoCard({ program, update }) {
       </div>
       <label className="field">
         <span>Inizio settimana 1</span>
-        <input type="date" value={m.start} onChange={(e) => set({ start: e.target.value })} />
+        <input type="date" value={m.start || ''} onChange={(e) => set({ start: e.target.value })} />
       </label>
       <span className="muted small">
         Nella settimana di scarico l'allenamento parte con metà serie, RIR target 3 e carico consigliato −10%.
@@ -250,6 +251,7 @@ export default function ProgramEditor({ data, setData, go, programId }) {
   // editing: { exercise, isNew } oppure null
   const [editing, setEditing] = useState(null)
   const [tab, setTab] = useState('scheda')
+  const [sharing, setSharing] = useState(false)
 
   const knownNames = useMemo(() => {
     const used = data.programs.flatMap((p) => p.days.flatMap((d) => d.exercises.map((e) => e.name)))
@@ -322,7 +324,11 @@ export default function ProgramEditor({ data, setData, go, programId }) {
         <button className="back" onClick={() => go('programs')}>
           ‹ Programmi
         </button>
+        <button className="btn small" onClick={() => setSharing(true)}>
+          ↗ Condividi
+        </button>
       </header>
+      {sharing && <ShareSheet program={program} onClose={() => setSharing(false)} />}
 
       <input
         className="title-input"

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useData } from './store.js'
 import Train from './screens/Train.jsx'
 import Programs from './screens/Programs.jsx'
@@ -8,6 +8,7 @@ import History from './screens/History.jsx'
 import WorkoutDetail from './screens/WorkoutDetail.jsx'
 import Profile from './screens/Profile.jsx'
 import Compare from './screens/Compare.jsx'
+import ImportSheet from './screens/ImportSheet.jsx'
 
 const TABS = [
   { id: 'train', icon: '🏋️', label: 'Allenati' },
@@ -20,19 +21,54 @@ export default function App() {
   const [data, setData] = useData()
   // view: { name, ...params }
   const [view, setView] = useState({ name: 'train' })
+  // Import da link: #import=<codice>, oppure apertura manuale da Programmi
+  const [importing, setImporting] = useState(() => {
+    const m = window.location.hash.match(/import=([zj][A-Za-z0-9_-]+)/)
+    return m ? { code: m[1] } : null
+  })
+  useEffect(() => {
+    const onHash = () => {
+      const m = window.location.hash.match(/import=([zj][A-Za-z0-9_-]+)/)
+      if (m) setImporting({ code: m[1] })
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+  const closeImport = () => {
+    setImporting(null)
+    if (window.location.hash) history.replaceState(null, '', window.location.pathname + window.location.search)
+  }
+  const importSheet = importing && (
+    <ImportSheet
+      data={data}
+      setData={setData}
+      initialCode={importing.code}
+      onClose={closeImport}
+      onImported={(p) => {
+        closeImport()
+        go('program', { programId: p.id })
+      }}
+    />
+  )
+
   const go = (name, params = {}) => {
     setView({ name, ...params })
     window.scrollTo(0, 0)
   }
 
   if (view.name === 'session' && data.active) {
-    return <Session data={data} setData={setData} go={go} />
+    return (
+      <>
+        <Session data={data} setData={setData} go={go} />
+        {importSheet}
+      </>
+    )
   }
 
   let content
   switch (view.name) {
     case 'programs':
-      content = <Programs data={data} setData={setData} go={go} />
+      content = <Programs data={data} setData={setData} go={go} onImport={() => setImporting({ code: null })} />
       break
     case 'program':
       content = <ProgramEditor data={data} setData={setData} go={go} programId={view.programId} />
@@ -66,6 +102,7 @@ export default function App() {
           </button>
         ))}
       </nav>
+      {importSheet}
     </div>
   )
 }
