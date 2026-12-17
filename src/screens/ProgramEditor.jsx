@@ -1,10 +1,11 @@
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Share, Timer, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Layers, Link2, Share, Timer, TrendingDown, Unlink2, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { uid, mesoWeek } from '../store.js'
 import { EXERCISE_LIBRARY, MUSCLES, musclesOf } from '../exercises.js'
 import Analysis from './Analysis.jsx'
 import ShareSheet from './ShareSheet.jsx'
 import { SubHeader } from '../components.jsx'
+import { DROP_PCT_OPTIONS, DEFAULT_DROP_PCT, BACKOFF_PCT_OPTIONS, DEFAULT_BACKOFF_PCT, dropCount, isBackoff, supersetInfo } from '../techniques.js'
 
 const move = (arr, i, dir) => {
   const j = i + dir
@@ -12,6 +13,11 @@ const move = (arr, i, dir) => {
   const copy = [...arr]
   ;[copy[i], copy[j]] = [copy[j], copy[i]]
   return copy
+}
+// Sposta un esercizio lasciando le superserie al loro posto (il legame "superserie" resta alla posizione)
+const moveExerciseIn = (list, i, dir) => {
+  const moved = move(list, i, dir)
+  return moved.map((e, k) => ({ ...e, superset: k > 0 && !!list[k].superset }))
 }
 
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
@@ -33,7 +39,7 @@ function Stepper({ value, onChange, min = 0, step = 1, format = (v) => v }) {
   )
 }
 
-function ExerciseSheet({ initial, isNew, knownNames, onSave, onDelete, onMove, onClose }) {
+function ExerciseSheet({ initial, isNew, canSuperset, knownNames, onSave, onDelete, onMove, onClose }) {
   const [ex, setEx] = useState(initial)
   const set = (patch) => setEx((e) => ({ ...e, ...patch }))
 
@@ -131,6 +137,95 @@ function ExerciseSheet({ initial, isNew, knownNames, onSave, onDelete, onMove, o
             ))}
           </div>
         </div>
+
+        <div className="stepper-box">
+          <span className="label">Tecnica</span>
+          <div className="segmented">
+            <button className={!dropCount(ex) && !isBackoff(ex) ? 'on' : ''} onClick={() => set({ drops: 0, backoff: false })}>
+              Normali
+            </button>
+            <button
+              className={isBackoff(ex) ? 'on' : ''}
+              onClick={() => set({ drops: 0, backoff: true, backoffPct: ex.backoffPct || DEFAULT_BACKOFF_PCT, backoffReps: ex.backoffReps ?? '', sets: Math.max(2, Number(ex.sets) || 0) })}
+            >
+              Backoff
+            </button>
+            <button
+              className={dropCount(ex) ? 'on' : ''}
+              onClick={() => set({ backoff: false, drops: dropCount(ex) || 2, dropOn: ex.dropOn || 'last', dropPct: ex.dropPct || DEFAULT_DROP_PCT })}
+            >
+              Drop set
+            </button>
+          </div>
+          {isBackoff(ex) && (
+            <div className="drop-config">
+              <div className="row spread">
+                <span>Peso backoff rispetto al top set</span>
+              </div>
+              <div className="quick">
+                {BACKOFF_PCT_OPTIONS.map((p) => (
+                  <button key={p} className={(Number(ex.backoffPct) || DEFAULT_BACKOFF_PCT) === p ? 'on' : ''} onClick={() => set({ backoffPct: p })}>
+                    −{p}%
+                  </button>
+                ))}
+              </div>
+              <div className="row spread">
+                <span>Reps backoff</span>
+                <div className="stepper">
+                  <input className="val" value={ex.backoffReps ?? ''} onChange={(e) => set({ backoffReps: e.target.value })} placeholder={String(ex.reps || '')} />
+                </div>
+              </div>
+              <span className="muted small">
+                Serie 1 = top set ({ex.reps} reps, la più pesante). Poi {Math.max(0, (Number(ex.sets) || 1) - 1)} backoff con −{Number(ex.backoffPct) || DEFAULT_BACKOFF_PCT}% di peso
+                {String(ex.backoffReps ?? '').trim() ? ` per ${ex.backoffReps} reps` : ''}.
+              </span>
+            </div>
+          )}
+          {dropCount(ex) > 0 && (
+            <div className="drop-config">
+              <div className="row spread">
+                <span>Riduzioni di peso</span>
+                <Stepper value={dropCount(ex)} min={1} onChange={(v) => set({ drops: Math.min(5, v) })} />
+              </div>
+              <div className="row spread">
+                <span>Riduzione per drop</span>
+              </div>
+              <div className="quick">
+                {DROP_PCT_OPTIONS.map((p) => (
+                  <button key={p} className={(Number(ex.dropPct) || DEFAULT_DROP_PCT) === p ? 'on' : ''} onClick={() => set({ dropPct: p })}>
+                    −{p}%
+                  </button>
+                ))}
+              </div>
+              <div className="segmented small-seg">
+                <button className={ex.dropOn !== 'all' ? 'on' : ''} onClick={() => set({ dropOn: 'last' })}>
+                  Solo ultima serie
+                </button>
+                <button className={ex.dropOn === 'all' ? 'on' : ''} onClick={() => set({ dropOn: 'all' })}>
+                  Tutte le serie
+                </button>
+              </div>
+              <span className="muted small">
+                La serie è a cedimento, poi scarichi il {Number(ex.dropPct) || DEFAULT_DROP_PCT}% e continui fino a cedimento, per{' '}
+                {dropCount(ex)} {dropCount(ex) === 1 ? 'volta' : 'volte'}, senza recupero. Ogni drop conta mezza serie nell'Analisi.
+              </span>
+            </div>
+          )}
+        </div>
+
+        {canSuperset && (
+          <div className="row spread superset-toggle">
+            <span className="ic-label">
+              <Link2 size={17} strokeWidth={2.2} aria-hidden /> In superserie con l'esercizio precedente
+            </span>
+            <button className={`switch ${ex.superset ? 'on' : ''}`} onClick={() => set({ superset: !ex.superset })} aria-label="Superserie">
+              <span />
+            </button>
+          </div>
+        )}
+        {canSuperset && ex.superset && (
+          <span className="muted small">Nessun recupero tra gli esercizi della superserie: il recupero parte dopo l'ultimo esercizio del giro.</span>
+        )}
 
         <div className="field">
           <span>Muscoli · tocca: primario → secondario → nessuno</span>
@@ -306,11 +401,18 @@ export default function ProgramEditor({ data, setData, go, programId }) {
     setEditing(null)
   }
   const deleteExercise = (id) => {
-    updateDay(day.id, (d) => ({ ...d, exercises: d.exercises.filter((e) => e.id !== id) }))
+    updateDay(day.id, (d) => {
+      const i = d.exercises.findIndex((e) => e.id === id)
+      const removed = d.exercises[i]
+      const list = d.exercises.filter((e) => e.id !== id)
+      // se tolgo il primo di una superserie, il successivo diventa il nuovo primo
+      if (removed && !removed.superset && list[i]?.superset) list[i] = { ...list[i], superset: false }
+      return { ...d, exercises: list }
+    })
     setEditing(null)
   }
   const moveExercise = (id, dir) =>
-    updateDay(day.id, (d) => ({ ...d, exercises: move(d.exercises, d.exercises.findIndex((e) => e.id === id), dir) }))
+    updateDay(day.id, (d) => ({ ...d, exercises: moveExerciseIn(d.exercises, d.exercises.findIndex((e) => e.id === id), dir) }))
 
   const removeProgram = () => {
     if (!confirm(`Eliminare il programma "${program.name}"? Lo storico degli allenamenti resta.`)) return
@@ -319,6 +421,9 @@ export default function ProgramEditor({ data, setData, go, programId }) {
   }
 
   const totalSets = day ? day.exercises.reduce((n, e) => n + (Number(e.sets) || 0), 0) : 0
+  const ssInfo = day ? supersetInfo(day.exercises) : []
+  const toggleLink = (i) =>
+    updateDay(day.id, (d) => ({ ...d, exercises: d.exercises.map((e, k) => (k === i ? { ...e, superset: !e.superset } : e)) }))
 
   return (
     <>
@@ -391,29 +496,65 @@ export default function ProgramEditor({ data, setData, go, programId }) {
             <div className="empty-day">Nessun esercizio. Aggiungi il primo qui sotto.</div>
           )}
 
-          {day.exercises.map((ex, i) => (
-            <button key={ex.id} className="ex-row" onClick={() => setEditing({ exercise: ex, isNew: false })}>
-              <span className="num">{i + 1}</span>
-              <div className="info">
-                <span className="name ellipsis">{ex.name || 'Esercizio'}</span>
-                <div className="meta">
-                  <span>
-                    <b>{ex.sets}</b> × <b>{ex.reps}</b>
-                  </span>
-                  {Number(ex.rest) > 0 && <span><Timer size={13} strokeWidth={2.2} aria-hidden /> {mmss(Number(ex.rest))}</span>}
-                  {ex.rir !== undefined && ex.rir !== '' && <span>RIR {ex.rir}</span>}
-                </div>
-                {ex.notes && <span className="muted small ellipsis">{ex.notes}</span>}
+          {day.exercises.map((ex, i) => {
+            const ss = ssInfo[i]
+            const inGroup = ss.size > 1
+            return (
+              <div key={ex.id} className={`ex-item ${inGroup ? 'in-ss' : ''} ${inGroup && ss.pos === 0 ? 'ss-first' : ''} ${inGroup && ss.pos === ss.size - 1 ? 'ss-last' : ''}`}>
+                {i > 0 && (
+                  <button
+                    className={`link-toggle ${ex.superset ? 'on' : ''}`}
+                    onClick={() => toggleLink(i)}
+                    aria-label={ex.superset ? 'Separa dalla superserie' : 'Unisci in superserie'}
+                  >
+                    {ex.superset ? <Link2 size={14} strokeWidth={2.4} aria-hidden /> : <Unlink2 size={14} strokeWidth={2.2} aria-hidden />}
+                    <span>{ex.superset ? 'Superserie' : 'Unisci'}</span>
+                  </button>
+                )}
+                {inGroup && ss.pos === 0 && <div className="ss-label">Superserie {ss.letter} · senza recupero tra gli esercizi</div>}
+                <button className="ex-row" onClick={() => setEditing({ exercise: ex, isNew: false })}>
+                  <span className="num">{inGroup ? `${ss.letter}${ss.pos + 1}` : i + 1}</span>
+                  <div className="info">
+                    <span className="name ellipsis">{ex.name || 'Esercizio'}</span>
+                    <div className="meta">
+                      {isBackoff(ex) ? (
+                        <span>
+                          <b>1</b> × <b>{ex.reps}</b> + <b>{Math.max(0, (Number(ex.sets) || 1) - 1)}</b> × <b>{String(ex.backoffReps ?? '').trim() || ex.reps}</b>
+                        </span>
+                      ) : (
+                        <span>
+                          <b>{ex.sets}</b> × <b>{ex.reps}</b>
+                        </span>
+                      )}
+                      {Number(ex.rest) > 0 && (!inGroup || ss.pos === ss.size - 1) && (
+                        <span><Timer size={13} strokeWidth={2.2} aria-hidden /> {mmss(Number(ex.rest))}</span>
+                      )}
+                      {ex.rir !== undefined && ex.rir !== '' && <span>RIR {ex.rir}</span>}
+                      {isBackoff(ex) && (
+                        <span className="tech-tag">
+                          <Layers size={13} strokeWidth={2.4} aria-hidden /> Backoff −{Number(ex.backoffPct) || DEFAULT_BACKOFF_PCT}%
+                        </span>
+                      )}
+                      {dropCount(ex) > 0 && (
+                        <span className="tech-tag">
+                          <TrendingDown size={13} strokeWidth={2.4} aria-hidden /> Drop ×{dropCount(ex)}
+                          {ex.dropOn === 'all' ? ' ogni serie' : ''}
+                        </span>
+                      )}
+                    </div>
+                    {ex.notes && <span className="muted small ellipsis">{ex.notes}</span>}
+                  </div>
+                  <span className="chev"><ChevronRight size={18} strokeWidth={2.2} aria-hidden /></span>
+                </button>
               </div>
-              <span className="chev"><ChevronRight size={18} strokeWidth={2.2} aria-hidden /></span>
-            </button>
-          ))}
+            )
+          })}
 
           <button
             className="btn dashed wide"
             onClick={() =>
               setEditing({
-                exercise: { id: uid(), name: '', sets: 3, reps: '10', rest: 90, rir: '', notes: '' },
+                exercise: { id: uid(), name: '', sets: 3, reps: '10', rest: 90, rir: '', notes: '', drops: 0, superset: false },
                 isNew: true,
               })
             }
@@ -463,6 +604,7 @@ export default function ProgramEditor({ data, setData, go, programId }) {
           isNew={editing.isNew}
           knownNames={knownNames}
           onSave={saveExercise}
+          canSuperset={editing.isNew ? day.exercises.length > 0 : day.exercises.findIndex((e) => e.id === editing.exercise.id) > 0}
           onDelete={() => deleteExercise(editing.exercise.id)}
           onMove={(dir) => moveExercise(editing.exercise.id, dir)}
           onClose={() => setEditing(null)}

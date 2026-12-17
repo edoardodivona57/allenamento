@@ -1,5 +1,6 @@
 import { SubHeader } from '../components.jsx'
 import { FbIcon } from '../icons.jsx'
+import { supersetInfo, doneDrops } from '../techniques.js'
 import { WEIGHT_FEEDBACK, EXERCISE_FEEDBACK, findFeedback, formatDate, formatDuration } from '../store.js'
 
 export default function WorkoutDetail({ data, setData, go, workoutId }) {
@@ -33,12 +34,16 @@ export default function WorkoutDetail({ data, setData, go, workoutId }) {
 
       <div className="list">
         {w.exercises.map((e, i) => {
+          const ss = supersetInfo(w.exercises)[i]
           const wf = findFeedback(WEIGHT_FEEDBACK, e.weightFeedback)
           const ef = findFeedback(EXERCISE_FEEDBACK, e.exerciseFeedback)
           return (
             <div key={i} className="card">
               <div className="row spread">
-                <strong>{e.name}</strong>
+                <strong>
+                  {ss.size > 1 && <span className="ss-code">{ss.letter}{ss.pos + 1}</span>}
+                  {e.name}
+                </strong>
                 <span className="muted small">
                   {e.sets} × {e.reps}
                 </span>
@@ -49,6 +54,9 @@ export default function WorkoutDetail({ data, setData, go, workoutId }) {
                   <span key={j} className={s.done ? 'chip' : 'chip skipped'}>
                     {s.weight || '–'}kg × {s.reps || '–'}
                     {s.rir != null && <span className="muted"> · RIR {s.rir === 3 ? '3+' : s.rir}</span>}
+                    {doneDrops(s).map((d, k) => (
+                      <span key={k} className="drop-chip"> ↘ {d.weight || '–'} × {d.reps || '–'}</span>
+                    ))}
                   </span>
                 ))}
               </div>
