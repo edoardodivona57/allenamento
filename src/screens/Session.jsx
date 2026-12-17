@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+  RIR_OPTIONS,
   WEIGHT_FEEDBACK,
   EXERCISE_FEEDBACK,
   findFeedback,
@@ -102,6 +103,12 @@ function ExercisePage({ ex, index, total, history, onChange, onSetDone }) {
           <span className="grad-text">{ex.reps || '?'}</span>
           <span className="muted small">reps</span>
         </span>
+        {ex.rirTarget !== '' && ex.rirTarget != null && (
+          <span className="target-chip">
+            <span className="grad-text">{ex.rirTarget}</span>
+            <span className="muted small">RIR</span>
+          </span>
+        )}
         {Number(ex.rest) > 0 && <span className="pill">⏱ {mmss(Number(ex.rest))}</span>}
       </div>
       {ex.notes && <p className="notes">📝 {ex.notes}</p>}
@@ -153,12 +160,28 @@ function ExercisePage({ ex, index, total, history, onChange, onSetDone }) {
             <button className="check" onClick={() => toggleDone(i)} aria-label="Serie fatta">
               {s.done ? '✓' : ''}
             </button>
+            {s.done && (
+              <div className="rir-row">
+                <span className="rir-q">Reps in riserva</span>
+                {RIR_OPTIONS.map((o) => (
+                  <button
+                    key={o.v}
+                    className={s.rir === o.v ? 'rir on' : 'rir'}
+                    style={{ '--c': o.color }}
+                    title={o.text}
+                    onClick={() => setField(i, { rir: s.rir === o.v ? null : o.v })}
+                  >
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         ))}
         <div className="row set-actions">
           <button
             className="btn small"
-            onClick={() => onChange({ ...ex, setsLog: [...ex.setsLog, { weight: '', reps: '', done: false }] })}
+            onClick={() => onChange({ ...ex, setsLog: [...ex.setsLog, { weight: '', reps: '', done: false, rir: null }] })}
           >
             + Serie
           </button>

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { uid } from '../store.js'
-import { EXERCISE_LIBRARY } from '../exercises.js'
+import { EXERCISE_LIBRARY, MUSCLES, musclesOf } from '../exercises.js'
+import Analysis from './Analysis.jsx'
 
 const move = (arr, i, dir) => {
   const j = i + dir
@@ -13,6 +14,7 @@ const move = (arr, i, dir) => {
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 const REPS_QUICK = ['5', '6', '8', '10', '12', '15', '8-10', '10-12', 'max']
 const REST_QUICK = [45, 60, 90, 120, 180]
+const RIR_QUICK = ['', '0', '1', '2', '3']
 
 function Stepper({ value, onChange, min = 0, step = 1, format = (v) => v }) {
   return (
@@ -37,6 +39,15 @@ function ExerciseSheet({ initial, isNew, knownNames, onSave, onDelete, onMove, o
     if (!q) return []
     return knownNames.filter((n) => n.toLowerCase().includes(q) && n.toLowerCase() !== q).slice(0, 6)
   }, [ex.name, knownNames])
+
+  const muscles = musclesOf(ex)
+  const cycleMuscle = (id) => {
+    const primary = muscles.primary.filter((m) => m !== id)
+    const secondary = muscles.secondary.filter((m) => m !== id)
+    if (muscles.primary.includes(id)) secondary.push(id)
+    else if (!muscles.secondary.includes(id)) primary.push(id)
+    set({ muscles: { primary, secondary } })
+  }
 
   const save = () => onSave({ ...ex, name: ex.name.trim() || 'Esercizio' })
 
@@ -107,6 +118,31 @@ function ExerciseSheet({ initial, isNew, knownNames, onSave, onDelete, onMove, o
           </div>
         </div>
 
+        <div className="stepper-box">
+          <span className="label">RIR target</span>
+          <div className="quick">
+            {RIR_QUICK.map((r) => (
+              <button key={r} className={String(ex.rir ?? '') === r ? 'on' : ''} onClick={() => set({ rir: r })}>
+                {r === '' ? 'Nessuno' : r === '3' ? '3+' : r}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="field">
+          <span>Muscoli · tocca: primario → secondario → nessuno</span>
+          <div className="muscle-chips">
+            {MUSCLES.map((m) => {
+              const role = muscles.primary.includes(m.id) ? 'primary' : muscles.secondary.includes(m.id) ? 'secondary' : ''
+              return (
+                <button key={m.id} className={`mchip ${role}`} onClick={() => cycleMuscle(m.id)}>
+                  {m.label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
         <label className="field">
           <span>Note</span>
           <textarea
@@ -148,6 +184,7 @@ export default function ProgramEditor({ data, setData, go, programId }) {
   const [dayId, setDayId] = useState(program?.days[0]?.id ?? null)
   // editing: { exercise, isNew } oppure null
   const [editing, setEditing] = useState(null)
+  const [tab, setTab] = useState('scheda')
 
   const knownNames = useMemo(() => {
     const used = data.programs.flatMap((p) => p.days.flatMap((d) => d.exercises.map((e) => e.name)))
@@ -229,6 +266,19 @@ export default function ProgramEditor({ data, setData, go, programId }) {
         placeholder="Nome del programma"
       />
 
+      <div className="segmented">
+        <button className={tab === 'scheda' ? 'on' : ''} onClick={() => setTab('scheda')}>
+          Scheda
+        </button>
+        <button className={tab === 'analisi' ? 'on' : ''} onClick={() => setTab('analisi')}>
+          Analisi
+        </button>
+      </div>
+
+      {tab === 'analisi' ? (
+        <Analysis program={program} history={data.history} update={update} />
+      ) : (
+      <>
       <div className="day-tabs">
         {program.days.map((d) => (
           <button key={d.id} className={d.id === day?.id ? 'day-tab active' : 'day-tab'} onClick={() => setDayId(d.id)}>
@@ -269,6 +319,7 @@ export default function ProgramEditor({ data, setData, go, programId }) {
                     <b>{ex.sets}</b> × <b>{ex.reps}</b>
                   </span>
                   {Number(ex.rest) > 0 && <span>⏱ {mmss(Number(ex.rest))}</span>}
+                  {ex.rir !== undefined && ex.rir !== '' && <span>RIR {ex.rir}</span>}
                 </div>
                 {ex.notes && <span className="muted small ellipsis">{ex.notes}</span>}
               </div>
@@ -280,7 +331,7 @@ export default function ProgramEditor({ data, setData, go, programId }) {
             className="btn dashed wide"
             onClick={() =>
               setEditing({
-                exercise: { id: uid(), name: '', sets: 3, reps: '10', rest: 90, notes: '' },
+                exercise: { id: uid(), name: '', sets: 3, reps: '10', rest: 90, rir: '', notes: '' },
                 isNew: true,
               })
             }
@@ -318,6 +369,8 @@ export default function ProgramEditor({ data, setData, go, programId }) {
       <button className="btn danger-text wide" onClick={removeProgram} style={{ marginTop: 24 }}>
         Elimina programma
       </button>
+      </>
+      )}
 
       {editing && (
         <ExerciseSheet

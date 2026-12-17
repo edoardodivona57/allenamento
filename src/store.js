@@ -94,13 +94,23 @@ export function newWorkout(program, day) {
       reps: e.reps,
       rest: e.rest,
       notes: e.notes,
-      setsLog: Array.from({ length: Number(e.sets) || 1 }, () => ({ weight: '', reps: '', done: false })),
+      rirTarget: e.rir ?? '',
+      muscles: e.muscles,
+      setsLog: Array.from({ length: Number(e.sets) || 1 }, () => ({ weight: '', reps: '', done: false, rir: null })),
       weightFeedback: null,
       exerciseFeedback: null,
       comment: '',
     })),
   }
 }
+
+// RIR: ripetizioni in riserva. 3 = "3 o più"
+export const RIR_OPTIONS = [
+  { v: 0, label: '0', color: '#ff5d6c', text: 'Cedimento' },
+  { v: 1, label: '1', color: '#ff9a3d', text: '1 in riserva' },
+  { v: 2, label: '2', color: '#f5c542', text: '2 in riserva' },
+  { v: 3, label: '3+', color: '#34d399', text: '3+ in riserva' },
+]
 
 export const formatDate = (iso) =>
   new Date(iso).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })

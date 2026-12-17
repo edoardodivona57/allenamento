@@ -49,6 +49,7 @@ export default function WorkoutDetail({ data, setData, go, workoutId }) {
                 {e.setsLog.some((s) => s.done) && e.setsLog.map((s, j) => (
                   <span key={j} className={s.done ? 'chip' : 'chip skipped'}>
                     {s.weight || '–'}kg × {s.reps || '–'}
+                    {s.rir != null && <span className="muted"> · RIR {s.rir === 3 ? '3+' : s.rir}</span>}
                   </span>
                 ))}
               </div>
