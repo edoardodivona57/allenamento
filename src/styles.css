@@ -975,3 +975,5 @@ input:-webkit-autofill-strong-password, input:-webkit-autofill-and-obscured { ba
 .backup-note { margin: 0; line-height: 1.4; }
 .snap-list { display: flex; flex-direction: column; gap: 8px; }
 .snap-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--surface-3); }
+.backup-head > div { flex: 1; min-width: 0; }
+.backup-head > .switch { flex-shrink: 0; }

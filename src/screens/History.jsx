@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { listSnapshots } from '../autoBackup.js'
 import { FbIcon } from '../icons.jsx'
 import { Download, Upload, ShieldCheck, ChartLine, History as HistoryIc } from 'lucide-react'
-import { EXERCISE_FEEDBACK, findFeedback, formatDate, formatDuration, exportBackup, daysSince, parseBackup, confirmRestore } from '../store.js'
+import { EXERCISE_FEEDBACK, findFeedback, formatDate, formatDuration, exportBackup, autoBackupOn, daysSince, parseBackup, confirmRestore } from '../store.js'
 import { BackupReminder } from '../components.jsx'
 
 export default function History({ data, setData, go }) {
   const fileInput = useRef(null)
 
   const exportData = () => exportBackup(data, setData)
+  const autoOn = autoBackupOn(data)
 
   // Copie automatiche interne (aggiornate a ogni modifica)
   const [snaps, setSnaps] = useState([])
@@ -117,10 +118,20 @@ export default function History({ data, setData, go }) {
             <div>
               <strong>Copia automatica</strong>
               <p className="muted small">
-                {snaps.length ? `Aggiornata ${snapLabel(snaps[0].savedAt)}` : 'Si crea alla prossima modifica'}
-                {' · '}a ogni modifica, sul telefono. Non sostituisce il file se cancelli l'app.
+                {!autoOn
+                  ? 'Disattivata · ti chiederò di scaricare un backup dopo ogni modifica'
+                  : `${snaps.length ? `Aggiornata ${snapLabel(snaps[0].savedAt)}` : 'Si crea alla prossima modifica'} · a ogni modifica, sul telefono. Non sostituisce il file se cancelli l'app.`}
               </p>
             </div>
+            <button
+              className={`switch ${autoOn ? 'on' : ''}`}
+              onClick={() => setData((d) => ({ ...d, settings: { ...(d.settings || {}), autoBackup: !autoBackupOn(d) } }))}
+              role="switch"
+              aria-checked={autoOn}
+              aria-label="Backup automatico"
+            >
+              <span />
+            </button>
           </div>
           {snaps.length > 0 && (
             <button className="btn small" onClick={() => setShowSnaps((v) => !v)}>

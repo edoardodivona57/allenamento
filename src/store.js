@@ -71,6 +71,7 @@ export function useData() {
   useEffect(() => {
     // (mai sovrascrivere la copia con dati vuoti, es. dopo una cancellazione di Safari)
     if (!data.history?.length && !hasUserData(data)) return
+    if (!autoBackupOn(data)) return
     const t = setTimeout(() => saveSnapshot(data).catch(() => {}), 2000)
     return () => clearTimeout(t)
   }, [data])
@@ -173,6 +174,9 @@ export function autoCloseIfIdle(data, now = Date.now()) {
     data: { ...data, active: null, history: anyDone ? [closed, ...data.history] : data.history },
   }
 }
+
+// Backup automatico interno: attivo di default, disattivabile dallo Storico
+export const autoBackupOn = (data) => data.settings?.autoBackup !== false
 
 // Promemoria backup: dopo 14 giorni senza backup (da quando ci sono allenamenti salvati)
 export const BACKUP_REMINDER_DAYS = 14
