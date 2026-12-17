@@ -26,9 +26,16 @@ export default function Programs({ data, setData, go }) {
           <h1>Programmi</h1>
           <div className="muted small sub">Crea e modifica le tue schede</div>
         </div>
-        <button className="btn primary small" onClick={create}>
-          + Nuovo
-        </button>
+        <div className="row">
+          {data.programs.length >= 2 && (
+            <button className="btn small" onClick={() => go('compare')}>
+              ⇄ Confronta
+            </button>
+          )}
+          <button className="btn primary small" onClick={create}>
+            + Nuovo
+          </button>
+        </div>
       </header>
 
       {data.programs.length === 0 && (

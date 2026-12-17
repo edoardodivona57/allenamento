@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { newWorkout, formatDate } from '../store.js'
+import { newWorkout, formatDate, mesoWeek } from '../store.js'
 
 export default function Train({ data, setData, go }) {
   const { programs, active, history } = data
@@ -52,6 +52,26 @@ export default function Train({ data, setData, go }) {
               ))}
             </select>
           </label>
+
+          {(() => {
+            const mw = mesoWeek(program)
+            if (!mw) return null
+            return (
+              <div className={`card meso-banner ${mw.deload ? 'deload' : ''}`}>
+                <div className="meso-week">
+                  {Array.from({ length: mw.weeks }, (_, i) => (
+                    <span key={i} className={`mw ${i + 1 === mw.week ? 'cur' : ''} ${i + 1 < mw.week ? 'past' : ''} ${program.meso.deload && i + 1 === mw.weeks ? 'dl' : ''}`} />
+                  ))}
+                </div>
+                <strong>{mw.deload ? '🛌 Settimana di scarico' : `Settimana ${mw.week} di ${mw.weeks}`}</strong>
+                <span className="muted small">
+                  {mw.deload
+                    ? 'Metà serie, carichi −10% e RIR 3+: recuperi la fatica accumulata.'
+                    : `Mesociclo ${mw.cycle}${program.meso.deload ? ` · scarico alla settimana ${mw.weeks}` : ''}`}
+                </span>
+              </div>
+            )
+          })()}
 
           <h2 className="section-title">Scegli il giorno</h2>
           {program.days.length === 0 && <p className="muted">Questo programma non ha ancora giorni.</p>}

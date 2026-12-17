@@ -8,6 +8,7 @@ import {
   formatDate,
   formatDuration,
 } from '../store.js'
+import { suggestProgression, warmupSets, roundTo, fmtKg } from '../progression.js'
 
 function useRestTimer() {
   const [endsAt, setEndsAt] = useState(null)
@@ -59,9 +60,15 @@ function FeedbackPicker({ options, value, onChange, showHint }) {
   )
 }
 
-function ExercisePage({ ex, index, total, history, onChange, onSetDone }) {
+function ExercisePage({ ex, index, total, history, deload, onChange, onSetDone }) {
   const last = lastPerformance(history, ex.name)
   const lastSets = last?.exercise.setsLog ?? []
+  const [showWarmup, setShowWarmup] = useState(false)
+  let sugg = suggestProgression(ex, last)
+  if (sugg && deload) {
+    const w = roundTo(sugg.weight * 0.9)
+    sugg = { kind: 'deload', weight: w, label: `${fmtKg(w)} kg`, reason: 'Settimana di scarico: circa −10% di carico, metà serie, resta lontano dal cedimento (RIR 3+).' }
+  }
 
   const setField = (i, patch) =>
     onChange({ ...ex, setsLog: ex.setsLog.map((s, j) => (j === i ? { ...s, ...patch } : s)) })
@@ -69,6 +76,7 @@ function ExercisePage({ ex, index, total, history, onChange, onSetDone }) {
   // Peso suggerito: quello della serie precedente di oggi, altrimenti quello dell'ultima volta
   const suggestedWeight = (i) => {
     for (let j = i - 1; j >= 0; j--) if (ex.setsLog[j].weight !== '') return ex.setsLog[j].weight
+    if (sugg) return String(sugg.weight)
     if (lastSets[i]?.weight) return lastSets[i].weight
     return [...lastSets].reverse().find((s) => s.weight !== '')?.weight ?? ''
   }
@@ -127,6 +135,51 @@ function ExercisePage({ ex, index, total, history, onChange, onSetDone }) {
               {lastWeightFb && `${lastWeightFb.icon} ${lastWeightFb.label} → ${lastWeightFb.hint.toLowerCase()} `}
               {lastExFb && `${lastExFb.icon} ${lastExFb.label} `}
               {last.exercise.comment && `“${last.exercise.comment}”`}
+            </div>
+          )}
+        </div>
+      )}
+
+      {sugg && (
+        <div className={`sugg sugg-${sugg.kind}`}>
+          <span className="sugg-icon">{{ up: '↑', down: '↓', same: '→', deload: '↓' }[sugg.kind]}</span>
+          <div className="sugg-body">
+            <div className="eyebrow">Carico consigliato oggi</div>
+            <b>{sugg.label}</b>
+            <span className="small">{sugg.reason}</span>
+          </div>
+          {ex.setsLog.some((st) => st.weight === '' && !st.done) && (
+            <button
+              className="btn small"
+              onClick={() =>
+                onChange({
+                  ...ex,
+                  setsLog: ex.setsLog.map((st) => (st.weight === '' && !st.done ? { ...st, weight: String(sugg.weight) } : st)),
+                })
+              }
+            >
+              Applica
+            </button>
+          )}
+        </div>
+      )}
+
+      {warmupSets(ex.setsLog.find((st) => st.weight !== '')?.weight || sugg?.weight).length > 0 && (
+        <div className="warmup">
+          <button className="warmup-toggle" onClick={() => setShowWarmup(!showWarmup)}>
+            <span>🔥 Riscaldamento</span>
+            <span className="muted small">{showWarmup ? 'Nascondi' : '3 serie di avvicinamento'}</span>
+          </button>
+          {showWarmup && (
+            <div className="warmup-list">
+              {warmupSets(ex.setsLog.find((st) => st.weight !== '')?.weight || sugg?.weight).map((w, i) => (
+                <div key={i} className="warmup-row">
+                  <span className="muted">{w.pct}%</span>
+                  <b>{fmtKg(w.weight)} kg</b>
+                  <span>× {w.reps}</span>
+                </div>
+              ))}
+              <span className="muted small">Recupero breve (60-90 s), senza affaticarti. Non contano come serie allenanti.</span>
             </div>
           )}
         </div>
@@ -260,7 +313,11 @@ export default function Session({ data, setData, go }) {
         </button>
         <div className="session-title">
           <strong>{w.dayName}</strong>
-          <span className="muted small">{w.programName}</span>
+          <span className="muted small">
+            {w.programName}
+            {w.mesoWeek ? ` · sett. ${w.mesoWeek}` : ''}
+            {w.deload ? ' · scarico' : ''}
+          </span>
         </div>
         <span className="progress-ring">
           {doneSets}/{allSets}
@@ -290,6 +347,7 @@ export default function Session({ data, setData, go }) {
               index={i}
               total={total}
               history={data.history}
+              deload={!!w.deload}
               onChange={(next) => updateExercise(i, next)}
               onSetDone={() => timer.start(Number(ex.rest) || 0)}
             />

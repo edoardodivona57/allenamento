@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { uid } from '../store.js'
+import { uid, mesoWeek } from '../store.js'
 import { EXERCISE_LIBRARY, MUSCLES, musclesOf } from '../exercises.js'
 import Analysis from './Analysis.jsx'
 
@@ -179,6 +179,71 @@ function ExerciseSheet({ initial, isNew, knownNames, onSave, onDelete, onMove, o
   )
 }
 
+function MesoCard({ program, update }) {
+  const m = program.meso
+  const mw = mesoWeek(program)
+  const set = (patch) => update((p) => ({ ...p, meso: { ...p.meso, ...patch } }))
+  const thisMonday = () => {
+    const d = new Date()
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+    return d.toISOString().slice(0, 10)
+  }
+  if (!m) {
+    return (
+      <div className="card meso-card">
+        <strong>Mesociclo</strong>
+        <span className="muted small">
+          Organizza il programma in blocchi di settimane con una settimana di scarico (deload) alla fine.
+        </span>
+        <button className="btn" onClick={() => update((p) => ({ ...p, meso: { weeks: 5, deload: true, start: thisMonday() } }))}>
+          Attiva mesociclo
+        </button>
+      </div>
+    )
+  }
+  return (
+    <div className="card meso-card">
+      <div className="row spread">
+        <strong>Mesociclo</strong>
+        {mw && <span className="pill">{mw.deload ? 'Scarico' : `Sett. ${mw.week}/${mw.weeks}`}</span>}
+      </div>
+      <div className="row spread">
+        <span>Durata</span>
+        <div className="stepper">
+          <button className="step-btn" onClick={() => set({ weeks: Math.max(2, m.weeks - 1) })}>
+            −
+          </button>
+          <span className="val small-val">{m.weeks}</span>
+          <button className="step-btn" onClick={() => set({ weeks: Math.min(12, m.weeks + 1) })}>
+            +
+          </button>
+        </div>
+      </div>
+      <div className="row spread">
+        <span>Ultima settimana di scarico</span>
+        <button className={`switch ${m.deload ? 'on' : ''}`} onClick={() => set({ deload: !m.deload })} aria-label="Deload">
+          <span />
+        </button>
+      </div>
+      <label className="field">
+        <span>Inizio settimana 1</span>
+        <input type="date" value={m.start} onChange={(e) => set({ start: e.target.value })} />
+      </label>
+      <span className="muted small">
+        Nella settimana di scarico l'allenamento parte con metà serie, RIR target 3 e carico consigliato −10%.
+      </span>
+      <div className="row">
+        <button className="btn small" onClick={() => set({ start: thisMonday() })}>
+          Ricomincia da questa settimana
+        </button>
+        <button className="btn small danger-text" onClick={() => update((p) => ({ ...p, meso: null }))}>
+          Disattiva
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export default function ProgramEditor({ data, setData, go, programId }) {
   const program = data.programs.find((p) => p.id === programId)
   const [dayId, setDayId] = useState(program?.days[0]?.id ?? null)
@@ -276,7 +341,15 @@ export default function ProgramEditor({ data, setData, go, programId }) {
       </div>
 
       {tab === 'analisi' ? (
-        <Analysis program={program} history={data.history} update={update} />
+        <Analysis
+          program={program}
+          history={data.history}
+          update={update}
+          bodyWeight={(() => {
+            const m = [...(data.measurements || [])].sort((a, b) => (a.date < b.date ? 1 : -1)).find((x) => Number(x.weight) > 0)
+            return m ? Number(m.weight) : null
+          })()}
+        />
       ) : (
       <>
       <div className="day-tabs">
@@ -365,6 +438,8 @@ export default function ProgramEditor({ data, setData, go, programId }) {
       ) : (
         <div className="empty-day">Aggiungi un giorno per iniziare.</div>
       )}
+
+      <MesoCard program={program} update={update} />
 
       <button className="btn danger-text wide" onClick={removeProgram} style={{ marginTop: 24 }}>
         Elimina programma

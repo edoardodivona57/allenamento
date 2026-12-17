@@ -23,7 +23,7 @@ const weekStart = (iso) => {
 }
 const WORK_SECONDS_PER_SET = 40 // stima del tempo di esecuzione di una serie
 
-function analyzePlan(program) {
+export function analyzePlan(program) {
   const days = program.days
   const spw = Number(program.sessionsPerWeek) || days.length || 1
   const mult = days.length ? spw / days.length : 0 // quante volte a settimana si ripete ogni giorno
@@ -105,14 +105,15 @@ function analyzeHistory(program, history) {
       (t, e) => t + e.setsLog.filter((s) => s.done).reduce((a, s) => a + (Number(s.weight) || 0) * (Number(s.reps) || 0), 0),
       0
     )
-    const cur = weeks.get(k) || { tvl: 0, sessions: 0 }
-    weeks.set(k, { tvl: cur.tvl + tvl, sessions: cur.sessions + 1 })
+    const nSets = w.exercises.reduce((t, e) => t + e.setsLog.filter((s) => s.done).length, 0)
+    const cur = weeks.get(k) || { tvl: 0, sessions: 0, sets: 0, deload: false }
+    weeks.set(k, { tvl: cur.tvl + tvl, sessions: cur.sessions + 1, sets: cur.sets + nSets, deload: cur.deload || !!w.deload })
   }
   const last = weekStart(new Date().toISOString()).getTime()
   const weekly = []
   for (let i = 7; i >= 0; i--) {
     const k = last - i * 7 * 86400000
-    weekly.push({ start: new Date(k), ...(weeks.get(k) || { tvl: 0, sessions: 0 }) })
+    weekly.push({ start: new Date(k), ...(weeks.get(k) || { tvl: 0, sessions: 0, sets: 0, deload: false }) })
   }
   const last4 = weekly.slice(-4)
 
@@ -149,7 +150,7 @@ function analyzeHistory(program, history) {
 
 // ---------- Componenti grafici ----------
 
-function zoneOf(m, v) {
+export function zoneOf(m, v) {
   if (v < m.mev) return { id: 'low', label: 'Sotto MEV', icon: '▽' }
   if (v < m.mav[0]) return { id: 'mev', label: 'Tra MEV e MAV', icon: '○' }
   if (v <= m.mav[1]) return { id: 'mav', label: 'In MAV', icon: '●' }
@@ -257,27 +258,52 @@ export function Sparkline({ pts }) {
 }
 
 function WeeklyBars({ weekly }) {
-  const [sel, setSel] = useState(weekly.length - 1)
-  const max = Math.max(...weekly.map((w) => w.tvl), 1)
+  const [sel, setSel] = useState(() => {
+    for (let i = weekly.length - 1; i >= 0; i--) if (weekly[i].sessions > 0) return i
+    return weekly.length - 1
+  })
+  const [metric, setMetric] = useState('tvl')
+  const val = (w) => w[metric]
+  const max = Math.max(...weekly.map(val), 1)
   const cur = weekly[sel]
   return (
     <div className="wbars">
+      <div className="segmented mini-seg">
+        <button className={metric === 'tvl' ? 'on' : ''} onClick={() => setMetric('tvl')}>
+          Tonnellaggio
+        </button>
+        <button className={metric === 'sets' ? 'on' : ''} onClick={() => setMetric('sets')}>
+          Serie
+        </button>
+      </div>
       <div className="wbars-readout">
         <span className="muted small">
-          Settimana del {cur.start.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}
+          Sett. del {cur.start.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}
         </span>
-        <b>{Math.round(cur.tvl).toLocaleString('it-IT')} kg</b>
-        <span className="muted small">{cur.sessions} sedute</span>
+        <b>{metric === 'tvl' ? `${Math.round(cur.tvl).toLocaleString('it-IT')} kg` : `${cur.sets} serie`}</b>
+        <span className="muted small">
+          {cur.sessions} sedute{cur.deload ? ' · scarico' : ''}
+        </span>
       </div>
       <div className="wbars-plot">
         {weekly.map((w, i) => (
-          <button key={i} className={`wbar ${i === sel ? 'sel' : ''}`} onClick={() => setSel(i)} aria-label={`${Math.round(w.tvl)} kg`}>
-            <span className="wbar-fill" style={{ height: `${Math.max((w.tvl / max) * 100, w.tvl ? 3 : 0)}%` }} />
+          <button
+            key={i}
+            className={`wbar ${i === sel ? 'sel' : ''} ${w.deload ? 'dl' : ''}`}
+            onClick={() => setSel(i)}
+            aria-label={metric === 'tvl' ? `${Math.round(w.tvl)} kg` : `${w.sets} serie`}
+          >
+            <span className="wbar-fill" style={{ height: `${Math.max((val(w) / max) * 100, val(w) ? 3 : 0)}%` }} />
           </button>
         ))}
       </div>
       <div className="wbars-axis muted">
         <span>8 sett. fa</span>
+        {weekly.some((w) => w.deload) && (
+          <span>
+            <i className="lg" style={{ background: '#60a5fa' }} /> scarico
+          </span>
+        )}
         <span>questa sett.</span>
       </div>
     </div>
@@ -347,7 +373,7 @@ export function InfoSheet({ k, onClose }) {
 
 // ---------- Schermata ----------
 
-export default function Analysis({ program, history, update }) {
+export default function Analysis({ program, history, update, bodyWeight }) {
   const plan = useMemo(() => analyzePlan(program), [program])
   const hist = useMemo(() => analyzeHistory(program, history), [program, history])
   const [selMuscle, setSelMuscle] = useState(null)
@@ -497,9 +523,9 @@ export default function Analysis({ program, history, update }) {
 
           <div className="card">
             <Title k="tonnage" onInfo={setInfo}>
-              Tonnellaggio settimanale
+              Volume settimana per settimana
             </Title>
-            <span className="muted small">Somma di peso × reps delle serie fatte. Tocca una barra.</span>
+            <span className="muted small">Tonnellaggio (peso × reps) o serie fatte. Tocca una barra.</span>
             <WeeklyBars weekly={hist.weekly} />
           </div>
 
@@ -531,6 +557,13 @@ export default function Analysis({ program, history, update }) {
             <Title k="e1rm" onInfo={setInfo}>
               Forza stimata (e1RM)
             </Title>
+            {bodyWeight ? (
+              <button className="link-btn" style={{ alignSelf: 'flex-start' }} onClick={() => setInfo('relStrength')}>
+                Forza relativa al peso corporeo ({fmt(bodyWeight)} kg): cos'è?
+              </button>
+            ) : (
+              <span className="muted small">Inserisci il peso nel Profilo per vedere la forza relativa.</span>
+            )}
             <span className="muted small">Formula di Epley sulla serie migliore di ogni seduta, solo serie fino a 12 reps.</span>
             {hist.e1rm.length === 0 && <p className="muted small">Inserisci peso e reps per vedere la progressione.</p>}
             {hist.e1rm.map(({ name, pts }) => {
@@ -551,7 +584,10 @@ export default function Analysis({ program, history, update }) {
                     </span>
                   </div>
                   <Sparkline pts={pts} />
-                  <b className="e1rm-val">{fmt(lastV)} kg</b>
+                  <div className="e1rm-vals">
+                    <b className="e1rm-val">{fmt(lastV)} kg</b>
+                    {bodyWeight && <span className="muted small">{fmt(lastV / bodyWeight).replace('.', ',')}× peso</span>}
+                  </div>
                 </div>
               )
             })}

@@ -97,12 +97,6 @@ export const INFO = {
     how: 'Conto le serie con RIR da 0 a 2. Le serie "3+" sono escluse perché potrebbero essere molto lontane dal cedimento.',
     read: 'È una stima prudente: anche serie a RIR 3 possono essere efficaci. Serve soprattutto a vedere se molte serie sono troppo facili.',
   },
-  tonnage: {
-    title: 'Tonnellaggio settimanale',
-    what: 'Il carico totale sollevato in una settimana (volume load).',
-    how: 'Somma di peso × ripetizioni di tutte le serie completate nella settimana.',
-    read: 'Se cresce nel tempo, stai facendo sovraccarico progressivo (più peso, più reps o più serie). Attenzione: dipende molto dagli esercizi, quindi è utile per confrontare settimane dello stesso programma, non programmi diversi.',
-  },
   rirDist: {
     title: 'Distribuzione del RIR',
     what: 'Come si dividono le tue serie per vicinanza al cedimento.',
@@ -138,5 +132,17 @@ export const INFO = {
     what: 'Le circonferenze servono a capire dove cambia il corpo, anche quando il peso resta uguale.',
     how: 'Usa un metro da sarta, la mattina, prima di mangiare e allenarti. Metro aderente ma senza stringere. Braccio: punto più largo, rilassato. Coscia: punto più largo sotto il gluteo. Vita: all\'ombelico. Fianchi: punto più largo dei glutei.',
     read: 'Misura sempre nelle stesse condizioni, ogni 2-4 settimane. Contano le tendenze, non la singola misura: differenze di 0,5 cm possono essere solo errore di misurazione.',
+  },
+  relStrength: {
+    title: 'Forza relativa',
+    what: 'La forza stimata rapportata al tuo peso corporeo: quante volte il tuo peso riusciresti a sollevare per una ripetizione.',
+    how: 'e1RM ÷ peso corporeo (l\'ultimo peso registrato nel Profilo). Esempio: e1RM squat 120 kg con peso 80 kg → 1,5× peso.',
+    read: 'Permette di vedere se diventi più forte anche mentre il peso cambia (per esempio in definizione), e di confrontarti con persone di peso diverso. Come riferimento indicativo per un uomo allenato: panca 1–1,25×, squat 1,5×, stacco 1,75–2×.',
+  },
+  tonnage: {
+    title: 'Volume settimana per settimana',
+    what: 'Quanto lavoro hai fatto ogni settimana. Puoi vederlo come tonnellaggio (carico totale) o come numero di serie.',
+    how: 'Tonnellaggio = somma di peso × ripetizioni delle serie completate. Serie = serie spuntate come fatte. Le settimane di scarico sono in azzurro.',
+    read: 'In un mesociclo il volume dovrebbe salire o restare stabile settimana dopo settimana, poi calare nella settimana di scarico. Il tonnellaggio dipende dagli esercizi, quindi confronta settimane dello stesso programma.',
   },
 }

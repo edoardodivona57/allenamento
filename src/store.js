@@ -72,14 +72,35 @@ export function useData() {
 export function lastPerformance(history, exerciseName) {
   const name = exerciseName.trim().toLowerCase()
   for (const w of history) {
+    if (w.deload) continue // le settimane di scarico non contano per la progressione
     const ex = w.exercises.find((e) => e.name.trim().toLowerCase() === name)
     if (ex && ex.setsLog.some((s) => s.weight !== '' || s.done)) return { workout: w, exercise: ex }
   }
   return null
 }
 
+// Mesociclo: { weeks, deload, start } → settimana corrente (1..weeks), si ripete a cicli
+export function mesoWeek(program, date = new Date()) {
+  const m = program.meso
+  if (!m?.start || !m.weeks) return null
+  const monday = (d) => {
+    const x = new Date(d)
+    x.setHours(0, 0, 0, 0)
+    x.setDate(x.getDate() - ((x.getDay() + 6) % 7))
+    return x
+  }
+  const diff = Math.round((monday(date) - monday(m.start)) / (7 * 86400000))
+  if (diff < 0) return null
+  const week = (diff % m.weeks) + 1
+  return { week, weeks: m.weeks, cycle: Math.floor(diff / m.weeks) + 1, deload: !!m.deload && week === m.weeks }
+}
+
 export function newWorkout(program, day) {
+  const meso = mesoWeek(program)
+  const deload = !!meso?.deload
   return {
+    mesoWeek: meso?.week ?? null,
+    deload,
     id: uid(),
     programId: program.id,
     programName: program.name,
@@ -94,9 +115,9 @@ export function newWorkout(program, day) {
       reps: e.reps,
       rest: e.rest,
       notes: e.notes,
-      rirTarget: e.rir ?? '',
+      rirTarget: deload ? '3' : e.rir ?? '',
       muscles: e.muscles,
-      setsLog: Array.from({ length: Number(e.sets) || 1 }, () => ({ weight: '', reps: '', done: false, rir: null })),
+      setsLog: Array.from({ length: deload ? Math.ceil((Number(e.sets) || 1) / 2) : Number(e.sets) || 1 }, () => ({ weight: '', reps: '', done: false, rir: null })),
       weightFeedback: null,
       exerciseFeedback: null,
       comment: '',

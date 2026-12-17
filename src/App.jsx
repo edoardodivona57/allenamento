@@ -7,6 +7,7 @@ import Session from './screens/Session.jsx'
 import History from './screens/History.jsx'
 import WorkoutDetail from './screens/WorkoutDetail.jsx'
 import Profile from './screens/Profile.jsx'
+import Compare from './screens/Compare.jsx'
 
 const TABS = [
   { id: 'train', icon: '🏋️', label: 'Allenati' },
@@ -42,6 +43,9 @@ export default function App() {
     case 'workout':
       content = <WorkoutDetail data={data} setData={setData} go={go} workoutId={view.workoutId} />
       break
+    case 'compare':
+      content = <Compare data={data} go={go} />
+      break
     case 'profile':
       content = <Profile data={data} setData={setData} />
       break
@@ -49,7 +53,7 @@ export default function App() {
       content = <Train data={data} setData={setData} go={go} />
   }
 
-  const activeTab = { program: 'programs', workout: 'history' }[view.name] || view.name
+  const activeTab = { program: 'programs', compare: 'programs', workout: 'history' }[view.name] || view.name
 
   return (
     <div className="app">
