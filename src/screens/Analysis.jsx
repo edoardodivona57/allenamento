@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { MUSCLES, muscleById, musclesOf } from '../exercises.js'
 import { RIR_OPTIONS } from '../store.js'
+import { INFO } from '../info.js'
 
 // ---------- Calcoli ----------
 
@@ -156,13 +157,13 @@ function zoneOf(m, v) {
   return { id: 'over', label: 'Oltre MRV', icon: '▲' }
 }
 
-function MuscleBar({ m, data, selected, onSelect }) {
+function MuscleBar({ m, data, selected, onSelect, onInfo }) {
   const total = data.direct + data.indirect * 0.5
   const max = Math.max(m.mrv * 1.15, total * 1.05)
   const pct = (x) => `${(x / max) * 100}%`
   const zone = zoneOf(m, total)
   return (
-    <button className={`muscle-bar ${selected ? 'sel' : ''}`} onClick={onSelect}>
+    <div className={`muscle-bar ${selected ? 'sel' : ''}`} role="button" tabIndex={0} onClick={onSelect}>
       <div className="mb-head">
         <span className="mb-name">{m.label}</span>
         <span className="mb-val">
@@ -190,7 +191,7 @@ function MuscleBar({ m, data, selected, onSelect }) {
             Indirette <b>{fmt(data.indirect)}</b> (contano ×0,5)
           </span>
           <span>
-            Frequenza <b>{fmt(data.days)}×</b>/sett.
+            Frequenza <b>{fmt(data.days)}×</b>/sett. <InfoBtn k="frequency" onInfo={onInfo} />
           </span>
           <span>
             Max per seduta <b>{fmt(data.maxSession)}</b>
@@ -200,7 +201,7 @@ function MuscleBar({ m, data, selected, onSelect }) {
           </span>
         </div>
       )}
-    </button>
+    </div>
   )
 }
 
@@ -249,12 +250,63 @@ function WeeklyBars({ weekly }) {
   )
 }
 
-function Kpi({ value, label, hint }) {
+function Kpi({ value, label, hint, info, onInfo }) {
   return (
-    <div className="kpi">
+    <button className="kpi" onClick={() => onInfo(info)}>
+      <i className="info-dot">i</i>
       <b>{value}</b>
       <span>{label}</span>
       {hint && <span className="kpi-hint">{hint}</span>}
+    </button>
+  )
+}
+
+function InfoBtn({ k, onInfo }) {
+  return (
+    <button className="info-btn" onClick={(e) => (e.stopPropagation(), onInfo(k))} aria-label="Spiegazione">
+      i
+    </button>
+  )
+}
+
+function Title({ children, k, onInfo }) {
+  return (
+    <div className="card-title">
+      <strong>{children}</strong>
+      <InfoBtn k={k} onInfo={onInfo} />
+    </div>
+  )
+}
+
+function InfoSheet({ k, onClose }) {
+  const info = INFO[k]
+  if (!info) return null
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet info-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="grabber" />
+        <div className="sheet-head">
+          <h2>{info.title}</h2>
+          <button className="icon-btn" onClick={onClose} aria-label="Chiudi">
+            ✕
+          </button>
+        </div>
+        <section>
+          <h4>Cos'è</h4>
+          <p>{info.what}</p>
+        </section>
+        <section>
+          <h4>Come si calcola</h4>
+          <p>{info.how}</p>
+        </section>
+        <section>
+          <h4>Come leggerlo</h4>
+          <p>{info.read}</p>
+        </section>
+        <button className="btn primary wide" onClick={onClose}>
+          Ho capito
+        </button>
+      </div>
     </div>
   )
 }
@@ -265,6 +317,7 @@ export default function Analysis({ program, history, update }) {
   const plan = useMemo(() => analyzePlan(program), [program])
   const hist = useMemo(() => analyzeHistory(program, history), [program, history])
   const [selMuscle, setSelMuscle] = useState(null)
+  const [info, setInfo] = useState(null)
 
   const trained = MUSCLES.filter((m) => plan.muscle[m.id].direct + plan.muscle[m.id].indirect > 0)
   const untrained = MUSCLES.filter((m) => plan.muscle[m.id].direct + plan.muscle[m.id].indirect === 0)
@@ -285,7 +338,10 @@ export default function Analysis({ program, history, update }) {
     <div className="analysis">
       <div className="card spw">
         <div>
-          <strong>Allenamenti a settimana</strong>
+          <div className="card-title">
+            <strong>Allenamenti a settimana</strong>
+            <InfoBtn k="spw" onInfo={setInfo} />
+          </div>
           <div className="muted small">
             I {program.days.length} giorni si ripetono a rotazione{plan.mult !== 1 ? ` (ognuno ${fmt(plan.mult)}× a settimana)` : ''}
           </div>
@@ -303,26 +359,26 @@ export default function Analysis({ program, history, update }) {
 
       <h2 className="section-title">Dalla scheda · settimana tipo</h2>
       <div className="kpis">
-        <Kpi value={fmt(plan.weeklySets)} label="serie / sett." />
-        <Kpi value={Math.round(plan.weeklyReps).toLocaleString('it-IT')} label="reps / sett." />
-        <Kpi value={plan.avgRest ? `${Math.round(plan.avgRest)}s` : '—'} label="recupero medio" />
-        <Kpi value={`~${Math.round(plan.avgMinutes)}′`} label="durata seduta" hint="stima" />
+        <Kpi value={fmt(plan.weeklySets)} info="weeklySets" onInfo={setInfo} label="serie / sett." />
+        <Kpi value={Math.round(plan.weeklyReps).toLocaleString('it-IT')} info="weeklyReps" onInfo={setInfo} label="reps / sett." />
+        <Kpi value={plan.avgRest ? `${Math.round(plan.avgRest)}s` : '—'} info="avgRest" onInfo={setInfo} label="recupero medio" />
+        <Kpi value={`~${Math.round(plan.avgMinutes)}′`} info="duration" onInfo={setInfo} label="durata seduta" hint="stima" />
         <Kpi
           value={plan.avgRir != null ? fmt(plan.avgRir) : '—'}
-          label="RIR target medio"
+          info="rirTarget" onInfo={setInfo} label="RIR target medio"
           hint={plan.avgRir == null ? 'non impostato' : plan.rirCoverage < 1 ? `su ${Math.round(plan.rirCoverage * 100)}% serie` : null}
         />
         <Kpi
           value={plan.failurePlanned != null ? `${Math.round(plan.failurePlanned * 100)}%` : '—'}
-          label="serie a cedimento"
+          info="failurePlanned" onInfo={setInfo} label="serie a cedimento"
           hint="pianificate"
         />
       </div>
 
       <div className="card">
-        <div className="row spread">
-          <strong>Serie settimanali per muscolo</strong>
-        </div>
+        <Title k="muscleSets" onInfo={setInfo}>
+          Serie settimanali per muscolo
+        </Title>
         <div className="legend small">
           <span>
             <i className="lg direct" /> Dirette
@@ -336,6 +392,9 @@ export default function Analysis({ program, history, update }) {
           <span>
             <i className="lg tick" /> MEV / MRV
           </span>
+          <button className="link-btn" onClick={() => setInfo('landmarks')}>
+            Cosa sono MEV, MAV, MRV?
+          </button>
         </div>
         {trained.length === 0 && <p className="muted small">Aggiungi esercizi alla scheda per vedere il volume.</p>}
         {trained.map((m) => (
@@ -343,6 +402,7 @@ export default function Analysis({ program, history, update }) {
             key={m.id}
             m={m}
             data={plan.muscle[m.id]}
+            onInfo={setInfo}
             selected={selMuscle === m.id}
             onSelect={() => setSelMuscle(selMuscle === m.id ? null : m.id)}
           />
@@ -354,7 +414,9 @@ export default function Analysis({ program, history, update }) {
       </div>
 
       <div className="card">
-        <strong>Distribuzione per seduta</strong>
+        <Title k="distribution" onInfo={setInfo}>
+          Distribuzione per seduta
+        </Title>
         {plan.perDay.map((d) => (
           <div key={d.id} className="dist-row">
             <span className="dist-name ellipsis">{d.name}</span>
@@ -387,27 +449,31 @@ export default function Analysis({ program, history, update }) {
       ) : (
         <>
           <div className="kpis">
-            <Kpi value={hist.count} label="sedute" />
-            <Kpi value={fmt(hist.sessionsPerWeek)} label="sedute / sett." hint="ultime 4 sett." />
-            <Kpi value={hist.totalSets} label="serie fatte" />
-            <Kpi value={hist.avgRir != null ? fmt(hist.avgRir) : '—'} label="RIR medio reale" hint={hist.avgRir == null ? 'segna il RIR' : null} />
+            <Kpi value={hist.count} info="sessions" onInfo={setInfo} label="sedute" />
+            <Kpi value={fmt(hist.sessionsPerWeek)} info="sessions" onInfo={setInfo} label="sedute / sett." hint="ultime 4 sett." />
+            <Kpi value={hist.totalSets} info="doneSets" onInfo={setInfo} label="serie fatte" />
+            <Kpi value={hist.avgRir != null ? fmt(hist.avgRir) : '—'} info="avgRir" onInfo={setInfo} label="RIR medio reale" hint={hist.avgRir == null ? 'segna il RIR' : null} />
             <Kpi
               value={hist.failureRate != null ? `${Math.round(hist.failureRate * 100)}%` : '—'}
-              label="a cedimento"
+              info="failureRate" onInfo={setInfo} label="a cedimento"
               hint="RIR 0"
             />
-            <Kpi value={hist.withRir ? hist.nearFailure : '—'} label="serie efficaci" hint="stima: RIR ≤ 2" />
+            <Kpi value={hist.withRir ? hist.nearFailure : '—'} info="effectiveSets" onInfo={setInfo} label="serie efficaci" hint="stima: RIR ≤ 2" />
           </div>
 
           <div className="card">
-            <strong>Tonnellaggio settimanale</strong>
+            <Title k="tonnage" onInfo={setInfo}>
+              Tonnellaggio settimanale
+            </Title>
             <span className="muted small">Somma di peso × reps delle serie fatte. Tocca una barra.</span>
             <WeeklyBars weekly={hist.weekly} />
           </div>
 
           {hist.withRir > 0 && (
             <div className="card">
-              <strong>Distribuzione del RIR</strong>
+              <Title k="rirDist" onInfo={setInfo}>
+                Distribuzione del RIR
+              </Title>
               <span className="muted small">Su {hist.withRir} serie in cui hai segnato il RIR</span>
               <div className="rir-stack">
                 {hist.rirDist
@@ -428,7 +494,9 @@ export default function Analysis({ program, history, update }) {
           )}
 
           <div className="card">
-            <strong>Forza stimata (e1RM)</strong>
+            <Title k="e1rm" onInfo={setInfo}>
+              Forza stimata (e1RM)
+            </Title>
             <span className="muted small">Formula di Epley sulla serie migliore di ogni seduta, solo serie fino a 12 reps.</span>
             {hist.e1rm.length === 0 && <p className="muted small">Inserisci peso e reps per vedere la progressione.</p>}
             {hist.e1rm.map(({ name, pts }) => {
@@ -456,6 +524,8 @@ export default function Analysis({ program, history, update }) {
           </div>
         </>
       )}
+
+      {info && <InfoSheet k={info} onClose={() => setInfo(null)} />}
 
       <p className="muted small note">
         Non calcolati perché non ricavabili in modo attendibile da questi dati: fatica effettiva, rapporto stimolo/fatica,
