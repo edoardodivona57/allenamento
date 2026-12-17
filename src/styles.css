@@ -913,3 +913,4 @@ h1 { font-weight: 800; letter-spacing: -0.03em; font-size: 34px; }
 .sq-btn { justify-content: center; width: 44px; height: 44px; border-radius: 13px; padding: 0; gap: 0; }
 .back { justify-content: center; }
 .toast.backup-toast { top: auto; bottom: calc(84px + var(--safe-bottom)); background: #1d1e22; }
+.measure-btn { width: 100%; min-height: 50px; font-size: 16px; }

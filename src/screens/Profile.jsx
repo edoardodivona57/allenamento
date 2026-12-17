@@ -1,4 +1,4 @@
-import { List, Camera, Plus, X } from 'lucide-react'
+import { List, Camera, Plus, X, Lock } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { uid, formatDate } from '../store.js'
 import { InfoSheet, Sparkline, smoothPath } from './Analysis.jsx'
@@ -368,11 +368,6 @@ export default function Profile({ data, setData }) {
         <h1>Profilo</h1>
         <div className="muted sub">Dati personali e misure corporee</div>
       </header>
-      <div className="page-actions">
-        <button className="btn primary small" onClick={newMeasure}>
-          <Plus size={16} strokeWidth={2.4} aria-hidden /> Nuove misure
-        </button>
-      </div>
 
       <div className="card profile-card">
         <div className="profile-top">
@@ -412,9 +407,20 @@ export default function Profile({ data, setData }) {
         </div>
       </div>
 
+      <button className="btn primary block measure-btn" onClick={newMeasure}>
+        <Plus size={18} strokeWidth={2.4} aria-hidden /> {list.length ? 'Nuove misure' : 'Registra le prime misure'}
+      </button>
+
       <h2 className="section-title">Composizione corporea</h2>
+      {list.length === 0 ? (
+        <div className="empty-state locked">
+          <span className="empty-ic"><Lock size={24} strokeWidth={1.9} aria-hidden /></span>
+          <strong>Disponibile dopo le prime misure</strong>
+          <p className="muted small">Registra peso e, se li conosci, massa grassa e circonferenze: qui vedrai BMI, massa magra, FFMI e il loro andamento.</p>
+        </div>
+      ) : (
       <div className="list">
-        {metrics.map((mt) => {
+        {metrics.filter((mt) => latestEntry(mt)).map((mt) => {
           const e = latestEntry(mt)
           const v = e ? mt.get(e) : null
           return (
@@ -433,6 +439,7 @@ export default function Profile({ data, setData }) {
           )
         })}
       </div>
+      )}
 
       {circ.some((c) => latestEntry(c)) && (
         <>
@@ -468,11 +475,6 @@ export default function Profile({ data, setData }) {
         </>
       )}
 
-      {list.length === 0 && (
-        <button className="btn primary wide" onClick={newMeasure}>
-          + Registra le prime misure
-        </button>
-      )}
       <button className="link-btn" style={{ alignSelf: 'center' }} onClick={() => setInfo('measures')}>
         Come prendere le misure correttamente?
       </button>
