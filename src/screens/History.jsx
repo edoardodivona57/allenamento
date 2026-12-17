@@ -21,7 +21,13 @@ export default function History({ data, setData, go }) {
       const parsed = JSON.parse(await file.text())
       if (!Array.isArray(parsed.programs) || !Array.isArray(parsed.history)) throw new Error()
       if (!confirm('Sostituire tutti i dati attuali con quelli del backup?')) return
-      setData({ programs: parsed.programs, history: parsed.history, active: parsed.active ?? null })
+      setData({
+        programs: parsed.programs,
+        history: parsed.history,
+        active: parsed.active ?? null,
+        profile: parsed.profile ?? {},
+        measurements: parsed.measurements ?? [],
+      })
     } catch {
       alert('File di backup non valido.')
     }

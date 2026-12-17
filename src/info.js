@@ -115,4 +115,28 @@ export const INFO = {
     how: 'Formula di Epley: peso × (1 + reps ÷ 30). Prendo la serie migliore di ogni seduta. Uso solo serie fino a 12 ripetizioni perché oltre la stima diventa poco affidabile. Esempio: 100 kg × 8 = 126,7 kg.',
     read: 'Permette di vedere se diventi più forte senza fare test massimali. La percentuale indica la variazione dalla prima seduta all\'ultima.',
   },
+  bmi: {
+    title: 'BMI (indice di massa corporea)',
+    what: 'Il rapporto tra peso e altezza, usato come indicatore generico della composizione corporea.',
+    how: 'Peso (kg) ÷ altezza² (m). Esempio: 80 kg e 1,80 m → 80 ÷ 3,24 = 24,7.',
+    read: 'Fasce OMS: sotto 18,5 sottopeso, 18,5–24,9 normopeso, 25–29,9 sovrappeso, da 30 obesità. Attenzione: non distingue muscolo e grasso, quindi chi ha molta massa muscolare risulta spesso "sovrappeso" pur essendo magro.',
+  },
+  ffmi: {
+    title: 'FFMI (indice di massa magra)',
+    what: 'Come il BMI, ma calcolato solo sulla massa magra (tutto tranne il grasso). È più adatto a chi si allena con i pesi.',
+    how: 'Massa magra = peso × (1 − % grasso). FFMI = massa magra ÷ altezza², normalizzato a 1,80 m: + 6,1 × (1,8 − altezza). Serve la % di grasso.',
+    read: 'Negli uomini circa 18–20 è nella media, 20–22 indica buona muscolatura, 22–25 molto muscoloso. Nelle donne i valori sono di circa 3-4 punti più bassi. Dipende dalla precisione della % di grasso.',
+  },
+  waistHeight: {
+    title: 'Rapporto vita / altezza',
+    what: 'Circonferenza della vita divisa per l\'altezza. È un indicatore semplice del grasso addominale.',
+    how: 'Vita (cm) ÷ altezza (cm). Misura la vita all\'altezza dell\'ombelico, a fine espirazione.',
+    read: 'Una regola pratica molto usata: tenere la vita sotto metà dell\'altezza, cioè sotto 0,5. Valori più alti sono associati a un rischio cardiometabolico maggiore. Rispetto al BMI non viene "ingannato" dalla massa muscolare.',
+  },
+  measures: {
+    title: 'Come prendere le misure',
+    what: 'Le circonferenze servono a capire dove cambia il corpo, anche quando il peso resta uguale.',
+    how: 'Usa un metro da sarta, la mattina, prima di mangiare e allenarti. Metro aderente ma senza stringere. Braccio: punto più largo, rilassato. Coscia: punto più largo sotto il gluteo. Vita: all\'ombelico. Fianchi: punto più largo dei glutei.',
+    read: 'Misura sempre nelle stesse condizioni, ogni 2-4 settimane. Contano le tendenze, non la singola misura: differenze di 0,5 cm possono essere solo errore di misurazione.',
+  },
 }

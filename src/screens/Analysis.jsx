@@ -205,7 +205,7 @@ function MuscleBar({ m, data, selected, onSelect, onInfo }) {
   )
 }
 
-function Sparkline({ pts }) {
+export function Sparkline({ pts }) {
   const w = 84
   const h = 34
   const vals = pts.map((p) => p.v)
@@ -278,7 +278,7 @@ function Title({ children, k, onInfo }) {
   )
 }
 
-function InfoSheet({ k, onClose }) {
+export function InfoSheet({ k, onClose }) {
   const info = INFO[k]
   if (!info) return null
   return (

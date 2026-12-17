@@ -6,11 +6,13 @@ import ProgramEditor from './screens/ProgramEditor.jsx'
 import Session from './screens/Session.jsx'
 import History from './screens/History.jsx'
 import WorkoutDetail from './screens/WorkoutDetail.jsx'
+import Profile from './screens/Profile.jsx'
 
 const TABS = [
   { id: 'train', icon: '🏋️', label: 'Allenati' },
   { id: 'programs', icon: '📋', label: 'Programmi' },
   { id: 'history', icon: '📈', label: 'Storico' },
+  { id: 'profile', icon: '👤', label: 'Profilo' },
 ]
 
 export default function App() {
@@ -39,6 +41,9 @@ export default function App() {
       break
     case 'workout':
       content = <WorkoutDetail data={data} setData={setData} go={go} workoutId={view.workoutId} />
+      break
+    case 'profile':
+      content = <Profile data={data} setData={setData} />
       break
     default:
       content = <Train data={data} setData={setData} go={go} />

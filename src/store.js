@@ -47,14 +47,14 @@ const sampleProgram = () => ({
   ],
 })
 
-const initial = () => ({ programs: [sampleProgram()], history: [], active: null })
+const initial = () => ({ programs: [sampleProgram()], history: [], active: null, profile: {}, measurements: [] })
 
 function load() {
   try {
     const raw = localStorage.getItem(KEY)
     if (!raw) return initial()
     const data = JSON.parse(raw)
-    return { programs: [], history: [], active: null, ...data }
+    return { programs: [], history: [], active: null, profile: {}, measurements: [], ...data }
   } catch {
     return initial()
   }
