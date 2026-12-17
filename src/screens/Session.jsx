@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, Flame, StickyNote, Timer } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, CornerDownRight, Flame, Link2, StickyNote, Timer, TrendingDown } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import {
   RIR_OPTIONS,
@@ -11,6 +11,7 @@ import {
 } from '../store.js'
 import { FbIcon, fbColor } from '../icons.jsx'
 import { suggestProgression, warmupSets, roundTo, fmtKg } from '../progression.js'
+import { addSet, removeSet, dropCount, dropPct, dropWeight, setText, supersetInfo, nextInSuperset, isBackoff, backoffPct, backoffReps, backoffWeight } from '../techniques.js'
 
 // Suono di fine recupero (Web Audio: va "sbloccato" da un tocco, cioè quando parte il timer)
 let audioCtx = null
@@ -75,6 +76,8 @@ function useRestTimer() {
   }
 }
 
+const groupsOfDots = (info) => [...new Set(info.map((x) => x.group))]
+
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
 function FeedbackPicker({ options, value, onChange, showHint }) {
@@ -101,7 +104,7 @@ function FeedbackPicker({ options, value, onChange, showHint }) {
   )
 }
 
-function ExercisePage({ ex, index, total, history, deload, onChange, onSetDone, autoRest, onToggleAuto }) {
+function ExercisePage({ ex, index, total, history, deload, ss, ssNames, onChange, onSetDone, autoRest, onToggleAuto }) {
   const last = lastPerformance(history, ex.name)
   const lastSets = last?.exercise.setsLog ?? []
   const [showWarmup, setShowWarmup] = useState(false)
@@ -115,24 +118,55 @@ function ExercisePage({ ex, index, total, history, deload, onChange, onSetDone, 
     onChange({ ...ex, setsLog: ex.setsLog.map((s, j) => (j === i ? { ...s, ...patch } : s)) })
 
   // Peso suggerito: quello della serie precedente di oggi, altrimenti quello dell'ultima volta
+  const bo = isBackoff(ex)
   const suggestedWeight = (i) => {
+    if (bo && i > 0) {
+      // backoff: come la backoff precedente se l'hai cambiata, altrimenti top set − backoffPct%
+      if (i > 1 && ex.setsLog[i - 1].weight !== '') return ex.setsLog[i - 1].weight
+      return backoffWeight(ex.setsLog[0].weight !== '' ? ex.setsLog[0].weight : suggestedWeight(0), backoffPct(ex)) || lastSets[i]?.weight || ''
+    }
+    if (bo && i === 0) {
+      if (sugg) return String(sugg.weight)
+      return lastSets[0]?.weight ?? ''
+    }
     for (let j = i - 1; j >= 0; j--) if (ex.setsLog[j].weight !== '') return ex.setsLog[j].weight
     if (sugg) return String(sugg.weight)
     if (lastSets[i]?.weight) return lastSets[i].weight
     return [...lastSets].reverse().find((s) => s.weight !== '')?.weight ?? ''
   }
-  const targetReps = /^\d+$/.test(String(ex.reps).trim()) ? String(ex.reps).trim() : ''
+  const repsFor = (i) => (bo && i > 0 ? backoffReps(ex) : ex.reps)
+  const targetRepsFor = (i) => (/^\d+$/.test(String(repsFor(i)).trim()) ? String(repsFor(i)).trim() : '')
 
   const toggleDone = (i) => {
     const s = ex.setsLog[i]
     if (s.done) return setField(i, { done: false, doneAt: null })
+    const hasDrops = s.drops?.length > 0
     setField(i, {
       done: true,
       doneAt: new Date().toISOString(),
       weight: s.weight !== '' ? s.weight : suggestedWeight(i),
-      reps: s.reps !== '' ? s.reps : targetReps,
+      reps: s.reps !== '' ? s.reps : targetRepsFor(i),
+      // la serie di un drop set è a cedimento
+      ...(hasDrops && s.rir == null ? { rir: 0 } : {}),
     })
-    onSetDone()
+    // con i drop il recupero parte solo dopo l'ultima riduzione
+    if (!hasDrops) onSetDone()
+  }
+
+  // Drop set: peso suggerito = peso precedente − dropPct%, oppure quello dell'ultima volta
+  const pct = dropPct(ex)
+  const dropSuggested = (i, k) => {
+    const s = ex.setsLog[i]
+    const prev = k === 0 ? (s.weight !== '' ? s.weight : suggestedWeight(i)) : s.drops[k - 1].weight || dropSuggested(i, k - 1)
+    return dropWeight(prev, pct) || lastSets[i]?.drops?.[k]?.weight || ''
+  }
+  const setDrop = (i, k, patch) =>
+    setField(i, { drops: ex.setsLog[i].drops.map((d, j) => (j === k ? { ...d, ...patch } : d)) })
+  const toggleDrop = (i, k) => {
+    const d = ex.setsLog[i].drops[k]
+    if (d.done) return setDrop(i, k, { done: false, doneAt: null })
+    setDrop(i, k, { done: true, doneAt: new Date().toISOString(), weight: d.weight !== '' ? d.weight : dropSuggested(i, k) })
+    if (k === ex.setsLog[i].drops.length - 1) onSetDone()
   }
 
   const lastWeightFb = last && findFeedback(WEIGHT_FEEDBACK, last.exercise.weightFeedback)
@@ -144,22 +178,63 @@ function ExercisePage({ ex, index, total, history, deload, onChange, onSetDone, 
         Esercizio {index + 1} di {total}
       </div>
       <h2 className="ex-name">{ex.name || 'Esercizio'}</h2>
+      {ss?.size > 1 && (
+        <div className="ss-banner">
+          <span className="ss-badge">
+            <Link2 size={14} strokeWidth={2.4} aria-hidden /> Superserie {ss.letter}
+          </span>
+          <div className="ss-seq">
+            {ssNames.map((n, k) => (
+              <span key={k} className={k === ss.pos ? 'on' : ''}>
+                <b>{ss.letter}{k + 1}</b> {n}
+              </span>
+            ))}
+          </div>
+          <span className="muted small">
+            {ss.pos < ss.size - 1
+              ? `Fai una serie e passa subito a ${ss.letter}${ss.pos + 2}, senza recupero.`
+              : `Ultimo del giro: dopo la serie parte il recupero, poi torna a ${ss.letter}1.`}
+          </span>
+        </div>
+      )}
       <div className="target">
-        <span className="target-chip">
-          <span className="grad-text">{ex.setsLog.length}</span>
-          <span className="muted small">serie</span>
-        </span>
-        <span className="target-chip">
-          <span className="grad-text">{ex.reps || '?'}</span>
-          <span className="muted small">reps</span>
-        </span>
+        {bo ? (
+          <>
+            <span className="target-chip">
+              <span className="grad-text">1×{ex.reps || '?'}</span>
+              <span className="muted small">top set</span>
+            </span>
+            <span className="target-chip">
+              <span className="grad-text">{ex.setsLog.length - 1}×{backoffReps(ex) || '?'}</span>
+              <span className="muted small">backoff −{backoffPct(ex)}%</span>
+            </span>
+          </>
+        ) : (
+          <>
+            <span className="target-chip">
+              <span className="grad-text">{ex.setsLog.length}</span>
+              <span className="muted small">serie</span>
+            </span>
+            <span className="target-chip">
+              <span className="grad-text">{ex.reps || '?'}</span>
+              <span className="muted small">reps</span>
+            </span>
+          </>
+        )}
         {ex.rirTarget !== '' && ex.rirTarget != null && (
           <span className="target-chip">
             <span className="grad-text">{ex.rirTarget}</span>
             <span className="muted small">RIR</span>
           </span>
         )}
-        {Number(ex.rest) > 0 && <span className="pill"><Timer size={13} strokeWidth={2.2} aria-hidden /> {mmss(Number(ex.rest))}</span>}
+        {ex.setsLog.some((st) => st.drops?.length) && (
+          <span className="target-chip">
+            <TrendingDown size={16} strokeWidth={2.4} className="tech-ic" aria-hidden />
+            <span className="grad-text">×{dropCount(ex)}</span>
+            <span className="muted small">drop −{pct}%</span>
+          </span>
+        )}
+        {Number(ex.rest) > 0 && (!ss || ss.size < 2 || ss.pos === ss.size - 1) && <span className="pill"><Timer size={13} strokeWidth={2.2} aria-hidden /> {mmss(Number(ex.rest))}</span>}
       </div>
       {ex.notes && <p className="notes"><StickyNote size={15} strokeWidth={2.2} aria-hidden /> {ex.notes}</p>}
 
@@ -169,7 +244,7 @@ function ExercisePage({ ex, index, total, history, deload, onChange, onSetDone, 
           <div>
             {last.exercise.setsLog
               .filter((s) => s.weight !== '' || s.reps !== '')
-              .map((s) => `${s.weight || '–'}kg×${s.reps || '–'}`)
+              .map(setText)
               .join('  ·  ') || '—'}
           </div>
           {(lastWeightFb || lastExFb || last.exercise.comment) && (
@@ -198,13 +273,15 @@ function ExercisePage({ ex, index, total, history, deload, onChange, onSetDone, 
             <b>{sugg.label}</b>
             <span className="small">{sugg.reason}</span>
           </div>
-          {ex.setsLog.some((st) => st.weight === '' && !st.done) && (
+          {(bo ? ex.setsLog[0]?.weight === '' && !ex.setsLog[0]?.done : ex.setsLog.some((st) => st.weight === '' && !st.done)) && (
             <button
               className="btn small"
               onClick={() =>
                 onChange({
                   ...ex,
-                  setsLog: ex.setsLog.map((st) => (st.weight === '' && !st.done ? { ...st, weight: String(sugg.weight) } : st)),
+                  setsLog: ex.setsLog.map((st, j) =>
+                    st.weight === '' && !st.done && (!bo || j === 0) ? { ...st, weight: String(sugg.weight) } : st
+                  ),
                 })
               }
             >
@@ -243,8 +320,9 @@ function ExercisePage({ ex, index, total, history, deload, onChange, onSetDone, 
           <span></span>
         </div>
         {ex.setsLog.map((s, i) => (
-          <div key={i} className={s.done ? 'set-row done' : 'set-row'}>
-            <span className="set-num">{i + 1}</span>
+          <div key={i} className="set-block">
+          <div className={s.done ? 'set-row done' : 'set-row'}>
+            <span className={`set-num ${bo ? (i === 0 ? 'top' : 'bo') : ''}`}>{bo ? (i === 0 ? 'TOP' : `B${i}`) : i + 1}</span>
             <input
               type="number"
               inputMode="decimal"
@@ -257,7 +335,7 @@ function ExercisePage({ ex, index, total, history, deload, onChange, onSetDone, 
               type="number"
               inputMode="numeric"
               value={s.reps}
-              placeholder={ex.reps || '–'}
+              placeholder={repsFor(i) || '–'}
               onChange={(e) => setField(i, { reps: e.target.value })}
             />
             <button className="check" onClick={() => toggleDone(i)} aria-label="Serie fatta">
@@ -280,6 +358,33 @@ function ExercisePage({ ex, index, total, history, deload, onChange, onSetDone, 
               </div>
             )}
           </div>
+          {s.drops?.map((d, k) => (
+            <div key={k} className={`set-row drop-row ${d.done ? 'done' : ''}`}>
+              <span className="drop-num" title={`Drop ${k + 1}`}>
+                <CornerDownRight size={13} strokeWidth={2.4} aria-hidden />
+                <span>D{k + 1}</span>
+              </span>
+              <input
+                type="number"
+                inputMode="decimal"
+                step="0.5"
+                value={d.weight}
+                placeholder={dropSuggested(i, k) || '–'}
+                onChange={(e) => setDrop(i, k, { weight: e.target.value })}
+              />
+              <input
+                type="number"
+                inputMode="numeric"
+                value={d.reps}
+                placeholder="ced."
+                onChange={(e) => setDrop(i, k, { reps: e.target.value })}
+              />
+              <button className="check small-check" onClick={() => toggleDrop(i, k)} aria-label={`Drop ${k + 1} fatto`}>
+                {d.done ? <Check size={16} strokeWidth={3} aria-hidden /> : ''}
+              </button>
+            </div>
+          ))}
+          </div>
         ))}
         <div className="row set-actions">
           <button className="auto-toggle" onClick={onToggleAuto} aria-pressed={autoRest}>
@@ -290,12 +395,12 @@ function ExercisePage({ ex, index, total, history, deload, onChange, onSetDone, 
           </button>
           <button
             className="btn small"
-            onClick={() => onChange({ ...ex, setsLog: [...ex.setsLog, { weight: '', reps: '', done: false, rir: null }] })}
+            onClick={() => onChange({ ...ex, setsLog: addSet(ex) })}
           >
             + Serie
           </button>
           {ex.setsLog.length > 1 && (
-            <button className="btn small" onClick={() => onChange({ ...ex, setsLog: ex.setsLog.slice(0, -1) })}>
+            <button className="btn small" onClick={() => onChange({ ...ex, setsLog: removeSet(ex) })}>
               − Serie
             </button>
           )}
@@ -335,6 +440,14 @@ export default function Session({ data, setData, go }) {
   const timer = useRestTimer()
   const autoRest = data.settings?.autoRest !== false // attivo di default
   const total = w.exercises.length
+  const ssInfo = supersetInfo(w.exercises)
+  // Recupero da usare dopo l'esercizio i: in superserie è quello dell'ultimo esercizio del giro
+  const restAfter = (i) => {
+    const g = ssInfo[i]?.group || [i]
+    return Number(w.exercises[g[g.length - 1]]?.rest) || 0
+  }
+  const cur = Math.min(page, total - 1)
+  const ssNext = page < total ? nextInSuperset(w.exercises, page) : null
 
   const onScroll = () => {
     const el = scroller.current
@@ -393,15 +506,25 @@ export default function Session({ data, setData, go }) {
       </header>
 
       <div className="dots">
-        {w.exercises.map((e, i) => {
-          const complete = e.setsLog.every((s) => s.done)
-          return (
-            <button
-              key={i}
-              className={`dot ${i === page ? 'current' : ''} ${complete ? 'complete' : ''}`}
-              onClick={() => goTo(i)}
-              aria-label={e.name}
-            />
+        {groupsOfDots(ssInfo).map((g, gi) => {
+          const dots = g.map((i) => {
+            const e = w.exercises[i]
+            const complete = e.setsLog.every((s) => s.done)
+            return (
+              <button
+                key={i}
+                className={`dot ${i === page ? 'current' : ''} ${complete ? 'complete' : ''}`}
+                onClick={() => goTo(i)}
+                aria-label={e.name}
+              />
+            )
+          })
+          return g.length > 1 ? (
+            <span key={gi} className="dot-group">
+              {dots}
+            </span>
+          ) : (
+            dots
           )
         })}
         <button className={`dot end ${page === total ? 'current' : ''}`} onClick={() => goTo(total)} aria-label="Fine" />
@@ -417,7 +540,14 @@ export default function Session({ data, setData, go }) {
               history={data.history}
               deload={!!w.deload}
               onChange={(next) => updateExercise(i, next)}
-              onSetDone={() => autoRest && timer.start(Number(ex.rest) || 0)}
+              ss={ssInfo[i]}
+              ssNames={(ssInfo[i]?.group || []).map((j) => w.exercises[j].name)}
+              onSetDone={() => {
+                const info = ssInfo[i]
+                // in superserie: niente recupero tra gli esercizi, solo alla fine del giro
+                if (info.size > 1 && info.pos < info.size - 1) return
+                if (autoRest) timer.start(restAfter(i))
+              }}
               autoRest={autoRest}
               onToggleAuto={() => setData((d) => ({ ...d, settings: { ...d.settings, autoRest: !autoRest } }))}
             />
@@ -475,13 +605,20 @@ export default function Session({ data, setData, go }) {
             </button>
             <button
               className="btn timer-start"
-              onClick={() => timer.start(Number(w.exercises[Math.min(page, total - 1)]?.rest) || 90)}
+              onClick={() => timer.start(restAfter(cur) || 90)}
             >
-              <Timer size={17} strokeWidth={2.2} aria-hidden /> Recupero {mmss(Number(w.exercises[Math.min(page, total - 1)]?.rest) || 90)}
+              <Timer size={17} strokeWidth={2.2} aria-hidden /> Recupero {mmss(restAfter(cur) || 90)}
             </button>
-            <button className="btn primary" disabled={page === total} onClick={() => goTo(page + 1)}>
-              {page === total - 1 ? 'Fine' : 'Avanti'} <ChevronRight size={18} strokeWidth={2.2} aria-hidden />
-            </button>
+            {ssNext != null ? (
+              <button className="btn primary" onClick={() => goTo(ssNext)}>
+                {ssInfo[ssNext].letter}
+                {ssInfo[ssNext].pos + 1} <ChevronRight size={18} strokeWidth={2.2} aria-hidden />
+              </button>
+            ) : (
+              <button className="btn primary" disabled={page === total} onClick={() => goTo(page + 1)}>
+                {page === total - 1 ? 'Fine' : 'Avanti'} <ChevronRight size={18} strokeWidth={2.2} aria-hidden />
+              </button>
+            )}
           </div>
         )}
       </footer>

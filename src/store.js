@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { saveSnapshot, requestPersistence } from './autoBackup.js'
+import { initialSetsLog } from './techniques.js'
 
 const KEY = 'allenamento-data-v1'
 
@@ -128,7 +129,14 @@ export function newWorkout(program, day) {
       notes: e.notes,
       rirTarget: deload ? '3' : e.rir ?? '',
       muscles: e.muscles,
-      setsLog: Array.from({ length: deload ? Math.ceil((Number(e.sets) || 1) / 2) : Number(e.sets) || 1 }, () => ({ weight: '', reps: '', done: false, rir: null })),
+      superset: !!e.superset,
+      drops: deload ? 0 : Number(e.drops) || 0,
+      dropOn: e.dropOn || 'last',
+      dropPct: e.dropPct,
+      backoff: !!e.backoff && !(Number(e.drops) > 0),
+      backoffPct: e.backoffPct,
+      backoffReps: e.backoffReps,
+      setsLog: initialSetsLog(e, deload ? Math.ceil((Number(e.sets) || 1) / 2) : Number(e.sets) || 1, deload),
       weightFeedback: null,
       exerciseFeedback: null,
       comment: '',
@@ -157,7 +165,7 @@ export const formatDuration = (from, to) => {
 export const IDLE_LIMIT_MS = 10 * 60 * 1000
 
 export const lastActivity = (w) => {
-  const times = [w.startedAt, w.lastActivityAt, ...w.exercises.flatMap((e) => e.setsLog.map((s) => s.doneAt))].filter(Boolean)
+  const times = [w.startedAt, w.lastActivityAt, ...w.exercises.flatMap((e) => e.setsLog.flatMap((s) => [s.doneAt, ...(s.drops || []).map((d) => d.doneAt)]))].filter(Boolean)
   return times.reduce((a, b) => (a > b ? a : b))
 }
 

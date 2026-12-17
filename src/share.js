@@ -9,7 +9,12 @@ const strip = (p) => ({
   meso: p.meso ? { weeks: p.meso.weeks, deload: p.meso.deload } : undefined,
   days: p.days.map((d) => ({
     name: d.name,
-    exercises: d.exercises.map(({ name, sets, reps, rest, rir, notes, muscles }) => ({ name, sets, reps, rest, rir, notes, muscles })),
+    exercises: d.exercises.map(({ name, sets, reps, rest, rir, notes, muscles, superset, drops, dropOn, dropPct, backoff, backoffPct, backoffReps }) => ({
+      name, sets, reps, rest, rir, notes, muscles,
+      ...(superset ? { superset: true } : {}),
+      ...(Number(drops) > 0 ? { drops, dropOn, dropPct } : {}),
+      ...(backoff && !(Number(drops) > 0) ? { backoff: true, backoffPct, backoffReps } : {}),
+    })),
   })),
 })
 
@@ -89,6 +94,9 @@ export function toProgram(shared, existingNames = []) {
         rir: e.rir ?? '',
         notes: e.notes || '',
         ...(e.muscles ? { muscles: e.muscles } : {}),
+        ...(e.superset ? { superset: true } : {}),
+        ...(Number(e.drops) > 0 ? { drops: Math.min(5, Number(e.drops)), dropOn: e.dropOn === 'all' ? 'all' : 'last', dropPct: Number(e.dropPct) || 20 } : {}),
+        ...(e.backoff && !(Number(e.drops) > 0) ? { backoff: true, backoffPct: Number(e.backoffPct) || 10, backoffReps: e.backoffReps ?? '' } : {}),
       })),
     })),
   }

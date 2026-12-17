@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { MUSCLES, muscleById, musclesOf } from '../exercises.js'
 import { RIR_OPTIONS } from '../store.js'
 import { INFO } from '../info.js'
+import { DROP_SET_WEIGHT, isBackoff, backoffReps, dropCount, dropSetsPlanned, effectiveSets, setTonnage } from '../techniques.js'
 
 // ---------- Calcoli ----------
 
@@ -23,6 +24,7 @@ const weekStart = (iso) => {
   return d
 }
 const WORK_SECONDS_PER_SET = 40 // stima del tempo di esecuzione di una serie
+const DROP_SECONDS = 25 // scarico del peso + ripetizioni di un drop
 
 export function analyzePlan(program) {
   const days = program.days
@@ -43,27 +45,36 @@ export function analyzePlan(program) {
     const dayMuscle = {}
     let sets = 0
     let seconds = 0
-    for (const ex of day.exercises) {
-      const n = Number(ex.sets) || 0
+    day.exercises.forEach((ex, idx) => {
+      const base = Number(ex.sets) || 0
+      // drop set: ogni riduzione conta mezza serie; le serie con drop sono a cedimento (RIR 0)
+      const nDropSets = dropSetsPlanned(ex)
+      const nDrops = nDropSets * dropCount(ex)
+      const n = base + nDrops * DROP_SET_WEIGHT
       const reps = repsValue(ex.reps)
-      const rest = Number(ex.rest) || 0
+      // superserie: nessun recupero se l'esercizio successivo è unito a questo
+      const linkedNext = !!day.exercises[idx + 1]?.superset
+      const rest = linkedNext ? 0 : Number(ex.rest) || 0
       sets += n
-      seconds += n * WORK_SECONDS_PER_SET + Math.max(0, n - 1) * rest
-      if (reps) weeklyReps += n * reps * mult
+      seconds += base * WORK_SECONDS_PER_SET + nDrops * DROP_SECONDS + Math.max(0, base - 1) * rest
+      const boReps = isBackoff(ex) ? repsValue(backoffReps(ex)) : null
+      if (reps) weeklyReps += (boReps && base > 1 ? reps + (base - 1) * boReps : base * reps) * mult
       if (rest) {
-        restSum += rest * n
-        restSets += n
+        restSum += rest * base
+        restSets += base
       }
-      if (ex.rir !== undefined && ex.rir !== '' && ex.rir !== null) {
-        rirSum += Number(ex.rir) * n
-        rirSets += n
-        if (Number(ex.rir) === 0) rirZeroSets += n
+      const hasRir = ex.rir !== undefined && ex.rir !== '' && ex.rir !== null
+      if (hasRir || nDropSets) {
+        const normal = hasRir ? base - nDropSets : 0
+        rirSum += (hasRir ? Number(ex.rir) : 0) * normal
+        rirSets += normal + nDropSets
+        rirZeroSets += nDropSets + (hasRir && Number(ex.rir) === 0 ? normal : 0)
       }
       const m = musclesOf(ex)
       if (!m.primary.length && !m.secondary.length) unmapped.push(ex.name || 'Esercizio senza nome')
       for (const id of m.primary) dayMuscle[id] = { ...(dayMuscle[id] || { d: 0, i: 0 }), d: (dayMuscle[id]?.d || 0) + n }
       for (const id of m.secondary) dayMuscle[id] = { ...(dayMuscle[id] || { d: 0, i: 0 }), i: (dayMuscle[id]?.i || 0) + n }
-    }
+    })
     for (const [id, v] of Object.entries(dayMuscle)) {
       muscle[id].direct += v.d * mult
       muscle[id].indirect += v.i * mult
@@ -103,10 +114,10 @@ function analyzeHistory(program, history) {
   for (const w of sessions) {
     const k = weekStart(w.startedAt).getTime()
     const tvl = w.exercises.reduce(
-      (t, e) => t + e.setsLog.filter((s) => s.done).reduce((a, s) => a + (Number(s.weight) || 0) * (Number(s.reps) || 0), 0),
+      (t, e) => t + e.setsLog.filter((s) => s.done).reduce((a, s) => a + setTonnage(s), 0),
       0
     )
-    const nSets = w.exercises.reduce((t, e) => t + e.setsLog.filter((s) => s.done).length, 0)
+    const nSets = w.exercises.reduce((t, e) => t + effectiveSets(e), 0)
     const cur = weeks.get(k) || { tvl: 0, sessions: 0, sets: 0, deload: false }
     weeks.set(k, { tvl: cur.tvl + tvl, sessions: cur.sessions + 1, sets: cur.sets + nSets, deload: cur.deload || !!w.deload })
   }
@@ -281,7 +292,7 @@ function WeeklyBars({ weekly }) {
         <span className="muted small">
           Sett. del {cur.start.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}
         </span>
-        <b>{metric === 'tvl' ? `${Math.round(cur.tvl).toLocaleString('it-IT')} kg` : `${cur.sets} serie`}</b>
+        <b>{metric === 'tvl' ? `${Math.round(cur.tvl).toLocaleString('it-IT')} kg` : `${fmt(cur.sets)} serie`}</b>
         <span className="muted small">
           {cur.sessions} sedute{cur.deload ? ' · scarico' : ''}
         </span>
@@ -307,7 +318,7 @@ function WeeklyBars({ weekly }) {
             key={i}
             className={`wbar ${i === sel ? 'sel' : ''} ${w.deload ? 'dl' : ''}`}
             onClick={() => setSel(i)}
-            aria-label={metric === 'tvl' ? `${Math.round(w.tvl)} kg` : `${w.sets} serie`}
+            aria-label={metric === 'tvl' ? `${Math.round(w.tvl)} kg` : `${fmt(w.sets)} serie`}
           >
             <span className="wbar-fill" style={{ height: `${Math.max((val(w) / max) * 100, val(w) ? 3 : 0)}%` }} />
           </button>
@@ -500,7 +511,7 @@ export default function Analysis({ program, history, update, bodyWeight }) {
               <div className="dist-fill" style={{ width: `${(d.sets / maxDaySets) * 100}%` }} />
             </div>
             <span className="dist-val">
-              {d.sets} serie · ~{d.minutes}′
+              {fmt(d.sets)} serie · ~{d.minutes}′
             </span>
           </div>
         ))}

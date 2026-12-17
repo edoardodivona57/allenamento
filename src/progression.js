@@ -23,7 +23,8 @@ export function suggestProgression(ex, last) {
   const weight = Math.max(...sets.map((s) => Number(s.weight)))
   const work = sets.filter((s) => Number(s.weight) === weight)
   const reps = work.map((s) => Number(s.reps) || 0)
-  const rirs = work.map((s) => s.rir).filter((r) => r !== null && r !== undefined)
+  // le serie con drop set sono a cedimento per scelta: non contano per il RIR medio
+  const rirs = work.filter((s) => !s.drops?.length).map((s) => s.rir).filter((r) => r !== null && r !== undefined)
   const avgRir = rirs.length ? rirs.reduce((a, b) => a + b, 0) / rirs.length : null
   const target = ex.rirTarget !== '' && ex.rirTarget != null ? Number(ex.rirTarget) : null
   const fb = last.exercise.weightFeedback

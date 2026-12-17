@@ -10,7 +10,7 @@ export const INFO = {
   weeklySets: {
     title: 'Serie settimanali',
     what: 'Il numero totale di serie allenanti che fai in una settimana tipo.',
-    how: 'Somma delle serie di tutti gli esercizi di ogni giorno, moltiplicata per quante volte quel giorno si ripete nella settimana.',
+    how: 'Somma delle serie di tutti gli esercizi di ogni giorno, moltiplicata per quante volte quel giorno si ripete nella settimana. Nei drop set ogni riduzione di peso conta mezza serie (una serie con 2 drop vale 2 serie). Le serie backoff contano come serie normali.',
     read: 'È la misura di volume più usata negli studi sull\'ipertrofia: più serie (fino a un certo punto) tendono a dare più crescita. Guardala soprattutto per muscolo, nel grafico qui sotto.',
   },
   weeklyReps: {
@@ -28,7 +28,7 @@ export const INFO = {
   duration: {
     title: 'Durata della seduta',
     what: 'Una stima di quanto dura in media una seduta.',
-    how: 'Per ogni serie conto circa 40 secondi di lavoro, più il recupero impostato tra le serie. Non include riscaldamento e cambi di esercizio.',
+    how: 'Per ogni serie conto circa 40 secondi di lavoro, più il recupero impostato tra le serie. Non include riscaldamento e cambi di esercizio. Ogni drop aggiunge circa 25 secondi. In superserie non c\'è recupero tra gli esercizi del giro: conta solo quello dopo l\'ultimo.',
     read: 'È una stima: usala per capire se la seduta sta nel tempo che hai a disposizione.',
   },
   rirTarget: {
@@ -40,13 +40,13 @@ export const INFO = {
   failurePlanned: {
     title: 'Serie pianificate a cedimento',
     what: 'La percentuale di serie che nella scheda hanno RIR target 0, cioè da portare a cedimento.',
-    how: 'Serie con RIR target 0 ÷ serie con un RIR target impostato.',
+    how: 'Serie con RIR target 0 ÷ serie con un RIR target impostato. Le serie con drop set contano sempre come serie a cedimento.',
     read: 'Il cedimento non sembra necessario per crescere e aumenta la fatica. Di solito si riserva a poche serie, spesso sugli esercizi di isolamento e nell\'ultima serie.',
   },
   muscleSets: {
     title: 'Serie settimanali per muscolo',
     what: 'Quante serie riceve ogni muscolo in una settimana tipo. È l\'indicatore più importante per valutare una scheda di bodybuilding.',
-    how: 'Le serie in cui il muscolo è il protagonista dell\'esercizio (dirette) contano 1. Quelle in cui aiuta come muscolo secondario (indirette) contano 0,5: per esempio la panca piana conta piena per il petto e mezza per i tricipiti.',
+    how: 'Le serie in cui il muscolo è il protagonista dell\'esercizio (dirette) contano 1. Quelle in cui aiuta come muscolo secondario (indirette) contano 0,5: per esempio la panca piana conta piena per il petto e mezza per i tricipiti. Drop set: la serie principale conta 1 e ogni drop 0,5, perché i drop sono brevi e fatti con muscolo già affaticato: stimolano, ma meno di una serie piena.',
     read: 'Barra arancione piena = serie dirette, arancione chiaro = indirette. La fascia verde è il MAV, le tacche sono MEV e MRV. Tocca un muscolo per il dettaglio.',
   },
   landmarks: {
