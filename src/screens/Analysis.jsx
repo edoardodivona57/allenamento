@@ -1,4 +1,4 @@
-import {  } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { MUSCLES, muscleById, musclesOf } from '../exercises.js'
 import { RIR_OPTIONS } from '../store.js'

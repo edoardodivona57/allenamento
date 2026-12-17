@@ -1,4 +1,4 @@
-import { ClipboardPaste, FileUp } from 'lucide-react'
+import { ClipboardPaste, FileUp, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { decodeProgram, extractCode, toProgram, validate, isStandalone } from '../share.js'
 
