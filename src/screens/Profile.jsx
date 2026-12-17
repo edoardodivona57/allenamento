@@ -1,5 +1,5 @@
-import { List } from 'lucide-react'
-import { useState } from 'react'
+import { List, Camera, Plus } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { uid, formatDate } from '../store.js'
 import { InfoSheet, Sparkline, smoothPath } from './Analysis.jsx'
 import { INFO } from '../info.js'
@@ -320,6 +320,17 @@ export default function Profile({ data, setData }) {
   const circ = MEASURES.filter((d) => !d.main).map((d) => ({ id: d.id, title: d.label, unit: d.unit, get: (m) => num(m[d.id]) }))
   const age = ageFrom(profile.birthDate)
   const initial = (profile.name || '?').trim().charAt(0).toUpperCase()
+  const photoInput = useRef(null)
+  const pickPhoto = async (e) => {
+    const file = e.target.files[0]
+    e.target.value = ''
+    if (!file) return
+    try {
+      setProfile({ photo: await squarePhoto(file, 320) })
+    } catch {
+      alert('Impossibile leggere questa immagine.')
+    }
+  }
   const newMeasure = () => setEditing({ m: { id: uid(), date: today() }, isNew: true })
 
   const sheets = (
@@ -356,14 +367,25 @@ export default function Profile({ data, setData }) {
       <header className="page-header">
         <h1>Profilo</h1>
         <button className="btn primary small" onClick={newMeasure}>
-          + Misure
+          <Plus size={16} strokeWidth={2.4} aria-hidden /> Misure
         </button>
       </header>
 
       <div className="card profile-card">
         <div className="profile-top">
-          <div className="avatar">{initial}</div>
-          <input className="name-input" value={profile.name || ''} placeholder="Il tuo nome" onChange={(e) => setProfile({ name: e.target.value })} />
+          <button className="avatar avatar-btn" onClick={() => photoInput.current.click()} aria-label="Cambia foto profilo">
+            {profile.photo ? <img src={profile.photo} alt="" /> : initial}
+            <span className="avatar-cam"><Camera size={13} strokeWidth={2.4} aria-hidden /></span>
+          </button>
+          <input ref={photoInput} type="file" accept="image/*" hidden onChange={pickPhoto} />
+          <div className="profile-name">
+            <input className="name-input" value={profile.name || ''} placeholder="Il tuo nome" onChange={(e) => setProfile({ name: e.target.value })} />
+            {profile.photo && (
+              <button className="link-btn" onClick={() => setProfile({ photo: null })}>
+                Rimuovi foto
+              </button>
+            )}
+          </div>
         </div>
         <div className="segmented">
           {[
@@ -455,4 +477,24 @@ export default function Profile({ data, setData }) {
       {sheets}
     </>
   )
+}
+
+// Ritaglio quadrato centrato e ridimensionamento: la foto resta piccola (~30 KB) nel salvataggio locale
+async function squarePhoto(file, size) {
+  const url = URL.createObjectURL(file)
+  try {
+    const img = await new Promise((res, rej) => {
+      const i = new Image()
+      i.onload = () => res(i)
+      i.onerror = rej
+      i.src = url
+    })
+    const side = Math.min(img.naturalWidth, img.naturalHeight)
+    const c = document.createElement('canvas')
+    c.width = c.height = size
+    c.getContext('2d').drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size)
+    return c.toDataURL('image/jpeg', 0.85)
+  } finally {
+    URL.revokeObjectURL(url)
+  }
 }

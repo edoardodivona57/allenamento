@@ -876,3 +876,12 @@ h1 { font-weight: 800; letter-spacing: -0.03em; font-size: 34px; }
 .feedback.stacked .fb { flex-direction: column; gap: 4px; padding: 9px 2px 8px; }
 .feedback.stacked .fb-text { align-items: center; }
 .feedback.stacked .fb-label { font-size: 11.5px; font-weight: 600; }
+
+/* Foto profilo */
+.avatar-btn { position: relative; width: 64px; height: 64px; padding: 0; border: 0; overflow: visible; cursor: pointer; }
+.avatar-btn img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+.avatar-cam { position: absolute; right: -2px; bottom: -2px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-3); color: var(--text); box-shadow: 0 0 0 3px var(--card-solid); }
+.profile-name { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; flex: 1; }
+.profile-name .name-input { width: 100%; }
+.link-btn { background: none; border: 0; padding: 0; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+.avatar-btn:has(img) { box-shadow: none; }
