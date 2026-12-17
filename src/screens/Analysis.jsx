@@ -205,7 +205,32 @@ function MuscleBar({ m, data, selected, onSelect, onInfo }) {
   )
 }
 
+// Curva morbida monotona (Fritsch–Carlson): passa per tutti i punti senza "rimbalzi" oltre i valori reali
+function smoothPath(P) {
+  if (P.length < 2) return ''
+  if (P.length === 2) return `M${P[0][0]},${P[0][1]} L${P[1][0]},${P[1][1]}`
+  const n = P.length
+  const d = [], m = []
+  for (let i = 0; i < n - 1; i++) d.push((P[i + 1][1] - P[i][1]) / (P[i + 1][0] - P[i][0]))
+  m[0] = d[0]
+  m[n - 1] = d[n - 2]
+  for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2
+  for (let i = 0; i < n - 1; i++) {
+    if (d[i] === 0) { m[i] = 0; m[i + 1] = 0; continue }
+    const a = m[i] / d[i], b = m[i + 1] / d[i], h = a * a + b * b
+    if (h > 9) { const t = 3 / Math.sqrt(h); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i] }
+  }
+  let path = `M${P[0][0]},${P[0][1]}`
+  for (let i = 0; i < n - 1; i++) {
+    const dx = (P[i + 1][0] - P[i][0]) / 3
+    path += ` C${P[i][0] + dx},${P[i][1] + m[i] * dx} ${P[i + 1][0] - dx},${P[i + 1][1] - m[i + 1] * dx} ${P[i + 1][0]},${P[i + 1][1]}`
+  }
+  return path
+}
+
+let sparkId = 0
 export function Sparkline({ pts }) {
+  const [id] = useState(() => `spark-${++sparkId}`)
   const w = 84
   const h = 34
   const vals = pts.map((p) => p.v)
@@ -213,11 +238,20 @@ export function Sparkline({ pts }) {
   const max = Math.max(...vals)
   const x = (i) => (pts.length === 1 ? w / 2 : 4 + (i / (pts.length - 1)) * (w - 8))
   const y = (v) => (max === min ? h / 2 : h - 5 - ((v - min) / (max - min)) * (h - 10))
-  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i)},${y(p.v)}`).join(' ')
+  const P = pts.map((p, i) => [x(i), y(p.v)])
+  const line = smoothPath(P)
+  const area = line && `${line} L${P[P.length - 1][0]},${h} L${P[0][0]},${h} Z`
   return (
     <svg width={w} height={h} className="spark" aria-hidden="true">
-      <path d={d} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx={x(pts.length - 1)} cy={y(vals[vals.length - 1])} r="4" fill="var(--accent)" stroke="#171a22" strokeWidth="2" />
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.28" />
+          <stop offset="100%" stopColor="var(--accent)" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      {area && <path d={area} fill={`url(#${id})`} />}
+      <path d={line} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={P[P.length - 1][0]} cy={P[P.length - 1][1]} r="4" fill="var(--accent)" stroke="#171a22" strokeWidth="2" />
     </svg>
   )
 }
