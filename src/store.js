@@ -4,6 +4,7 @@ import { initialSetsLog } from './techniques.js'
 
 const KEY = 'allenamento-data-v1'
 
+
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
 
 // Feedback sul peso: dice cosa fare la prossima volta
@@ -49,7 +50,8 @@ const sampleProgram = () => ({
   ],
 })
 
-const initial = () => ({ programs: [sampleProgram()], history: [], active: null, profile: {}, measurements: [] })
+// welcomePending: al primo avvio su questo dispositivo/icona propongo di ripristinare un backup
+const initial = () => ({ programs: [sampleProgram()], history: [], active: null, profile: {}, measurements: [], settings: { welcomePending: true } })
 
 function load() {
   try {
