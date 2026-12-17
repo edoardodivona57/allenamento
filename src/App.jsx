@@ -10,6 +10,7 @@ import WorkoutDetail from './screens/WorkoutDetail.jsx'
 import Profile from './screens/Profile.jsx'
 import Compare from './screens/Compare.jsx'
 import ImportSheet from './screens/ImportSheet.jsx'
+import { watchUpdates, reloadApp } from './updates.js'
 
 const TABS = [
   { id: 'train', icon: TrainIcon, label: 'Allenati' },
@@ -21,10 +22,35 @@ const TABS = [
 export default function App() {
   const [data, setData] = useData()
   // view: { name, ...params }
-  const [view, setView] = useState({ name: 'train' })
+  // Dopo un aggiornamento riapro la stessa schermata (salvata da reloadApp)
+  const [view, setView] = useState(() => {
+    try {
+      const v = JSON.parse(sessionStorage.getItem('gym-bro-view'))
+      sessionStorage.removeItem('gym-bro-view')
+      return v?.name ? v : { name: 'train' }
+    } catch {
+      return { name: 'train' }
+    }
+  })
+  useEffect(() => {
+    window.__gymBroView = view
+  }, [view])
   // Orologio: ogni 30 s ridisegna i tempi e controlla l'inattività
   const [, setTick] = useState(0)
   const [autoClosed, setAutoClosed] = useState(null)
+  // Nuova versione pubblicata mentre l'app è in uso
+  const [updateReady, setUpdateReady] = useState(false)
+  useEffect(() => watchUpdates(() => setUpdateReady(true)), [])
+  const updateBar = updateReady && (
+    <div className="update-bar">
+      <span className="small">
+        <strong>Nuova versione disponibile.</strong> I tuoi dati restano salvati.
+      </span>
+      <button className="btn small primary" onClick={reloadApp}>
+        Aggiorna
+      </button>
+    </div>
+  )
   useEffect(() => {
     const check = () => {
       setTick((t) => t + 1)
@@ -157,6 +183,8 @@ export default function App() {
         <Session data={data} setData={setData} go={go} />
         {importSheet}
         {toast}
+      {updateBar}
+        {updateBar}
       </>
     )
   }
@@ -200,6 +228,7 @@ export default function App() {
       </nav>
       {importSheet}
       {toast}
+      {updateBar}
       {backupToast}
     </div>
   )

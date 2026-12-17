@@ -14,6 +14,7 @@ export default function History({ data, setData, go }) {
   // Copie automatiche interne (aggiornate a ogni modifica)
   const [snaps, setSnaps] = useState([])
   const [showSnaps, setShowSnaps] = useState(false)
+  const [showWhere, setShowWhere] = useState(false)
   useEffect(() => {
     const t = setTimeout(() => listSnapshots().then(setSnaps), 2600)
     return () => clearTimeout(t)
@@ -107,10 +108,36 @@ export default function History({ data, setData, go }) {
             </button>
           </div>
           <input ref={fileInput} type="file" hidden onChange={importData} />
-          <p className="muted small backup-note">
-            Il file si chiama sempre gym-bro-backup.json: salvalo nella stessa cartella di File e scegli Sostituisci per
-            tenere solo l'ultimo.
-          </p>
+          {data.settings?.lastBackupAt && (
+            <p className="muted small backup-note">Ultimo file esportato: {snapLabel(data.settings.lastBackupAt)}</p>
+          )}
+          <button className="link-btn backup-where" onClick={() => setShowWhere((v) => !v)}>
+            {showWhere ? 'Nascondi' : 'Dove viene salvato il file?'}
+          </button>
+          {showWhere && (
+            <div className="backup-steps">
+              <p className="small">
+                Su iPhone un'app web non può scegliere da sola la cartella: la scegli tu la prima volta, poi usa sempre la stessa.
+                Consiglio questa: <b>File › Sul mio iPhone › Gym Bro</b>.
+              </p>
+              <strong className="small">Salvare il backup</strong>
+              <ol className="small">
+                <li>Tocca <b>Esporta</b>, poi <b>Salva su File</b>.</li>
+                <li>Scegli <b>Sul mio iPhone</b>. La prima volta crea la cartella <b>Gym Bro</b> (icona cartella con il +).</li>
+                <li>Apri la cartella Gym Bro e tocca <b>Salva</b>. Se chiede, scegli <b>Sostituisci</b>: tieni sempre solo l'ultimo backup.</li>
+              </ol>
+              <strong className="small">Ripristinare</strong>
+              <ol className="small">
+                <li>Tocca <b>Ripristina</b>, poi <b>Sfoglia</b>.</li>
+                <li>Apri <b>Sul mio iPhone › Gym Bro</b> e tocca <b>gym-bro-backup.json</b>.</li>
+                <li>Conferma: i dati di questo telefono vengono sostituiti con quelli del file.</li>
+              </ol>
+              <p className="muted small">
+                Se il file finisce altrove, cercalo nell'app File con la ricerca: "gym-bro-backup". Con Safari i download vanno di solito in
+                File › Download.
+              </p>
+            </div>
+          )}
         </div>
         <div className="backup-card">
           <div className="backup-head">
