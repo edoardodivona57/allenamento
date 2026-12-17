@@ -16,7 +16,7 @@ export const INFO = {
   weeklyReps: {
     title: 'Ripetizioni settimanali',
     what: 'Il totale delle ripetizioni previste in una settimana tipo.',
-    how: 'Serie × ripetizioni per ogni esercizio. Per un intervallo come "8-10" uso il valore medio (9). Gli esercizi "max" sono esclusi.',
+    how: 'Serie × ripetizioni per ogni esercizio. Per un intervallo come "8-10" uso il valore medio (9). Gli esercizi "max" sono esclusi. Le backoff usano le loro ripetizioni. I drop non sono inclusi perché si fanno a cedimento, senza un numero fisso.',
     read: 'Completa il dato delle serie: a parità di serie, più ripetizioni significano più lavoro totale.',
   },
   avgRest: {
@@ -34,7 +34,7 @@ export const INFO = {
   rirTarget: {
     title: 'RIR target medio',
     what: 'RIR significa "ripetizioni in riserva": quante ripetizioni avresti ancora potuto fare prima di non riuscire più. RIR 0 = cedimento, RIR 2 = ne avevi ancora 2.',
-    how: 'Media dei RIR target che hai impostato negli esercizi, pesata sul numero di serie. Conta solo gli esercizi dove l\'hai impostato.',
+    how: 'Media dei RIR target che hai impostato negli esercizi, pesata sul numero di serie. Conta solo gli esercizi dove l\'hai impostato. Le serie con drop set contano come RIR 0.',
     read: 'Per l\'ipertrofia la maggior parte delle serie dovrebbe stare tra RIR 0 e 3. Più è basso, più le serie sono impegnative e affaticanti.',
   },
   failurePlanned: {
@@ -64,7 +64,7 @@ export const INFO = {
   distribution: {
     title: 'Distribuzione per seduta',
     what: 'Quante serie e quanto tempo richiede ogni giorno del programma.',
-    how: 'Somma delle serie di ogni giorno e durata stimata (40 s per serie + recuperi).',
+    how: 'Somma delle serie di ogni giorno e durata stimata (40 s per serie + recuperi). I drop contano mezza serie e circa 25 s ciascuno; in superserie il recupero conta solo dopo l\'ultimo esercizio del giro.',
     read: 'Serve a vedere se un giorno è molto più pesante degli altri. Nel dettaglio di un muscolo trovi anche le serie massime in una seduta: oltre circa 10 serie per lo stesso muscolo nella stessa seduta, conviene spezzarle su più giorni.',
   },
   sessions: {
@@ -76,25 +76,25 @@ export const INFO = {
   doneSets: {
     title: 'Serie fatte',
     what: 'Il totale delle serie che hai spuntato come completate.',
-    how: 'Somma delle serie segnate con ✓ in tutte le sedute di questo programma.',
+    how: 'Somma delle serie segnate con ✓ in tutte le sedute di questo programma. Ogni drop fatto aggiunge mezza serie, come nella scheda.',
     read: 'È il volume realmente eseguito, non quello pianificato.',
   },
   avgRir: {
     title: 'RIR medio reale',
     what: 'Quanto in media sei rimasto lontano dal cedimento nelle serie che hai fatto.',
-    how: 'Media dei RIR che hai segnato dopo ogni serie. Il valore "3+" conta come 3.',
+    how: 'Media dei RIR che hai segnato dopo ogni serie. Il valore "3+" conta come 3. Nei drop set la serie principale viene segnata RIR 0 in automatico; i drop non hanno RIR perché sono sempre a cedimento.',
     read: 'Se è molto più alto del RIR target, ti stai allenando più "comodo" del previsto. Se è vicino a 0, stai spingendo molto e accumuli più fatica.',
   },
   failureRate: {
     title: 'Serie a cedimento',
     what: 'La percentuale di serie in cui hai segnato RIR 0.',
-    how: 'Serie con RIR 0 ÷ serie in cui hai segnato il RIR.',
+    how: 'Serie con RIR 0 ÷ serie in cui hai segnato il RIR. La serie principale di un drop set conta come serie a cedimento.',
     read: 'Una percentuale alta indica una programmazione molto orientata al cedimento: più stimolo per serie, ma anche più fatica e recuperi più lunghi.',
   },
   effectiveSets: {
     title: 'Serie efficaci (stima)',
     what: 'Le serie abbastanza vicine al cedimento da essere considerate stimolanti per l\'ipertrofia.',
-    how: 'Conto le serie con RIR da 0 a 2. Le serie "3+" sono escluse perché potrebbero essere molto lontane dal cedimento.',
+    how: 'Conto le serie con RIR da 0 a 2. Le serie "3+" sono escluse perché potrebbero essere molto lontane dal cedimento. Ogni drop fatto aggiunge mezza serie efficace, perché è sempre a cedimento.',
     read: 'È una stima prudente: anche serie a RIR 3 possono essere efficaci. Serve soprattutto a vedere se molte serie sono troppo facili.',
   },
   rirDist: {
@@ -106,8 +106,14 @@ export const INFO = {
   e1rm: {
     title: 'Forza stimata (e1RM)',
     what: 'Il massimale stimato: il peso che riusciresti a sollevare per una sola ripetizione.',
-    how: 'Formula di Epley: peso × (1 + reps ÷ 30). Prendo la serie migliore di ogni seduta. Uso solo serie fino a 12 ripetizioni perché oltre la stima diventa poco affidabile. Esempio: 100 kg × 8 = 126,7 kg.',
+    how: 'Formula di Epley: peso × (1 + reps ÷ 30). Prendo la serie migliore di ogni seduta. Uso solo serie fino a 12 ripetizioni perché oltre la stima diventa poco affidabile. Esempio: 100 kg × 8 = 126,7 kg. I drop sono esclusi (sono fatti in fatica). Con top set + backoff la serie migliore è di solito il top set.',
     read: 'Permette di vedere se diventi più forte senza fare test massimali. La percentuale indica la variazione dalla prima seduta all\'ultima.',
+  },
+  techniques: {
+    title: 'Tecniche di intensità',
+    what: 'Superserie: due o più esercizi di fila senza recupero tra uno e l\'altro. Drop set: una serie a cedimento seguita subito da una o più riduzioni di peso, sempre a cedimento. Top set + backoff: una serie pesante seguita da serie più leggere.',
+    how: 'Superserie: conto i gruppi nella scheda; ogni esercizio della superserie mantiene le sue serie e i suoi muscoli. Drop set: serie con drop a settimana e drop totali; ogni drop vale 0,5 serie nel volume. Backoff: top set e serie backoff a settimana, contate come serie normali.',
+    read: 'Le superserie fanno risparmiare tempo senza cambiare il volume. I drop set aggiungono stimolo in poco tempo ma molta fatica: meglio pochi, sugli esercizi di isolamento e nell\'ultima serie. Il top set è il riferimento per la forza e per la progressione suggerita.',
   },
   bmi: {
     title: 'BMI (indice di massa corporea)',
@@ -142,7 +148,7 @@ export const INFO = {
   tonnage: {
     title: 'Volume settimana per settimana',
     what: 'Quanto lavoro hai fatto ogni settimana. Puoi vederlo come tonnellaggio (carico totale) o come numero di serie.',
-    how: 'Tonnellaggio = somma di peso × ripetizioni delle serie completate. Serie = serie spuntate come fatte. Le settimane di scarico sono in azzurro.',
+    how: 'Tonnellaggio = somma di peso × ripetizioni delle serie completate. Serie = serie spuntate come fatte. Le settimane di scarico sono in azzurro. Il tonnellaggio include anche i drop (peso × reps di ogni riduzione). Nelle serie ogni drop vale 0,5.',
     read: 'In un mesociclo il volume dovrebbe salire o restare stabile settimana dopo settimana, poi calare nella settimana di scarico. Il tonnellaggio dipende dagli esercizi, quindi confronta settimane dello stesso programma.',
   },
 }
