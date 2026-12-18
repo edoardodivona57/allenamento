@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { BackupReminder } from '../components.jsx'
 import { ConfirmSheet } from '../swipe.jsx'
 import { WeekCard } from './Recap.jsx'
-import { weekStart, WEEKDAYS_LONG, weekdayIndex } from '../recap.js'
+import { weekStart } from '../recap.js'
 import { newWorkout, formatDate, mesoWeek } from '../store.js'
 
 export default function Train({ data, setData, go }) {
@@ -143,7 +143,7 @@ export default function Train({ data, setData, go }) {
                   <div>
                     {doneWeek && (
                       <span className="done-tag">
-                        <Check size={13} strokeWidth={3} aria-hidden /> Fatto {WEEKDAYS_LONG[weekdayIndex(last.startedAt)].toLowerCase()} {new Date(last.startedAt).getDate()}
+                        <Check size={13} strokeWidth={3} aria-hidden /> Fatto questa settimana
                       </span>
                     )}
                     <strong>{day.name}</strong>
