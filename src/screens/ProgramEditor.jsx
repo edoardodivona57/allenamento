@@ -149,6 +149,9 @@ function useDragReorder(onDrop) {
   return { start, view, styleFor, suppressClick }
 }
 
+const norm = (t) =>
+  (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
+
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 const REPS_QUICK = ['5', '6', '8', '10', '12', '15', '8-10', '10-12', 'max']
 const REST_QUICK = [45, 60, 90, 120, 180]
@@ -173,9 +176,16 @@ function ExerciseSheet({ initial, isNew, canSuperset, knownNames, onSave, onDele
   const set = (patch) => setEx((e) => ({ ...e, ...patch }))
 
   const suggestions = useMemo(() => {
-    const q = ex.name.trim().toLowerCase()
+    const q = norm(ex.name)
     if (!q) return []
-    return knownNames.filter((n) => n.toLowerCase().includes(q) && n.toLowerCase() !== q).slice(0, 6)
+    // ogni parola scritta deve essere l'inizio di una parola del nome, in qualunque ordine ("cavi croci" trova "Croci ai cavi"); prima chi inizia così
+    const words = q.split(' ')
+    return knownNames
+      .map((n) => ({ n, k: norm(n) }))
+      .filter(({ k }) => k !== q && words.every((w) => (' ' + k).includes(' ' + w)))
+      .sort((a, b) => (b.k.startsWith(q) - a.k.startsWith(q)) || a.k.length - b.k.length)
+      .slice(0, 12)
+      .map(({ n }) => n)
   }, [ex.name, knownNames])
 
   const muscles = musclesOf(ex)
@@ -437,7 +447,7 @@ function MesoCard({ program, update }) {
   const thisMonday = () => {
     const d = new Date()
     d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
-    return d.toISOString().slice(0, 10)
+    return d.toISOString().slice(0, 12)
   }
   if (!m) {
     return (
