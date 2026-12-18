@@ -1218,3 +1218,12 @@ input:-webkit-autofill-strong-password, input:-webkit-autofill-and-obscured { ba
 .once-list > span { white-space: nowrap; }
 .once-detail .once-list { font-size: 13px; color: var(--muted); }
 .sheet-actions.stack { flex-direction: column-reverse; align-items: stretch; }
+.wk-day { padding: 0; background: none; border: 0; color: inherit; }
+.wk-day:disabled { opacity: 1; }
+.wk-day.on:active .wk-dot { transform: scale(0.94); }
+.wk-mini-row { align-items: center; text-align: left; width: 100%; padding: 4px 0; color: inherit; }
+.wk-mini-row .ellipsis { flex: 1; min-width: 0; }
+.wk-mini-go { flex-shrink: 0; }
+.mo-day { border: 0; color: inherit; }
+.mo-day:disabled { opacity: 1; }
+.mo-day.on:active { transform: scale(0.95); }

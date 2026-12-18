@@ -221,13 +221,13 @@ export default function App() {
       content = <History data={data} setData={setData} go={go} />
       break
     case 'workout':
-      content = <WorkoutDetail data={data} setData={setData} go={go} workoutId={view.workoutId} />
+      content = <WorkoutDetail data={data} setData={setData} go={go} workoutId={view.workoutId} back={view.back} />
       break
     case 'compare':
       content = <Compare data={data} go={go} />
       break
     case 'recap':
-      content = <Recap data={data} go={go} />
+      content = <Recap data={data} go={go} initial={view} />
       break
     case 'profile':
       content = <Profile data={data} setData={setData} />
@@ -236,7 +236,7 @@ export default function App() {
       content = <Train data={data} setData={setData} go={go} />
   }
 
-  const activeTab = { program: 'programs', compare: 'programs', workout: 'history', recap: 'train' }[view.name] || view.name
+  const activeTab = { program: 'programs', compare: 'programs', workout: view.back?.name === 'train' || view.back?.name === 'recap' ? 'train' : 'history', recap: 'train' }[view.name] || view.name
 
   return (
     <div className="app">
