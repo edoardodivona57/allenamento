@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { CalendarDays, Pencil, X } from 'lucide-react'
 import { SubHeader } from '../components.jsx'
 import { FbIcon } from '../icons.jsx'
 import { supersetInfo, doneDrops } from '../techniques.js'
@@ -16,6 +18,28 @@ export default function WorkoutDetail({ data, setData, go, workoutId }) {
     )
   }
 
+  const [editDate, setEditDate] = useState(false)
+
+  // Sposta l'allenamento a un'altra data/ora: tutti gli orari (inizio, fine, serie) slittano dello stesso intervallo
+  const moveTo = (when) => {
+    const delta = when - new Date(w.startedAt)
+    const sh = (iso) => (iso ? new Date(new Date(iso).getTime() + delta).toISOString() : iso)
+    const moved = {
+      ...w,
+      startedAt: sh(w.startedAt),
+      finishedAt: sh(w.finishedAt),
+      lastActivityAt: sh(w.lastActivityAt),
+      exercises: w.exercises.map((e) => ({
+        ...e,
+        setsLog: e.setsLog.map((x) => ({ ...x, doneAt: sh(x.doneAt), drops: x.drops?.map((d) => ({ ...d, doneAt: sh(d.doneAt) })) })),
+      })),
+    }
+    setData((d) => ({
+      ...d,
+      history: d.history.map((h) => (h.id === w.id ? moved : h)).sort((a, b) => (a.startedAt < b.startedAt ? 1 : -1)),
+    }))
+  }
+
   const remove = () => {
     if (!confirm('Eliminare questo allenamento dallo storico?')) return
     setData((d) => ({ ...d, history: d.history.filter((h) => h.id !== workoutId) }))
@@ -25,7 +49,10 @@ export default function WorkoutDetail({ data, setData, go, workoutId }) {
   return (
     <>
       <SubHeader title="Allenamento" onBack={() => go('history')} />
-      <div className="eyebrow">{formatDate(w.startedAt)}</div>
+      <button className="date-edit" onClick={() => setEditDate(true)}>
+        <span className="eyebrow">{formatDate(w.startedAt)}</span>
+        <Pencil size={14} strokeWidth={2.2} aria-hidden />
+      </button>
       <h1>{w.dayName}</h1>
       <p className="muted">
         {w.programName} · {formatDuration(w.startedAt, w.finishedAt)}
@@ -83,6 +110,55 @@ export default function WorkoutDetail({ data, setData, go, workoutId }) {
       <button className="btn danger-text wide" onClick={remove}>
         Elimina allenamento
       </button>
+      {editDate && <DateSheet iso={w.startedAt} onSave={moveTo} onClose={() => setEditDate(false)} />}
     </>
+  )
+}
+
+const pad = (n) => String(n).padStart(2, '0')
+
+function DateSheet({ iso, onSave, onClose }) {
+  const d0 = new Date(iso)
+  const [date, setDate] = useState(`${d0.getFullYear()}-${pad(d0.getMonth() + 1)}-${pad(d0.getDate())}`)
+  const [time, setTime] = useState(`${pad(d0.getHours())}:${pad(d0.getMinutes())}`)
+  const when = new Date(`${date}T${time || '00:00'}`)
+  const valid = !isNaN(when) && when <= new Date()
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="grabber" />
+        <div className="sheet-head">
+          <h2>Cambia data</h2>
+          <button className="icon-btn" onClick={onClose} aria-label="Chiudi">
+            <X size={20} strokeWidth={2.2} aria-hidden />
+          </button>
+        </div>
+        <p className="muted small">
+          Utile se hai registrato l'allenamento in un altro giorno. La durata resta uguale: si spostano inizio, fine e
+          orari delle serie. Recap e statistiche si aggiornano.
+        </p>
+        <div className="date-fields">
+          <label className="field">
+            <span>Giorno</span>
+            <input type="date" value={date} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setDate(e.target.value)} />
+          </label>
+          <label className="field">
+            <span>Ora di inizio</span>
+            <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+          </label>
+        </div>
+        {!valid && <p className="small" style={{ color: 'var(--danger)' }}>Scegli una data che non sia nel futuro.</p>}
+        <button
+          className="btn primary wide"
+          disabled={!valid}
+          onClick={() => {
+            onSave(when)
+            onClose()
+          }}
+        >
+          <CalendarDays size={18} strokeWidth={2.2} aria-hidden /> Salva data
+        </button>
+      </div>
+    </div>
   )
 }

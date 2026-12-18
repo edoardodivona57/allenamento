@@ -1192,3 +1192,6 @@ input:-webkit-autofill-strong-password, input:-webkit-autofill-and-obscured { ba
 .day-card.done-week .muted { opacity: 0.7; }
 .day-card.done-week .go { background: var(--surface-2); color: var(--muted); box-shadow: none; }
 .done-tag { display: flex; width: fit-content; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--ok); margin-bottom: 2px; }
+.date-edit { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); padding: 6px 12px 6px 0; width: fit-content; }
+.date-edit .eyebrow { color: var(--accent); }
+.date-fields { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }

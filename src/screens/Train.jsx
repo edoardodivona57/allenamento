@@ -143,7 +143,7 @@ export default function Train({ data, setData, go }) {
                   <div>
                     {doneWeek && (
                       <span className="done-tag">
-                        <Check size={13} strokeWidth={3} aria-hidden /> Fatto questa settimana
+                        <Check size={13} strokeWidth={3} aria-hidden /> Fatto
                       </span>
                     )}
                     <strong>{day.name}</strong>
