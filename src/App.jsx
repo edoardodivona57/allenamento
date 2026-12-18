@@ -96,8 +96,8 @@ export default function App() {
         <strong>Allenamento chiuso</strong>
         <span className="small">
           {autoClosed.saved
-            ? 'Nessuna attività per 10 minuti: l\'ho salvato nello storico, con la fine all\'ultima serie.'
-            : 'Nessuna attività per 10 minuti e nessuna serie fatta: non è stato salvato.'}
+            ? 'Nessuna attività per 10 minuti: l\'ho salvato nello storico, con la fine all\'ultima attività.'
+            : 'Nessuna attività per 10 minuti e nessun dato inserito: non è stato salvato.'}
         </span>
       </div>
       <div className="toast-actions">

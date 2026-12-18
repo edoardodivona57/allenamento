@@ -179,12 +179,14 @@ export function autoCloseIfIdle(data, now = Date.now()) {
   if (!w) return null
   const last = lastActivity(w)
   if (now - new Date(last).getTime() < IDLE_LIMIT_MS) return null
-  const anyDone = w.exercises.some((e) => e.setsLog.some((s) => s.done))
+  // Salvato se hai spuntato una serie o scritto pesi/ripetizioni (i pesi copiati in automatico non contano)
+  const entered = (s) => s.done || String(s.reps ?? '') !== '' || (String(s.weight ?? '') !== '' && !s.autoWeight)
+  const keep = w.exercises.some((e) => e.setsLog.some(entered))
   const closed = { ...w, finishedAt: last, autoClosed: true }
   return {
     workout: closed,
-    saved: anyDone,
-    data: { ...data, active: null, history: anyDone ? [closed, ...data.history] : data.history },
+    saved: keep,
+    data: { ...data, active: null, history: keep ? [closed, ...data.history] : data.history },
   }
 }
 
