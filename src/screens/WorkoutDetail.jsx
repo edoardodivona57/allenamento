@@ -5,13 +5,15 @@ import { FbIcon } from '../icons.jsx'
 import { supersetInfo, doneDrops } from '../techniques.js'
 import { WEIGHT_FEEDBACK, EXERCISE_FEEDBACK, findFeedback, formatDate, formatDuration } from '../store.js'
 
-export default function WorkoutDetail({ data, setData, go, workoutId }) {
+export default function WorkoutDetail({ data, setData, go, workoutId, back }) {
+  // Torna da dove sei arrivato (Storico, Allenati o Recap)
+  const goBack = () => (back ? go(back.name, back) : go('history'))
   const w = data.history.find((h) => h.id === workoutId)
   if (!w) {
     return (
       <div className="empty">
         <p>Allenamento non trovato.</p>
-        <button className="btn" onClick={() => go('history')}>
+        <button className="btn" onClick={goBack}>
           Torna allo storico
         </button>
       </div>
@@ -48,7 +50,7 @@ export default function WorkoutDetail({ data, setData, go, workoutId }) {
 
   return (
     <>
-      <SubHeader title="Allenamento" onBack={() => go('history')} />
+      <SubHeader title="Allenamento" onBack={goBack} />
       <button className="date-edit" onClick={() => setEditDate(true)}>
         <span className="eyebrow">{formatDate(w.startedAt)}</span>
         <Pencil size={14} strokeWidth={2.2} aria-hidden />
