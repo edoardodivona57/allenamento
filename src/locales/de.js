@@ -531,7 +531,6 @@ export default {
   "Nessun esercizio. Aggiungi il primo qui sotto.": "Keine Übungen. Füge unten die erste hinzu.",
   "Separa dalla superserie": "Aus dem Supersatz lösen",
   "Unisci in superserie": "Zum Supersatz verbinden",
-  "Unisci": "Verbinden",
   "· senza recupero tra gli esercizi": "· ohne Pause zwischen den Übungen",
   "Eliminare \"{0}\"?": "„{0}“ löschen?",
   "Lo togli da {0}. Lo storico degli allenamenti resta.": "Du entfernst sie aus {0}. Der Trainingsverlauf bleibt.",

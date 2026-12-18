@@ -525,7 +525,6 @@ export default {
   "Nessun esercizio. Aggiungi il primo qui sotto.": "Aucun exercice. Ajoute le premier ci-dessous.",
   "Separa dalla superserie": "Séparer du superset",
   "Unisci in superserie": "Lier en superset",
-  "Unisci": "Lier",
   "· senza recupero tra gli esercizi": "· sans repos entre les exercices",
   "Eliminare \"{0}\"?": "Supprimer « {0} » ?",
   "Lo togli da {0}. Lo storico degli allenamenti resta.": "Tu le retires de {0}. L'historique des entraînements reste.",

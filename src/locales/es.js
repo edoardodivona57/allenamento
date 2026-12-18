@@ -532,7 +532,6 @@ export default {
   "Nessun esercizio. Aggiungi il primo qui sotto.": "Ningún ejercicio. Añade el primero aquí abajo.",
   "Separa dalla superserie": "Separar de la superserie",
   "Unisci in superserie": "Unir en superserie",
-  "Unisci": "Unir",
   "· senza recupero tra gli esercizi": "· sin descanso entre ejercicios",
   "Eliminare \"{0}\"?": "¿Eliminar «{0}»?",
   "Lo togli da {0}. Lo storico degli allenamenti resta.": "Lo quitas de {0}. El historial de entrenamientos se queda.",
