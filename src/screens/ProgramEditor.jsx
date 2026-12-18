@@ -1,5 +1,5 @@
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Layers, Link2, Share, Timer, TrendingDown, Unlink2, X } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, GripVertical, Layers, Link2, Share, Timer, TrendingDown, Unlink2, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { uid, mesoWeek } from '../store.js'
 import { EXERCISE_LIBRARY, MUSCLES, musclesOf } from '../exercises.js'
 import Analysis from './Analysis.jsx'
@@ -19,6 +19,138 @@ const moveExerciseIn = (list, i, dir) => {
   const moved = move(list, i, dir)
   return moved.map((e, k) => ({ ...e, superset: k > 0 && !!list[k].superset }))
 }
+
+// Trascinamento: l'esercizio porta con sé solo se stesso. Se era il primo di una superserie, il successivo
+// diventa il nuovo primo; se lo lasci dentro una superserie (tra due esercizi collegati) entra nel gruppo.
+const reorderExercises = (list, from, to) => {
+  if (from === to) return list
+  const items = list.map((e) => ({ ...e }))
+  const [it] = items.splice(from, 1)
+  if (!it.superset && items[from]?.superset) items[from].superset = false
+  items.splice(to, 0, it)
+  it.superset = to > 0 && !!items[to + 1]?.superset
+  if (items[0]) items[0].superset = false
+  return items
+}
+
+const LONG_PRESS_MS = 300
+const MOVE_TOLERANCE = 8
+const SLOT_GAP = 12
+
+// Riordino a trascinamento: tieni premuto un box, poi spostalo. Funziona con dito e mouse.
+function useDragReorder(onDrop) {
+  const st = useRef(null)
+  const onDropRef = useRef(onDrop)
+  onDropRef.current = onDrop
+  const suppressClick = useRef(false)
+  const [view, setView] = useState(null) // { from, to, dy, slot }
+
+  useEffect(() => {
+    // Con il trascinamento attivo blocca lo scroll della pagina su iPhone (serve un listener non passivo)
+    const block = (e) => {
+      if (st.current?.active && e.cancelable) e.preventDefault()
+    }
+    window.addEventListener('touchmove', block, { passive: false })
+    return () => window.removeEventListener('touchmove', block)
+  }, [])
+
+  const compute = () => {
+    const s = st.current
+    const dy = s.clientY + window.scrollY - (s.startY + s.startScroll)
+    const r = s.rects[s.from]
+    const center = r.top + r.height / 2 + dy
+    let to = 0
+    s.rects.forEach((o, j) => {
+      if (j !== s.from && o.top + o.height / 2 < center) to++
+    })
+    s.to = to
+    setView({ from: s.from, to, dy, slot: r.height + SLOT_GAP })
+  }
+
+  const autoScroll = () => {
+    const s = st.current
+    if (!s?.active) return
+    const edge = 90
+    const bottom = window.innerHeight - 110 // sopra la barra in basso
+    let v = 0
+    if (s.clientY < edge) v = -Math.ceil((edge - s.clientY) / 6)
+    else if (s.clientY > bottom) v = Math.ceil((s.clientY - bottom) / 6)
+    if (v) {
+      window.scrollBy(0, v)
+      compute()
+    }
+    s.raf = requestAnimationFrame(autoScroll)
+  }
+
+  const end = (commit) => {
+    const s = st.current
+    if (!s) return
+    clearTimeout(s.timer)
+    cancelAnimationFrame(s.raf)
+    window.removeEventListener('pointermove', s.onMove)
+    window.removeEventListener('pointerup', s.onUp)
+    window.removeEventListener('pointercancel', s.onCancel)
+    if (s.active) {
+      suppressClick.current = true
+      setTimeout(() => (suppressClick.current = false), 350)
+      if (commit && s.to !== s.from) onDropRef.current(s.from, s.to)
+    }
+    st.current = null
+    setView(null)
+  }
+
+  const start = (i) => (e) => {
+    if (e.button !== undefined && e.button !== 0) return
+    if (st.current) end(false)
+    const s = {
+      from: i,
+      to: i,
+      startY: e.clientY,
+      clientY: e.clientY,
+      startScroll: window.scrollY,
+      active: false,
+    }
+    s.onMove = (ev) => {
+      s.clientY = ev.clientY
+      if (!s.active) {
+        if (Math.abs(ev.clientY - s.startY) > MOVE_TOLERANCE) end(false) // è uno scroll
+        return
+      }
+      compute()
+    }
+    s.onUp = () => end(true)
+    s.onCancel = () => end(false)
+    s.timer = setTimeout(() => {
+      const nodes = [...document.querySelectorAll('[data-ex-idx]')]
+      s.rects = nodes.map((n) => {
+        const r = n.getBoundingClientRect()
+        return { top: r.top + window.scrollY, height: r.height }
+      })
+      if (!s.rects[i]) return end(false)
+      s.active = true
+      navigator.vibrate?.(15)
+      compute()
+      s.raf = requestAnimationFrame(autoScroll)
+    }, LONG_PRESS_MS)
+    st.current = s
+    window.addEventListener('pointermove', s.onMove)
+    window.addEventListener('pointerup', s.onUp)
+    window.addEventListener('pointercancel', s.onCancel)
+  }
+
+  const styleFor = (i) => {
+    if (!view) return undefined
+    if (i === view.from) return { transform: `translateY(${view.dy}px) scale(1.02)` }
+    if (view.from < view.to && i > view.from && i <= view.to) return { transform: `translateY(${-view.slot}px)` }
+    if (view.to < view.from && i >= view.to && i < view.from) return { transform: `translateY(${view.slot}px)` }
+    return { transform: 'translateY(0)' }
+  }
+
+  return { start, view, styleFor, suppressClick }
+}
+
+const norm = (t) =>
+  (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
 
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 const REPS_QUICK = ['5', '6', '8', '10', '12', '15', '8-10', '10-12', 'max']
@@ -44,9 +176,16 @@ function ExerciseSheet({ initial, isNew, canSuperset, knownNames, onSave, onDele
   const set = (patch) => setEx((e) => ({ ...e, ...patch }))
 
   const suggestions = useMemo(() => {
-    const q = ex.name.trim().toLowerCase()
+    const q = norm(ex.name)
     if (!q) return []
-    return knownNames.filter((n) => n.toLowerCase().includes(q) && n.toLowerCase() !== q).slice(0, 6)
+    // ogni parola scritta deve essere l'inizio di una parola del nome, in qualunque ordine ("cavi croci" trova "Croci ai cavi"); prima chi inizia così
+    const words = q.split(' ')
+    return knownNames
+      .map((n) => ({ n, k: norm(n) }))
+      .filter(({ k }) => k !== q && words.every((w) => (' ' + k).includes(' ' + w)))
+      .sort((a, b) => (b.k.startsWith(q) - a.k.startsWith(q)) || a.k.length - b.k.length)
+      .slice(0, 12)
+      .map(({ n }) => n)
   }, [ex.name, knownNames])
 
   const muscles = musclesOf(ex)
@@ -308,7 +447,7 @@ function MesoCard({ program, update }) {
   const thisMonday = () => {
     const d = new Date()
     d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
-    return d.toISOString().slice(0, 10)
+    return d.toISOString().slice(0, 12)
   }
   if (!m) {
     return (
@@ -379,6 +518,9 @@ export default function ProgramEditor({ data, setData, go, programId }) {
     return [...new Set([...used.filter(Boolean), ...EXERCISE_LIBRARY])]
   }, [data.programs])
 
+  const dropRef = useRef(null)
+  const drag = useDragReorder((from, to) => dropRef.current?.(from, to))
+
   if (!program) {
     return (
       <div className="empty">
@@ -437,6 +579,8 @@ export default function ProgramEditor({ data, setData, go, programId }) {
   }
   const moveExercise = (id, dir) =>
     updateDay(day.id, (d) => ({ ...d, exercises: moveExerciseIn(d.exercises, d.exercises.findIndex((e) => e.id === id), dir) }))
+
+  dropRef.current = (from, to) => updateDay(day.id, (d) => ({ ...d, exercises: reorderExercises(d.exercises, from, to) }))
 
   const removeProgram = () => {
     if (!confirm(`Eliminare il programma "${program.name}"? Lo storico degli allenamenti resta.`)) return
@@ -524,7 +668,12 @@ export default function ProgramEditor({ data, setData, go, programId }) {
             const ss = ssInfo[i]
             const inGroup = ss.size > 1
             return (
-              <div key={ex.id} className={`ex-item ${inGroup ? 'in-ss' : ''} ${inGroup && ss.pos === 0 ? 'ss-first' : ''} ${inGroup && ss.pos === ss.size - 1 ? 'ss-last' : ''}`}>
+              <div
+                key={ex.id}
+                data-ex-idx={i}
+                style={drag.styleFor(i)}
+                className={`ex-item ${inGroup ? 'in-ss' : ''} ${inGroup && ss.pos === 0 ? 'ss-first' : ''} ${inGroup && ss.pos === ss.size - 1 ? 'ss-last' : ''} ${drag.view ? 'drag-on' : ''} ${drag.view?.from === i ? 'dragging' : ''}`}
+              >
                 {i > 0 && (
                   <button
                     className={`link-toggle ${ex.superset ? 'on' : ''}`}
@@ -536,7 +685,15 @@ export default function ProgramEditor({ data, setData, go, programId }) {
                   </button>
                 )}
                 {inGroup && ss.pos === 0 && <div className="ss-label">Superserie {ss.letter} · senza recupero tra gli esercizi</div>}
-                <button className="ex-row" onClick={() => setEditing({ exercise: ex, isNew: false })}>
+                <button
+                  className="ex-row"
+                  onPointerDown={drag.start(i)}
+                  onContextMenu={(e) => e.preventDefault()}
+                  onClick={() => {
+                    if (drag.suppressClick.current) return
+                    setEditing({ exercise: ex, isNew: false })
+                  }}
+                >
                   <span className="num">{inGroup ? `${ss.letter}${ss.pos + 1}` : i + 1}</span>
                   <div className="info">
                     <span className="name ellipsis">{ex.name || 'Esercizio'}</span>
@@ -573,6 +730,12 @@ export default function ProgramEditor({ data, setData, go, programId }) {
               </div>
             )
           })}
+
+          {day.exercises.length > 1 && (
+            <p className="drag-hint">
+              <GripVertical size={14} strokeWidth={2.2} aria-hidden /> Tieni premuto un esercizio e trascinalo per spostarlo
+            </p>
+          )}
 
           <button
             className="btn dashed wide"

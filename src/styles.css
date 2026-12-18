@@ -1066,3 +1066,11 @@ input:-webkit-autofill-strong-password, input:-webkit-autofill-and-obscured { ba
 .drive-status.ok { color: var(--ok); }
 .drive-status.warn { color: #f5b83d; }
 .drive-unlink { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; color: var(--muted); }
+
+/* ---------- Riordino esercizi a trascinamento ---------- */
+.ex-row { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.ex-item.drag-on { transition: transform 0.2s ease; }
+.ex-item.dragging { transition: none; z-index: 5; }
+.ex-item.dragging .ex-row { background: var(--surface-2); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), inset 0 0 0 1.5px var(--accent); }
+.ex-item.drag-on .link-toggle, .ex-item.drag-on .ss-label { opacity: 0.25; }
+.drag-hint { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 2px 0 0; font-size: 12px; color: var(--muted); }
