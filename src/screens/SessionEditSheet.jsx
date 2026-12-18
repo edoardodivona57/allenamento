@@ -37,7 +37,7 @@ export function changesOf(ex) {
   if (String(o.rirTarget ?? '') !== String(ex.rirTarget ?? '')) out.push({ k: 'rir', text: tr('RIR {0} → {1}', 'RIR {0} → {1}', [o.rirTarget || '–', ex.rirTarget || '–']) })
   // (gli allenamenti modificati prima di questa versione non hanno salvato la tecnica originale)
   if ('drops' in o && techLabel(o) !== techLabel(ex)) out.push({ k: 'tech', text: `${techLabel(o)}\u00a0→\u00a0${techLabel(ex)}` })
-  if ('superset' in o && !!o.superset !== !!ex.superset) out.push({ k: 'ss', text: ex.superset ? tr('In superserie', 'In superset') : tr('Fuori dalla superserie', 'Out of the superset') })
+  if ('superset' in o && !!o.superset !== !!ex.superset) out.push({ k: 'ss', text: ex.superset ? tr('In superset', 'In superset') : tr('Fuori dal superset', 'Out of the superset') })
   if ((o.notes || '') !== (ex.notes || '')) out.push({ k: 'notes', text: tr('Note cambiate', 'Notes changed') })
   return out
 }
@@ -206,9 +206,9 @@ export default function SessionEditSheet({ ex, canSuperset, knownNames, onSave, 
         {canSuperset && (
           <div className="row spread superset-toggle">
             <span className="ic-label">
-              <Link2 size={17} strokeWidth={2.2} aria-hidden /> {tr('In superserie con l\'esercizio precedente', 'In superset with the previous exercise')}
+              <Link2 size={17} strokeWidth={2.2} aria-hidden /> {tr('In superset con l\'esercizio precedente', 'In superset with the previous exercise')}
             </span>
-            <button className={`switch ${ed.superset ? 'on' : ''}`} onClick={() => set({ superset: !ed.superset })} aria-label={tr("Superserie", 'Superset')}>
+            <button className={`switch ${ed.superset ? 'on' : ''}`} onClick={() => set({ superset: !ed.superset })} aria-label={tr("Superset", 'Superset')}>
               <span />
             </button>
           </div>

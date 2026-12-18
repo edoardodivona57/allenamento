@@ -57,7 +57,7 @@ export function analyzePlan(program) {
       const nDrops = nDropSets * dropCount(ex)
       const n = base + nDrops * DROP_SET_WEIGHT
       const reps = repsValue(ex.reps)
-      // superserie: nessun recupero se l'esercizio successivo è unito a questo
+      // superset: nessun recupero se l'esercizio successivo è unito a questo
       const linkedNext = !!day.exercises[idx + 1]?.superset
       const rest = linkedNext ? 0 : Number(ex.rest) || 0
       sets += n
@@ -491,7 +491,7 @@ export default function Analysis({ program, history, update, bodyWeight }) {
             {plan.tech.supersets > 0 && (
               <div>
                 <b>{plan.tech.supersets}</b>
-                <span>{tr('superserie', 'supersets')}</span>
+                <span>{tr('superset', 'supersets')}</span>
                 <span className="muted small">{plan.tech.supersetExercises} {tr('esercizi', 'exercises')}</span>
               </div>
             )}

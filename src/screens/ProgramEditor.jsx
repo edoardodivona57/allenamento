@@ -20,14 +20,14 @@ const move = (arr, i, dir) => {
   ;[copy[i], copy[j]] = [copy[j], copy[i]]
   return copy
 }
-// Sposta un esercizio lasciando le superserie al loro posto (il legame "superserie" resta alla posizione)
+// Sposta un esercizio lasciando i superset al loro posto (il legame "superset" resta alla posizione)
 const moveExerciseIn = (list, i, dir) => {
   const moved = move(list, i, dir)
   return moved.map((e, k) => ({ ...e, superset: k > 0 && !!list[k].superset }))
 }
 
-// Trascinamento: l'esercizio porta con sé solo se stesso. Se era il primo di una superserie, il successivo
-// diventa il nuovo primo; se lo lasci dentro una superserie (tra due esercizi collegati) entra nel gruppo.
+// Trascinamento: l'esercizio porta con sé solo se stesso. Se era il primo di un superset, il successivo
+// diventa il nuovo primo; se lo lasci dentro un superset (tra due esercizi collegati) entra nel gruppo.
 const reorderExercises = (list, from, to) => {
   if (from === to) return list
   const items = list.map((e) => ({ ...e }))
@@ -394,15 +394,15 @@ function ExerciseSheet({ initial, isNew, canSuperset, knownNames, onSave, onDele
         {canSuperset && (
           <div className="row spread superset-toggle">
             <span className="ic-label">
-              <Link2 size={17} strokeWidth={2.2} aria-hidden /> {tr('In superserie con l\'esercizio precedente', 'In superset with the previous exercise')}
+              <Link2 size={17} strokeWidth={2.2} aria-hidden /> {tr('In superset con l\'esercizio precedente', 'In superset with the previous exercise')}
             </span>
-            <button className={`switch ${ex.superset ? 'on' : ''}`} onClick={() => set({ superset: !ex.superset })} aria-label={tr("Superserie", 'Superset')}>
+            <button className={`switch ${ex.superset ? 'on' : ''}`} onClick={() => set({ superset: !ex.superset })} aria-label={tr("Superset", 'Superset')}>
               <span />
             </button>
           </div>
         )}
         {canSuperset && ex.superset && (
-          <span className="muted small">{tr('Nessun recupero tra gli esercizi della superserie: il recupero parte dopo l\'ultimo esercizio del giro.', 'No rest between the exercises of the superset: rest starts after the last exercise of the round.')}</span>
+          <span className="muted small">{tr('Nessun recupero tra gli esercizi del superset: il recupero parte dopo l\'ultimo esercizio del giro.', 'No rest between the exercises of the superset: rest starts after the last exercise of the round.')}</span>
         )}
 
         <div className="field">
@@ -586,7 +586,7 @@ export default function ProgramEditor({ data, setData, go, programId }) {
       const i = d.exercises.findIndex((e) => e.id === id)
       const removed = d.exercises[i]
       const list = d.exercises.filter((e) => e.id !== id)
-      // se tolgo il primo di una superserie, il successivo diventa il nuovo primo
+      // se tolgo il primo di un superset, il successivo diventa il nuovo primo
       if (removed && !removed.superset && list[i]?.superset) list[i] = { ...list[i], superset: false }
       return { ...d, exercises: list }
     })
@@ -710,13 +710,13 @@ export default function ProgramEditor({ data, setData, go, programId }) {
                   <button
                     className={`link-toggle ${ex.superset ? 'on' : ''}`}
                     onClick={() => toggleLink(i)}
-                    aria-label={ex.superset ? tr('Separa dalla superserie', 'Split from the superset') : tr('Unisci in superserie', 'Join in superset')}
+                    aria-label={ex.superset ? tr('Separa dal superset', 'Split from the superset') : tr('Unisci in superset', 'Join in superset')}
                   >
                     {ex.superset ? <Link2 size={14} strokeWidth={2.4} aria-hidden /> : <Unlink2 size={14} strokeWidth={2.2} aria-hidden />}
-                    <span>{ex.superset ? tr('Superserie', 'Superset') : tr('Unisci', 'Join')}</span>
+                    <span>{ex.superset ? tr('Superset', 'Superset') : tr('Unisci in superset', 'Join in superset')}</span>
                   </button>
                 )}
-                {inGroup && ss.pos === 0 && <div className="ss-label">{tr('Superserie', 'Superset')} {ss.letter} {tr('· senza recupero tra gli esercizi', '· no rest between exercises')}</div>}
+                {inGroup && ss.pos === 0 && <div className="ss-label">{tr('Superset', 'Superset')} {ss.letter} {tr('· senza recupero tra gli esercizi', '· no rest between exercises')}</div>}
                 <SwipeRow
                   disabled={!!drag.view}
                   onDelete={() =>
