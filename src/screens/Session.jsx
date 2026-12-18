@@ -133,7 +133,7 @@ function LastCapsules({ sets, backoff }) {
   )
 }
 
-function ExercisePage({ ex, index, total, history, deload, ss, ssNames, onChange, onEdit, onSetDone, autoRest, onToggleAuto }) {
+function ExercisePage({ ex, index, total, history, deload, ss, ssNames, onGoTo, onChange, onEdit, onSetDone, autoRest, onToggleAuto }) {
   const changes = changesOf(ex)
   const last = lastPerformance(history, ex.name)
   const lastSets = last?.exercise.setsLog ?? []
@@ -243,9 +243,9 @@ function ExercisePage({ ex, index, total, history, deload, ss, ssNames, onChange
           </span>
           <div className="ss-seq">
             {ssNames.map((n, k) => (
-              <span key={k} className={k === ss.pos ? 'on' : ''}>
+              <button key={k} type="button" className={k === ss.pos ? 'on' : ''} aria-current={k === ss.pos ? 'step' : undefined} onClick={() => k !== ss.pos && onGoTo(ss.group[k])}>
                 <b>{ss.letter}{k + 1}</b> {n}
-              </span>
+              </button>
             ))}
           </div>
           <span className="muted small">
@@ -605,6 +605,7 @@ export default function Session({ data, setData, go }) {
               onEdit={() => setEditing(i)}
               ss={ssInfo[i]}
               ssNames={(ssInfo[i]?.group || []).map((j) => exName(w.exercises[j].name))}
+              onGoTo={goTo}
               onSetDone={() => {
                 const info = ssInfo[i]
                 // in superset: niente recupero tra gli esercizi, solo alla fine del giro

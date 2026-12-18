@@ -1013,10 +1013,10 @@ input:-webkit-autofill-strong-password, input:-webkit-autofill-and-obscured { ba
 }
 .ss-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
 .ss-seq { display: flex; flex-wrap: wrap; gap: 6px; }
-.ss-seq span { padding: 5px 10px; border-radius: 999px; background: var(--surface-2); font-size: 13px; color: var(--muted); }
-.ss-seq span b { color: var(--text); margin-right: 3px; }
-.ss-seq span.on { background: var(--grad); color: #fff; }
-.ss-seq span.on b { color: #fff; }
+.ss-seq button { text-align: left; cursor: pointer; padding: 5px 10px; border-radius: 999px; background: var(--surface-2); font-size: 13px; color: var(--muted); }
+.ss-seq button b { color: var(--text); margin-right: 3px; }
+.ss-seq button.on { background: var(--grad); color: #fff; }
+.ss-seq button.on b { color: #fff; }
 .ss-code { display: inline-block; margin-right: 8px; padding: 1px 7px; border-radius: 999px; font-size: 12px; background: var(--accent-soft); color: var(--accent); }
 .tech-ic { color: var(--accent); align-self: center; }
 
