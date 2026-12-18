@@ -1,7 +1,10 @@
 import { ArrowLeftRight, ClipboardList, Download, Plus } from 'lucide-react'
+import { useState } from 'react'
 import { uid } from '../store.js'
+import { ConfirmSheet, SwipeRow } from '../swipe.jsx'
 
 export default function Programs({ data, setData, go, onImport }) {
+  const [asking, setAsking] = useState(null) // programma da eliminare
   const create = () => {
     const program = { id: uid(), name: 'Nuovo programma', days: [{ id: uid(), name: 'Giorno A', exercises: [] }] }
     setData((d) => ({ ...d, programs: [...d.programs, program] }))
@@ -54,7 +57,12 @@ export default function Programs({ data, setData, go, onImport }) {
         {data.programs.map((p) => {
           const exCount = p.days.reduce((n, d) => n + d.exercises.length, 0)
           return (
-            <div key={p.id} className="card program-card">
+            <SwipeRow
+              key={p.id}
+              className="card-radius"
+              onDelete={() => setAsking(p)}
+            >
+            <div className="card program-card">
               <div className="stripe" />
               <button className="card-main" onClick={() => go('program', { programId: p.id })}>
                 <div className="card-top">
@@ -91,9 +99,22 @@ export default function Programs({ data, setData, go, onImport }) {
                 ⧉
               </button>
             </div>
+            </SwipeRow>
           )
         })}
       </div>
+      {data.programs.length > 0 && <p className="drag-hint">Scorri un programma a sinistra per eliminarlo</p>}
+
+      {asking && (
+        <ConfirmSheet
+          title={`Eliminare "${asking.name || 'Programma'}"?`}
+          message={`Il programma viene tolto dall'elenco.${
+            sessions(asking) === 1 ? ' La sua sessione resta nello storico.' : sessions(asking) > 1 ? ` Le sue ${sessions(asking)} sessioni restano nello storico.` : ''
+          }`}
+          onConfirm={() => setData((d) => ({ ...d, programs: d.programs.filter((x) => x.id !== asking.id) }))}
+          onClose={() => setAsking(null)}
+        />
+      )}
     </>
   )
 }
