@@ -9,6 +9,7 @@ import History from './screens/History.jsx'
 import WorkoutDetail from './screens/WorkoutDetail.jsx'
 import Profile from './screens/Profile.jsx'
 import Compare from './screens/Compare.jsx'
+import Recap from './screens/Recap.jsx'
 import ImportSheet from './screens/ImportSheet.jsx'
 import { watchUpdates, reloadApp } from './updates.js'
 import WelcomeRestore from './screens/WelcomeRestore.jsx'
@@ -225,6 +226,9 @@ export default function App() {
     case 'compare':
       content = <Compare data={data} go={go} />
       break
+    case 'recap':
+      content = <Recap data={data} go={go} />
+      break
     case 'profile':
       content = <Profile data={data} setData={setData} />
       break
@@ -232,7 +236,7 @@ export default function App() {
       content = <Train data={data} setData={setData} go={go} />
   }
 
-  const activeTab = { program: 'programs', compare: 'programs', workout: 'history' }[view.name] || view.name
+  const activeTab = { program: 'programs', compare: 'programs', workout: 'history', recap: 'train' }[view.name] || view.name
 
   return (
     <div className="app">

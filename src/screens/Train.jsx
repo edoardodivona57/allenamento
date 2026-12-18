@@ -2,6 +2,7 @@ import { Play, Check, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { BackupReminder } from '../components.jsx'
 import { ConfirmSheet } from '../swipe.jsx'
+import { WeekCard } from './Recap.jsx'
 import { newWorkout, formatDate, mesoWeek } from '../store.js'
 
 export default function Train({ data, setData, go }) {
@@ -77,6 +78,8 @@ export default function Train({ data, setData, go }) {
           </div>
         )
       })()}
+
+      <WeekCard history={history} go={go} />
 
       {programs.length === 0 ? (
         <div className="empty">
