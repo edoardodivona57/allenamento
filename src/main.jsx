@@ -6,6 +6,23 @@ import '@fontsource/barlow-condensed/latin-600.css'
 import '@fontsource/barlow-condensed/latin-700.css'
 import './styles.css'
 
+// Niente zoom con le dita: la pagina resta sempre a misura dello schermo.
+// iOS ignora user-scalable=no, quindi blocco il pizzico (gesture* sono eventi solo Safari)
+// e, se uno zoom passa comunque, al rilascio riporto la pagina a scala 1.
+const stopPinch = (e) => e.preventDefault()
+document.addEventListener('gesturestart', stopPinch, { passive: false })
+document.addEventListener('gesturechange', stopPinch, { passive: false })
+document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault() }, { passive: false })
+const resetZoom = () => {
+  if (!window.visualViewport || window.visualViewport.scale <= 1.01) return
+  const meta = document.querySelector('meta[name=viewport]')
+  const base = meta.content
+  meta.content = base.replace('maximum-scale=1', 'maximum-scale=1.01')
+  requestAnimationFrame(() => { meta.content = base })
+}
+document.addEventListener('gestureend', resetZoom)
+document.addEventListener('touchend', (e) => { if (e.touches.length === 0) resetZoom() })
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <App />

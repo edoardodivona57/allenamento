@@ -139,19 +139,19 @@ export function SwipeRow({ onDelete, disabled, label = 'Elimina', className = ''
 }
 
 // Richiesta di conferma come foglio dal basso, al posto del popup di sistema
-export function ConfirmSheet({ title, message, confirmLabel = 'Elimina', onConfirm, onClose }) {
+export function ConfirmSheet({ title, message, confirmLabel = 'Elimina', icon: Icon = Trash2, tone = 'danger', onConfirm, onClose }) {
   return (
     <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet confirm-sheet" role="alertdialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
+      <div className={`sheet confirm-sheet tone-${tone}`} role="alertdialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="grabber" />
-        <div className="confirm-ic"><Trash2 size={24} strokeWidth={2.1} aria-hidden /></div>
+        <div className="confirm-ic"><Icon size={24} strokeWidth={2.1} aria-hidden /></div>
         <div className="confirm-text">
           <h2>{title}</h2>
           {message && <p className="muted">{message}</p>}
         </div>
         <div className="confirm-actions">
           <button
-            className="btn danger wide"
+            className={`btn ${tone} wide`}
             onClick={() => {
               onConfirm()
               onClose()
