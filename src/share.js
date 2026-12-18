@@ -55,13 +55,76 @@ export async function decodeProgram(code) {
   return validate(data)
 }
 
+// Limiti per le schede importate (link, codice, file, Drive): ogni campo viene controllato e ripulito,
+// così un file malformato non può mettere valori strani nell'app.
+export const LIMITS = { name: 40, dayName: 30, days: 14, exPerDay: 30, exName: 80, sets: 20, reps: 20, rest: 1800, notes: 500, rir: 10, drops: 5, mesoWeeks: 16 }
+
+const str = (v, max) => (typeof v === 'string' || typeof v === 'number' ? String(v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '')
+const int = (v, min, max, fb) => {
+  const n = Math.round(Number(v))
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fb
+}
+const strList = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string').map((x) => x.slice(0, 40)).slice(0, 20) : [])
+
+function cleanExercise(e) {
+  if (!e || typeof e !== 'object') return null
+  const name = str(e.name, LIMITS.exName)
+  if (!name) return null
+  const drops = int(e.drops, 0, LIMITS.drops, 0)
+  const out = {
+    name,
+    sets: int(e.sets, 1, LIMITS.sets, 3),
+    reps: str(e.reps, LIMITS.reps) || '10',
+    rest: int(e.rest, 0, LIMITS.rest, 0),
+    rir: str(e.rir, LIMITS.rir),
+    notes: str(e.notes, LIMITS.notes),
+  }
+  if (e.muscles && typeof e.muscles === 'object') {
+    const primary = strList(e.muscles.primary)
+    const secondary = strList(e.muscles.secondary)
+    if (primary.length || secondary.length) out.muscles = { primary, secondary }
+  }
+  if (e.superset === true) out.superset = true
+  if (drops > 0) {
+    out.drops = drops
+    out.dropOn = ['all', 'from'].includes(e.dropOn) ? e.dropOn : 'last'
+    out.dropFrom = int(e.dropFrom, 1, LIMITS.sets, 2)
+    out.dropPct = int(e.dropPct, 5, 50, 20)
+  } else if (e.backoff === true) {
+    out.backoff = true
+    out.backoffPct = int(e.backoffPct, 5, 50, 10)
+    out.backoffReps = str(e.backoffReps, LIMITS.reps)
+  }
+  return out
+}
+
+// Controlla e ripulisce una scheda; lancia un errore se non è una scheda di Gym Bro
 export function validate(data) {
-  if (!data || typeof data.name !== 'string' || !Array.isArray(data.days)) throw new Error('scheda non valida')
-  return data
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('scheda non valida')
+  const name = str(data.name, LIMITS.name)
+  if (!name || !Array.isArray(data.days) || !data.days.length) throw new Error('scheda non valida')
+  if (data.days.length > LIMITS.days) throw new Error('troppi giorni')
+  const days = data.days.map((d, i) => {
+    if (!d || typeof d !== 'object') throw new Error('giorno non valido')
+    if (Array.isArray(d.exercises) && d.exercises.length > LIMITS.exPerDay) throw new Error('troppi esercizi')
+    return {
+      name: str(d.name, LIMITS.dayName) || `Giorno ${i + 1}`,
+      exercises: (Array.isArray(d.exercises) ? d.exercises : []).map(cleanExercise).filter(Boolean),
+    }
+  })
+  const spw = int(data.sessionsPerWeek, 1, 14, undefined)
+  const weeks = data.meso && typeof data.meso === 'object' ? int(data.meso.weeks, 1, LIMITS.mesoWeeks, null) : null
+  return {
+    name,
+    ...(spw ? { sessionsPerWeek: spw } : {}),
+    meso: weeks ? { weeks, deload: data.meso.deload === true } : undefined,
+    days,
+  }
 }
 
 // Da un link, un codice o un testo che li contiene, ricava il codice
 export function extractCode(text) {
+  if (String(text).length > 200000) return null
   const m = String(text).match(/import=([zj][A-Za-z0-9_-]+)/)
   if (m) return m[1]
   const t = String(text).trim()

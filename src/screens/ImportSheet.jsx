@@ -2,16 +2,28 @@ import { ClipboardPaste, CloudDownload, FileUp, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { decodeProgram, extractCode, toProgram, validate, isStandalone } from '../share.js'
 import { parseBackup, confirmRestore } from '../store.js'
-import { parseDriveLink, fetchDriveFile, driveLinkError } from '../driveLink.js'
+import { parseDriveLink, fetchDriveFile, driveLinkError, MAX_SHEET_BYTES } from '../driveLink.js'
+
+const MAX_BACKUP_BYTES = 20 * 1024 * 1024
 import { InfoBtn, InfoSheet } from './Analysis.jsx'
 
 // Testo di un file → scheda singola, oppure elenco di schede (se è un backup completo)
 function readSheetText(textContent) {
   const backup = parseBackup(textContent)
-  if (backup)
-    return {
-      choices: backup.programs.filter((p) => p && Array.isArray(p.days)),
-    }
+  if (backup) {
+    const choices = backup.programs
+      .slice(0, 50)
+      .map((p) => {
+        try {
+          return validate(p)
+        } catch {
+          return null
+        }
+      })
+      .filter(Boolean)
+    if (!choices.length) throw new Error('nessuna scheda')
+    return { choices }
+  }
   return { preview: validate(JSON.parse(textContent)) }
 }
 
@@ -45,7 +57,7 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
         .then((content) => {
           if (!alive) return
           const r = readSheetText(content)
-          if (r.choices?.length === 1) setPreview(validate(r.choices[0]))
+          if (r.choices?.length === 1) setPreview(r.choices[0])
           else if (r.choices) setChoices(r.choices)
           else setPreview(r.preview)
         })
@@ -75,6 +87,10 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
     const file = e.target.files[0]
     e.target.value = ''
     if (!file) return
+    if (file.size > MAX_BACKUP_BYTES) {
+      setError('Il file è troppo grande per essere una scheda o un backup di Gym Bro.')
+      return
+    }
     const textContent = await file.text()
     // Se è un backup completo, lo ripristina tutto insieme
     const backup = parseBackup(textContent)
@@ -83,6 +99,10 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
       setData(backup)
       onClose()
       alert('Backup ripristinato.')
+      return
+    }
+    if (file.size > MAX_SHEET_BYTES) {
+      setError('Il file è troppo grande per essere una scheda di Gym Bro (massimo 1 MB).')
       return
     }
     try {
@@ -178,7 +198,7 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
             <div className="card import-preview">
               <div className="eyebrow">Il file contiene {choices.length} programmi: scegline uno</div>
               {choices.map((p, i) => (
-                <button key={i} className="import-choice" onClick={() => setPreview(validate(p))}>
+                <button key={i} className="import-choice" onClick={() => setPreview(p)}>
                   <b>{p.name}</b>
                   <span className="muted small">
                     {p.days.length} giorni
