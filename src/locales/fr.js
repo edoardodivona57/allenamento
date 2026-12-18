@@ -701,4 +701,16 @@ export default {
   "Orologio": "Horloge",
   "Formato delle ore": "Format de l'heure",
   "Inizio": "Début",
+  // Storico: filtri e mesi
+  "1 allenamento": "1 séance",
+  "1 allenamento trovato": "1 séance trouvée",
+  "1 esercizio": "1 exercice",
+  "Azzera filtri": "Effacer les filtres",
+  "Cancella": "Effacer",
+  "Cerca esercizio": "Rechercher un exercice",
+  "Cerca un esercizio": "Rechercher un exercice",
+  "Nessun allenamento con questi filtri.": "Aucune séance avec ces filtres.",
+  "Tutti": "Tous",
+  "{0} allenamenti trovati": "{0} séances trouvées",
+  "{0} esercizi": "{0} exercices",
 }
