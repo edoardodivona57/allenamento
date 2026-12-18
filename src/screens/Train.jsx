@@ -125,9 +125,14 @@ export default function Train({ data, setData, go }) {
           <h2 className="section-title">Scegli il giorno</h2>
           {program.days.length === 0 && <p className="muted">Questo programma non ha ancora giorni.</p>}
           <div className="list">
-            {program.days.map((day) => {
-              const last = lastDone(day)
-              const doneWeek = last && new Date(last.startedAt) >= weekStart(new Date())
+            {program.days
+              .map((day) => {
+                const last = lastDone(day)
+                return { day, last, doneWeek: !!last && new Date(last.startedAt) >= weekStart(new Date()) }
+              })
+              // I giorni già fatti questa settimana vanno in fondo (restano ripetibili)
+              .sort((a, b) => a.doneWeek - b.doneWeek)
+              .map(({ day, last, doneWeek }) => {
               return (
                 <button
                   key={day.id}
