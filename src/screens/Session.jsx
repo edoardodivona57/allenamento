@@ -111,6 +111,8 @@ function LastCapsules({ sets, backoff }) {
   const caps = []
   sets.forEach((s, i) => {
     if (s.weight === '' && s.reps === '' && !doneDrops(s).length) return
+    // peso copiato in automatico su una serie mai fatta: non è un dato reale
+    if (s.autoWeight && !s.done && s.reps === '' && !doneDrops(s).length) return
     caps.push({ key: `s${i}`, label: backoff ? (i === 0 ? 'Top' : `B${i}`) : `S${i + 1}`, weight: s.weight, reps: s.reps })
     doneDrops(s).forEach((d, k) => caps.push({ key: `s${i}d${k}`, label: `D${k + 1}`, weight: d.weight, reps: d.reps, drop: true }))
   })
@@ -159,6 +161,22 @@ function ExercisePage({ ex, index, total, history, deload, ss, ssNames, onChange
     if (lastSets[i]?.weight) return lastSets[i].weight
     return [...lastSets].reverse().find((s) => s.weight !== '')?.weight ?? ''
   }
+  // Peso scritto su una serie: viene copiato sulle serie successive non ancora fatte
+  // che sono vuote o che avevano già un peso copiato (autoWeight), fino alla prima scelta da te. Se poi la spunti senza
+  // modificarlo, quel peso diventa effettivo. Nel backoff il top set dà il peso −backoffPct%.
+  const setWeight = (i, value) => {
+    const copied = bo && i === 0 ? (value === '' ? '' : String(backoffWeight(value, backoffPct(ex)) || '')) : value
+    let stop = false // la copia si ferma alla prima serie con un peso scelto da te o già fatta
+    onChange({
+      ...ex,
+      setsLog: ex.setsLog.map((s, j) => {
+        if (j === i) return { ...s, weight: value, autoWeight: false }
+        if (j < i || stop) return s
+        if (s.done || !(s.weight === '' || s.autoWeight)) { stop = true; return s }
+        return { ...s, weight: copied, autoWeight: copied !== '' }
+      }),
+    })
+  }
   const repsFor = (i) => (bo && i > 0 ? backoffReps(ex) : ex.reps)
   const targetRepsFor = (i) => (/^\d+$/.test(String(repsFor(i)).trim()) ? String(repsFor(i)).trim() : '')
 
@@ -170,6 +188,7 @@ function ExercisePage({ ex, index, total, history, deload, ss, ssNames, onChange
       done: true,
       doneAt: new Date().toISOString(),
       weight: s.weight !== '' ? s.weight : suggestedWeight(i),
+      autoWeight: false,
       reps: s.reps !== '' ? s.reps : targetRepsFor(i),
       // la serie di un drop set è a cedimento
       ...(hasDrops && s.rir == null ? { rir: 0 } : {}),
@@ -362,8 +381,9 @@ function ExercisePage({ ex, index, total, history, deload, ss, ssNames, onChange
               inputMode="decimal"
               step="0.5"
               value={s.weight}
+              className={s.autoWeight && !s.done ? 'auto' : undefined}
               placeholder={suggestedWeight(i) || '–'}
-              onChange={(e) => setField(i, { weight: e.target.value })}
+              onChange={(e) => setWeight(i, e.target.value)}
             />
             <input
               type="number"
