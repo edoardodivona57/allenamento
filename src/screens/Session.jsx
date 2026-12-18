@@ -528,9 +528,10 @@ export default function Session({ data, setData, go }) {
     }))
 
   const finish = () => {
-    const done = { ...w, finishedAt: new Date().toISOString() }
-    setData((d) => ({ ...d, active: null, history: [done, ...d.history] }))
-    go('workout', { workoutId: done.id })
+    const finishedAt = new Date().toISOString()
+    // dallo stato più recente, così l'ultima modifica (es. un peso appena scritto) non va persa
+    setData((d) => (d.active ? { ...d, active: null, history: [{ ...d.active, finishedAt }, ...d.history] } : d))
+    go('workout', { workoutId: w.id })
   }
   const discard = () => {
     if (!confirm('Annullare questo allenamento? I dati inseriti andranno persi.')) return

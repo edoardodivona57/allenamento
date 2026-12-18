@@ -111,6 +111,8 @@ export function mesoWeek(program, date = new Date()) {
 export function newWorkout(program, day) {
   const meso = mesoWeek(program)
   const deload = !!meso?.deload
+  // in scarico metà serie: "sets" è il numero di serie di oggi (serve a "solo oggi", ripristino e Storico)
+  const setsToday = (e) => (deload ? Math.ceil((Number(e.sets) || 1) / 2) : Number(e.sets) || 1)
   return {
     mesoWeek: meso?.week ?? null,
     deload,
@@ -125,7 +127,7 @@ export function newWorkout(program, day) {
     exercises: day.exercises.map((e) => ({
       exerciseId: e.id,
       name: e.name,
-      sets: e.sets,
+      sets: setsToday(e),
       reps: e.reps,
       rest: e.rest,
       notes: e.notes,
@@ -139,7 +141,7 @@ export function newWorkout(program, day) {
       backoff: !!e.backoff && !(Number(e.drops) > 0),
       backoffPct: e.backoffPct,
       backoffReps: e.backoffReps,
-      setsLog: initialSetsLog(e, deload ? Math.ceil((Number(e.sets) || 1) / 2) : Number(e.sets) || 1, deload),
+      setsLog: initialSetsLog(e, setsToday(e), deload),
       weightFeedback: null,
       exerciseFeedback: null,
       comment: '',

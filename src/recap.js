@@ -60,8 +60,11 @@ export function periodLabel(p) {
 // Serie di un esercizio per il recap. Se nell'allenamento nessuna serie è stata spuntata (per esempio una seduta
 // registrata dopo, inserendo solo i pesi), contano le serie con peso o ripetizioni inseriti.
 const anyDone = (w) => (w.exercises || []).some((e) => effectiveSets(e) > 0)
+// (un peso copiato in automatico su una serie senza ripetizioni non è un dato reale)
 const setsOf = (w, e, done = anyDone(w)) =>
-  done ? effectiveSets(e) : e.setsLog.filter((s) => String(s.weight ?? '') !== '' || String(s.reps ?? '') !== '').length
+  done
+    ? effectiveSets(e)
+    : e.setsLog.filter((s) => String(s.reps ?? '') !== '' || (String(s.weight ?? '') !== '' && !s.autoWeight)).length
 
 export function workoutMuscles(w) {
   const out = {}
