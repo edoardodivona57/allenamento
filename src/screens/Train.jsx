@@ -2,6 +2,8 @@ import { Play, Check, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { BackupReminder } from '../components.jsx'
 import { ConfirmSheet } from '../swipe.jsx'
+import { WeekCard } from './Recap.jsx'
+import { weekStart } from '../recap.js'
 import { newWorkout, formatDate, mesoWeek } from '../store.js'
 
 export default function Train({ data, setData, go }) {
@@ -78,6 +80,8 @@ export default function Train({ data, setData, go }) {
         )
       })()}
 
+      <WeekCard history={history} go={go} />
+
       {programs.length === 0 ? (
         <div className="empty">
           <p>Non hai ancora nessun programma.</p>
@@ -121,20 +125,31 @@ export default function Train({ data, setData, go }) {
           <h2 className="section-title">Scegli il giorno</h2>
           {program.days.length === 0 && <p className="muted">Questo programma non ha ancora giorni.</p>}
           <div className="list">
-            {program.days.map((day) => {
-              const last = lastDone(day)
+            {program.days
+              .map((day) => {
+                const last = lastDone(day)
+                return { day, last, doneWeek: !!last && new Date(last.startedAt) >= weekStart(new Date()) }
+              })
+              // I giorni già fatti questa settimana vanno in fondo (restano ripetibili)
+              .sort((a, b) => a.doneWeek - b.doneWeek)
+              .map(({ day, last, doneWeek }) => {
               return (
                 <button
                   key={day.id}
-                  className="card day-card"
+                  className={`card day-card ${doneWeek ? 'done-week' : ''}`}
                   onClick={() => setPending(day)}
                   disabled={day.exercises.length === 0}
                 >
                   <div>
+                    {doneWeek && (
+                      <span className="done-tag">
+                        <Check size={13} strokeWidth={3} aria-hidden /> Fatto
+                      </span>
+                    )}
                     <strong>{day.name}</strong>
                     <div className="muted small">
                       {day.exercises.length} esercizi
-                      {last && ` · ultima volta ${formatDate(last.startedAt)}`}
+                      {last && !doneWeek && ` · ultima volta ${formatDate(last.startedAt)}`}
                     </div>
                     <div className="muted small ellipsis">{day.exercises.map((e) => e.name).join(', ')}</div>
                   </div>

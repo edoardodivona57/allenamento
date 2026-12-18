@@ -151,4 +151,22 @@ export const INFO = {
     how: 'Tonnellaggio = somma di peso × ripetizioni delle serie completate. Serie = serie spuntate come fatte. Le settimane di scarico sono in azzurro. Il tonnellaggio include anche i drop (peso × reps di ogni riduzione). Nelle serie ogni drop vale 0,5.',
     read: 'In un mesociclo il volume dovrebbe salire o restare stabile settimana dopo settimana, poi calare nella settimana di scarico. Il tonnellaggio dipende dagli esercizi, quindi confronta settimane dello stesso programma.',
   },
+  recapDays: {
+    title: 'Giorni di allenamento',
+    what: 'In verde i giorni in cui hai completato almeno una serie. Sotto trovi cosa hai allenato: il nome del giorno della scheda e i muscoli che hanno lavorato di più.',
+    how: 'Conta gli allenamenti salvati nello storico, per data di inizio. I giorni di riposo sono i giorni già passati del periodo senza allenamento.',
+    read: 'Serve a vedere a colpo d\'occhio come distribuisci le sedute: due allenamenti per lo stesso muscolo uno dopo l\'altro lasciano poco recupero, troppi giorni vuoti di fila riducono la frequenza.',
+  },
+  recoveryNow: {
+    title: 'Stato di recupero',
+    what: 'Una stima di quanto ogni muscolo si è ripreso dall\'ultima seduta in cui l\'hai allenato (ultimi 7 giorni).',
+    how: 'Recupero necessario in base alle serie fatte quel giorno per il muscolo (dirette + indirette × 0,5): fino a 3 serie 24 h, da 4 a 7 serie 48 h, 8 serie o più 72 h. La barra è il tempo passato diviso il tempo necessario.',
+    read: 'È un\'indicazione, non una misura: dipende da sonno, alimentazione, cedimento ed esperienza. Negli studi la sintesi proteica resta alta 24-48 h dopo la seduta in chi è allenato, e dopo un volume alto la forza torna ai valori di partenza in 48-72 h. Se un muscolo è ancora in recupero puoi allenarlo, ma aspettati prestazioni più basse.',
+  },
+  muscleRest: {
+    title: 'Recupero tra le sedute',
+    what: 'Per ogni muscolo: quante serie ha ricevuto, quante volte l\'hai allenato e quanti giorni passano in media tra una seduta e la successiva.',
+    how: 'Serie = dirette + indirette × 0,5, drop compresi (ogni drop 0,5). Un muscolo conta come allenato in una seduta con almeno 1 serie diretta o 2 serie equivalenti da esercizi in cui lavora come secondario. Il riposo è la distanza in giorni tra due sedute consecutive dello stesso muscolo; per la prima seduta del periodo uso l\'ultima prima del periodo. Pause oltre 21 giorni sono escluse. Nel mese serie e sedute sono medie a settimana.',
+    read: 'Allenare un muscolo 2 volte a settimana (riposo medio 2-4 giorni) è il riferimento più usato per l\'ipertrofia (Schoenfeld 2016). A parità di serie settimanali la frequenza conta poco (Schoenfeld 2019), ma dividere il volume in più sedute aiuta a mantenere la qualità delle serie. Riposo sotto 2 giorni (in arancio): il muscolo potrebbe non essere ancora recuperato. Oltre 4 giorni (in grigio): stai allenando quel muscolo meno di 2 volte a settimana.',
+  },
 }

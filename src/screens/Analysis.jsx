@@ -354,7 +354,7 @@ function WeeklyBars({ weekly }) {
   )
 }
 
-function Kpi({ value, label, hint, info, onInfo }) {
+export function Kpi({ value, label, hint, info, onInfo }) {
   return (
     <button className="kpi" onClick={() => onInfo(info)}>
       <i className="info-dot">i</i>
@@ -365,7 +365,7 @@ function Kpi({ value, label, hint, info, onInfo }) {
   )
 }
 
-function InfoBtn({ k, onInfo }) {
+export function InfoBtn({ k, onInfo }) {
   return (
     <button className="info-btn" onClick={(e) => (e.stopPropagation(), onInfo(k))} aria-label="Spiegazione">
       i
