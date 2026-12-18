@@ -396,15 +396,15 @@ export function InfoSheet({ k, onClose }) {
           </button>
         </div>
         <section>
-          <h4>Cos'è</h4>
+          <h4>{info.labels?.[0] || "Cos'è"}</h4>
           <p>{info.what}</p>
         </section>
         <section>
-          <h4>Come si calcola</h4>
+          <h4>{info.labels?.[1] || 'Come si calcola'}</h4>
           <p>{info.how}</p>
         </section>
         <section>
-          <h4>Come leggerlo</h4>
+          <h4>{info.labels?.[2] || 'Come leggerlo'}</h4>
           <p>{info.read}</p>
         </section>
         <button className="btn primary wide" onClick={onClose}>

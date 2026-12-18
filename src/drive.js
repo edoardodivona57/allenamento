@@ -258,3 +258,28 @@ export function takeInitialIntent() {
   initialIntent = null
   return i
 }
+
+// Salva una scheda nella cartella di Gym Bro (creata dall'app) e la rende leggibile da chiunque abbia il link.
+// Restituisce il link da condividere. Il permesso drive.file basta: file e cartella li crea l'app.
+export async function uploadSharedFile(file) {
+  if (!state.folderId) {
+    const e = new Error('noDrive')
+    e.code = 'noDrive'
+    throw e
+  }
+  const boundary = 'gymbro' + Math.random().toString(36).slice(2)
+  const meta = JSON.stringify({ name: file.name, parents: [state.folderId], mimeType: 'application/json' })
+  const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${await file.text()}\r\n--${boundary}--`
+  const f = await api('files?uploadType=multipart&fields=id,name,webViewLink', {
+    method: 'POST',
+    upload: true,
+    headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+    body,
+  })
+  await api(`files/${f.id}/permissions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ role: 'reader', type: 'anyone' }),
+  })
+  return { name: f.name, folderName: state.folderName, url: f.webViewLink || `https://drive.google.com/file/d/${f.id}/view?usp=sharing` }
+}
