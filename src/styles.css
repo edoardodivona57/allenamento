@@ -290,7 +290,7 @@ button.card:active { background: var(--surface-2); }
 .day-panel { display: flex; flex-direction: column; gap: 12px; }
 .day-name-row { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
 .day-name-field { display: flex; align-items: center; gap: 8px; min-width: 0; cursor: text; }
-.day-name-field .day-name-input { flex: 1; min-width: 0; text-overflow: ellipsis; }
+.day-name-field .day-name-input, .day-name-field .title-input { flex: 1; min-width: 0; text-overflow: ellipsis; }
 .day-name-pencil { flex-shrink: 0; color: var(--muted); }
 .day-name-field:focus-within .day-name-pencil { color: var(--text); }
 .day-name-input { font-size: 20px; font-weight: 700; background: transparent; padding: 6px 0; border: 0; border-radius: 0; }
