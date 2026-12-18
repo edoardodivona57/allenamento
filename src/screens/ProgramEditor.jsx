@@ -156,15 +156,15 @@ function useDragReorder(onDrop) {
   return { start, view, styleFor, suppressClick }
 }
 
-const norm = (t) =>
+export const norm = (t) =>
   (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
 
-const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
-const REPS_QUICK = ['5', '6', '8', '10', '12', '15', '8-10', '10-12', 'max']
-const REST_QUICK = [45, 60, 90, 120, 180]
-const RIR_QUICK = ['', '0', '1', '2', '3']
+export const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+export const REPS_QUICK = ['5', '6', '8', '10', '12', '15', '8-10', '10-12', 'max']
+export const REST_QUICK = [45, 60, 90, 120, 180]
+export const RIR_QUICK = ['', '0', '1', '2', '3']
 
-function Stepper({ value, onChange, min = 0, step = 1, format = (v) => v }) {
+export function Stepper({ value, onChange, min = 0, step = 1, format = (v) => v }) {
   return (
     <div className="stepper">
       <button className="step-btn" onClick={() => onChange(Math.max(min, value - step))} aria-label="Meno">

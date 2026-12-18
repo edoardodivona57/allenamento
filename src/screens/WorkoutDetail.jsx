@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { CalendarDays, Pencil, X } from 'lucide-react'
 import { SubHeader } from '../components.jsx'
+import { changesOf } from './SessionEditSheet.jsx'
 import { FbIcon } from '../icons.jsx'
 import { supersetInfo, doneDrops } from '../techniques.js'
 import { WEIGHT_FEEDBACK, EXERCISE_FEEDBACK, findFeedback, formatDate, formatDuration } from '../store.js'
@@ -72,11 +73,13 @@ export default function WorkoutDetail({ data, setData, go, workoutId, back }) {
                 <strong>
                   {ss.size > 1 && <span className="ss-code">{ss.letter}{ss.pos + 1}</span>}
                   {e.name}
+                  {e.original && <span className="once-badge mini">Solo oggi</span>}
                 </strong>
                 <span className="muted small">
                   {e.sets} × {e.reps}
                 </span>
               </div>
+              {e.original && <div className="muted small once-detail"><span className="once-list">{changesOf(e).map((c) => <span key={c.k}>{c.text}</span>)}</span></div>}
               <div className="set-chips">
                 {!e.setsLog.some((s) => s.done) && <span className="muted small">Non eseguito</span>}
                 {e.setsLog.some((s) => s.done) && e.setsLog.map((s, j) => (
