@@ -1,5 +1,6 @@
 import { Check } from 'lucide-react'
 import { SubHeader } from '../components.jsx'
+import BackupSection from './BackupSection.jsx'
 import { LANGS, prefs, applyPrefs, tr, fmtNum, toW, toL, fmtDate, locale } from '../i18n.js'
 
 // Nome di ogni lingua nella lingua attuale (sotto al nome nella lingua stessa)
@@ -26,7 +27,7 @@ function Seg({ value, options, onChange }) {
 
 const SAMPLE = new Date(2026, 11, 16, 18, 30)
 
-export default function Settings({ onBack }) {
+export default function Settings({ data, setData, onBack }) {
   const p = prefs()
   const mon = SAMPLE.toLocaleDateString(locale(), { month: 'short' }).replace('.', '')
   return (
@@ -110,6 +111,10 @@ export default function Settings({ onBack }) {
             <b className="settings-date">{fmtDate(SAMPLE, { hour: '2-digit', minute: '2-digit' })}</b>
           </div>
         </div>
+      </div>
+
+      <div className="settings-backup">
+        <BackupSection data={data} setData={setData} />
       </div>
     </>
   )

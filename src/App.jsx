@@ -234,7 +234,7 @@ export default function App() {
       content = <Profile data={data} setData={setData} go={go} />
       break
     case 'settings':
-      content = <Settings onBack={() => go('profile')} />
+      content = <Settings data={data} setData={setData} onBack={() => go('profile')} />
       break
     default:
       content = <Train data={data} setData={setData} go={go} />
