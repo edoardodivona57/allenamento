@@ -1,6 +1,13 @@
 // Spiegazioni degli indicatori della dashboard Analisi.
 // Ogni voce: titolo, cos'è, come si calcola, come leggerlo.
 export const INFO = {
+  coachDrive: {
+    title: 'Scheda dall\'allenatore',
+    labels: ['Come funziona', 'Cosa fa l\'allenatore', 'Cosa fai tu'],
+    what: 'Un allenatore (o un amico) può prepararti un programma o un mesociclo con Gym Bro e mandartelo con un link di Google Drive. Ti arriva solo la struttura della scheda: giorni, esercizi, serie, reps, recuperi e note. Vale anche al contrario: puoi mandare tu una scheda a qualcuno.',
+    how: 'Crea il programma nella sua app Gym Bro, lo apre e tocca Condividi (in alto a destra) → "Salva su Drive". L\'app salva il file nella sua cartella Gym Bro su Google Drive e lo rende visibile a chiunque abbia il link. Poi tocca "Condividi link Drive" e te lo manda (WhatsApp, mail…). Serve aver collegato Google Drive dal Profilo. Se carica il file a mano su Drive, deve impostare l\'accesso su "Chiunque abbia il link".',
+    read: 'Copia il link, apri Gym Bro dall\'icona sulla Home, vai in Programmi → Importa e incollalo. Vedi l\'anteprima della scheda e tocchi "Aggiungi ai miei programmi". Non serve accedere a Google e i tuoi programmi e il tuo storico non vengono toccati. Se il file contiene più programmi scegli quale aggiungere.',
+  },
   spw: {
     title: 'Allenamenti a settimana',
     what: 'Quante sedute fai in una settimana con questo programma.',
