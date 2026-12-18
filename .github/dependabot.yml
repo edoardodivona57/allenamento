@@ -1,0 +1,16 @@
+# Dependabot: controlla ogni settimana librerie npm e azioni di GitHub
+# e apre una PR quando c'è un aggiornamento o una correzione di sicurezza.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      librerie:
+        patterns: ['*']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
