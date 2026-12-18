@@ -1,5 +1,6 @@
-import { Check, ChevronLeft, ChevronRight, CornerDownRight, Flame, Link2, StickyNote, Timer, TrendingDown } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { Check, ChevronLeft, ChevronRight, CornerDownRight, Flame, Link2, Pencil, StickyNote, Timer, TrendingDown } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { EXERCISE_LIBRARY } from '../exercises.js'
 import {
   RIR_OPTIONS,
   WEIGHT_FEEDBACK,
@@ -11,6 +12,7 @@ import {
 } from '../store.js'
 import { FbIcon, fbColor } from '../icons.jsx'
 import { suggestProgression, warmupSets, roundTo, fmtKg } from '../progression.js'
+import SessionEditSheet, { changesOf } from './SessionEditSheet.jsx'
 import { addSet, removeSet, dropCount, dropPct, dropWeight, setText, supersetInfo, nextInSuperset, isBackoff, backoffPct, backoffReps, backoffWeight } from '../techniques.js'
 
 // Suono di fine recupero (Web Audio: va "sbloccato" da un tocco, cioè quando parte il timer)
@@ -104,7 +106,8 @@ function FeedbackPicker({ options, value, onChange, showHint }) {
   )
 }
 
-function ExercisePage({ ex, index, total, history, deload, ss, ssNames, onChange, onSetDone, autoRest, onToggleAuto }) {
+function ExercisePage({ ex, index, total, history, deload, ss, ssNames, onChange, onEdit, onSetDone, autoRest, onToggleAuto }) {
+  const changes = changesOf(ex)
   const last = lastPerformance(history, ex.name)
   const lastSets = last?.exercise.setsLog ?? []
   const [showWarmup, setShowWarmup] = useState(false)
@@ -177,7 +180,18 @@ function ExercisePage({ ex, index, total, history, deload, ss, ssNames, onChange
       <div className="eyebrow">
         Esercizio {index + 1} di {total}
       </div>
-      <h2 className="ex-name">{ex.name || 'Esercizio'}</h2>
+      <div className="ex-title">
+        <h2 className="ex-name">{ex.name || 'Esercizio'}</h2>
+        <button className="icon-btn ex-edit" onClick={onEdit} aria-label="Modifica solo per oggi">
+          <Pencil size={18} strokeWidth={2.2} aria-hidden />
+        </button>
+      </div>
+      {changes.length > 0 && (
+        <button className="once-banner" onClick={onEdit}>
+          <span className="once-badge">Solo oggi</span>
+          <span className="once-list">{changes.map((c) => <span key={c.k}>{c.text}</span>)}</span>
+        </button>
+      )}
       {ss?.size > 1 && (
         <div className="ss-banner">
           <span className="ss-badge">
@@ -437,6 +451,7 @@ export default function Session({ data, setData, go }) {
   const w = data.active
   const scroller = useRef(null)
   const [page, setPage] = useState(0)
+  const [editing, setEditing] = useState(null)
   const timer = useRestTimer()
   const autoRest = data.settings?.autoRest !== false // attivo di default
   const total = w.exercises.length
@@ -482,6 +497,13 @@ export default function Session({ data, setData, go }) {
     setData((d) => ({ ...d, active: null }))
     go('train')
   }
+
+  const knownNames = useMemo(() => {
+    const seen = new Set(EXERCISE_LIBRARY.map((n) => n.toLowerCase()))
+    const extra = []
+    for (const p of data.programs) for (const d of p.days) for (const e of d.exercises) if (e.name && !seen.has(e.name.toLowerCase())) { seen.add(e.name.toLowerCase()); extra.push(e.name) }
+    return [...extra, ...EXERCISE_LIBRARY]
+  }, [data.programs])
 
   const doneSets = w.exercises.reduce((n, e) => n + e.setsLog.filter((s) => s.done).length, 0)
   const allSets = w.exercises.reduce((n, e) => n + e.setsLog.length, 0)
@@ -540,6 +562,7 @@ export default function Session({ data, setData, go }) {
               history={data.history}
               deload={!!w.deload}
               onChange={(next) => updateExercise(i, next)}
+              onEdit={() => setEditing(i)}
               ss={ssInfo[i]}
               ssNames={(ssInfo[i]?.group || []).map((j) => w.exercises[j].name)}
               onSetDone={() => {
@@ -564,7 +587,10 @@ export default function Session({ data, setData, go }) {
                 const fb = findFeedback(EXERCISE_FEEDBACK, e.exerciseFeedback)
                 return (
                   <li key={i} onClick={() => goTo(i)}>
-                    <span>{e.name}</span>
+                    <span>
+                      {e.name}
+                      {e.original && <span className="once-badge mini">Solo oggi</span>}
+                    </span>
                     <span className="muted">
                       {e.setsLog.filter((s) => s.done).length}/{e.setsLog.length} {fb && <FbIcon id={fb.id} size={14} />}
                     </span>
@@ -581,6 +607,18 @@ export default function Session({ data, setData, go }) {
           </div>
         </section>
       </div>
+
+      {editing != null && w.exercises[editing] && (
+        <SessionEditSheet
+          ex={w.exercises[editing]}
+          knownNames={knownNames}
+          onSave={(next) => {
+            updateExercise(editing, next)
+            setEditing(null)
+          }}
+          onClose={() => setEditing(null)}
+        />
+      )}
 
       <footer className="session-footer">
         {timer.running ? (

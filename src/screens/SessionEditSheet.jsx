@@ -1,0 +1,193 @@
+import { RotateCcw, X } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { EXERCISE_LIBRARY } from '../exercises.js'
+import { addSet, removeSet } from '../techniques.js'
+import { Stepper, norm, mmss, REPS_QUICK, REST_QUICK, RIR_QUICK } from './ProgramEditor.jsx'
+
+// Modifica di un esercizio SOLO per l'allenamento in corso (eccezione): il programma non cambia.
+// La prima volta salviamo in ex.original come era da programma, così si può ripristinare
+// e lo storico mostra cosa è stato cambiato.
+
+const FIELDS = ['name', 'sets', 'reps', 'rest', 'rirTarget', 'notes', 'muscles']
+
+export const originalOf = (ex) => ex.original || Object.fromEntries(FIELDS.map((k) => [k, ex[k]]))
+
+// Cosa è cambiato rispetto al programma (per le etichette)
+export function changesOf(ex) {
+  const o = ex.original
+  if (!o) return []
+  const out = []
+  if (o.name !== ex.name) out.push({ k: 'name', text: `Al posto di ${o.name}` })
+  if (Number(o.sets) !== ex.setsLog.length) out.push({ k: 'sets', text: `Serie ${o.sets}\u00a0→\u00a0${ex.setsLog.length}` })
+  if (String(o.reps ?? '') !== String(ex.reps ?? '')) out.push({ k: 'reps', text: `Reps ${o.reps || '–'}\u00a0→\u00a0${ex.reps || '–'}` })
+  if (Number(o.rest) !== Number(ex.rest)) out.push({ k: 'rest', text: `Recupero ${mmss(Number(o.rest) || 0)}\u00a0→\u00a0${mmss(Number(ex.rest) || 0)}` })
+  if (String(o.rirTarget ?? '') !== String(ex.rirTarget ?? '')) out.push({ k: 'rir', text: `RIR ${o.rirTarget || '–'}\u00a0→\u00a0${ex.rirTarget || '–'}` })
+  if ((o.notes || '') !== (ex.notes || '')) out.push({ k: 'notes', text: 'Note cambiate' })
+  return out
+}
+
+// Porta il numero di serie a n senza toccare quelle già fatte
+function resize(ex, n) {
+  let cur = { ...ex }
+  while (cur.setsLog.length < n) cur = { ...cur, setsLog: addSet(cur) }
+  while (cur.setsLog.length > Math.max(n, 1) && !cur.setsLog[cur.setsLog.length - 1].done) cur = { ...cur, setsLog: removeSet(cur) }
+  return cur.setsLog
+}
+
+export function applyEdit(ex, edit) {
+  const original = originalOf(ex)
+  const renamed = edit.name !== ex.name
+  let setsLog = resize(ex, edit.sets)
+  // Esercizio sostituito: i pesi scritti (non ancora fatti) erano per l'altro esercizio
+  if (renamed) setsLog = setsLog.map((s) => (s.done ? s : { ...s, weight: '' }))
+  const next = {
+    ...ex,
+    name: edit.name,
+    sets: setsLog.length,
+    reps: edit.reps,
+    rest: edit.rest,
+    rirTarget: edit.rirTarget,
+    notes: edit.notes,
+    // con un esercizio diverso i muscoli vengono dalla libreria (se c'è)
+    muscles: edit.name === original.name ? original.muscles : undefined,
+    setsLog,
+    original,
+  }
+  return changesOf(next).length ? next : restore(next)
+}
+
+export function restore(ex) {
+  if (!ex.original) return ex
+  const o = ex.original
+  const back = { ...ex, ...o, original: undefined }
+  delete back.original
+  const renamed = o.name !== ex.name
+  let setsLog = resize(ex, Number(o.sets) || 1)
+  if (renamed) setsLog = setsLog.map((s) => (s.done ? s : { ...s, weight: '' }))
+  return { ...back, setsLog }
+}
+
+export default function SessionEditSheet({ ex, knownNames, onSave, onClose }) {
+  const [ed, setEd] = useState({
+    name: ex.name,
+    sets: ex.setsLog.length,
+    reps: ex.reps ?? '',
+    rest: Number(ex.rest) || 0,
+    rirTarget: ex.rirTarget ?? '',
+    notes: ex.notes || '',
+  })
+  const set = (patch) => setEd((e) => ({ ...e, ...patch }))
+  const minSets = Math.max(1, ex.setsLog.filter((s) => s.done).length)
+  const names = knownNames || EXERCISE_LIBRARY
+
+  const suggestions = useMemo(() => {
+    const q = norm(ed.name)
+    if (!q || ed.name === ex.name) return []
+    const words = q.split(' ')
+    return names
+      .map((n) => ({ n, k: norm(n) }))
+      .filter(({ k }) => k !== q && words.every((w) => (' ' + k).includes(' ' + w)))
+      .sort((a, b) => (b.k.startsWith(q) - a.k.startsWith(q)) || a.k.length - b.k.length)
+      .slice(0, 8)
+      .map(({ n }) => n)
+  }, [ed.name, ex.name, names])
+
+  const original = ex.original
+  const save = () => onSave(applyEdit(ex, { ...ed, name: ed.name.trim() || ex.name }))
+
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="grabber" />
+        <div className="sheet-head">
+          <div>
+            <h2>Modifica solo per oggi</h2>
+            <span className="muted small">Il programma resta com'è: la modifica vale per questo allenamento.</span>
+          </div>
+          <button className="icon-btn" onClick={onClose} aria-label="Chiudi">
+            <X size={20} strokeWidth={2.2} aria-hidden />
+          </button>
+        </div>
+
+        <label className="field">
+          <span>Esercizio</span>
+          <input value={ed.name} placeholder="Cerca un esercizio da usare oggi" onChange={(e) => set({ name: e.target.value })} />
+        </label>
+        {original && original.name !== ed.name && <span className="muted small once-from">Da programma: {original.name}</span>}
+        {suggestions.length > 0 && (
+          <div className="suggestions">
+            {suggestions.map((n) => (
+              <button key={n} className="suggestion" onClick={() => set({ name: n })}>
+                {n}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="stepper-grid">
+          <div className="stepper-box">
+            <span className="label">Serie</span>
+            <Stepper value={ed.sets} min={minSets} onChange={(v) => set({ sets: v })} />
+          </div>
+          <div className="stepper-box">
+            <span className="label">Reps</span>
+            <div className="stepper">
+              <input className="val" value={ed.reps} onChange={(e) => set({ reps: e.target.value })} placeholder="8" />
+            </div>
+          </div>
+        </div>
+        <div className="quick">
+          {REPS_QUICK.map((r) => (
+            <button key={r} className={String(ed.reps) === r ? 'on' : ''} onClick={() => set({ reps: r })}>
+              {r}
+            </button>
+          ))}
+        </div>
+
+        <div className="stepper-box">
+          <span className="label">Recupero</span>
+          <Stepper value={ed.rest} step={15} onChange={(v) => set({ rest: v })} format={mmss} />
+          <div className="quick">
+            {REST_QUICK.map((r) => (
+              <button key={r} className={ed.rest === r ? 'on' : ''} onClick={() => set({ rest: r })}>
+                {mmss(r)}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="stepper-box">
+          <span className="label">RIR target</span>
+          <div className="quick">
+            {RIR_QUICK.map((r) => (
+              <button key={r} className={String(ed.rirTarget ?? '') === r ? 'on' : ''} onClick={() => set({ rirTarget: r })}>
+                {r === '' ? 'Nessuno' : r === '3' ? '3+' : r}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <label className="field">
+          <span>Note di oggi</span>
+          <input value={ed.notes} placeholder="es. macchina occupata, uso i manubri" onChange={(e) => set({ notes: e.target.value })} />
+        </label>
+
+        <div className={`sheet-actions ${original ? 'stack' : ''}`}>
+          {original && (
+            <button
+              className="btn wide"
+              onClick={() => {
+                onSave(restore(ex))
+              }}
+            >
+              <RotateCcw size={16} strokeWidth={2.2} aria-hidden /> Come da programma
+            </button>
+          )}
+          <button className="btn primary wide" onClick={save}>
+            Applica a oggi
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
