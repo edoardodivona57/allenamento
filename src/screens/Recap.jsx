@@ -77,20 +77,6 @@ export function WeekCard({ history, go }) {
         </span>
       </div>
       <WeekStrip from={p.from} days={r.days} onOpen={open} />
-      {r.workouts.length > 0 && (
-        <div className="wk-mini">
-          {[...r.workouts].reverse().map((w) => {
-            const t = new Date(w.startedAt)
-            return (
-              <button key={w.id} className="wk-mini-row" onClick={(e) => (e.stopPropagation(), open(w))}>
-                <span className="wk-mini-day">{WEEKDAYS_LONG[weekdayIndex(t)]} {t.getDate()}</span>
-                <span className="ellipsis">{sessionLabel(w)}</span>
-                <ChevronRight size={16} className="muted wk-mini-go" aria-hidden />
-              </button>
-            )
-          })}
-        </div>
-      )}
     </div>
   )
 }
