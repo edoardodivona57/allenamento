@@ -12,6 +12,7 @@
 // I dati salvati prima di questa funzione non hanno questi campi e restano validi.
 
 import { roundTo } from './progression.js'
+import { showW, wUnit } from './i18n.js'
 
 export const DROP_PCT_OPTIONS = [10, 15, 20, 25, 30]
 export const DEFAULT_DROP_PCT = 20
@@ -97,8 +98,8 @@ export const effectiveSets = (e) =>
 
 // Testo compatto: "80kg×8 ↘ 64×6 ↘ 52×5"
 export function setText(s) {
-  const main = `${s.weight || '–'}kg×${s.reps || '–'}`
-  const d = doneDrops(s).map((x) => `${x.weight || '–'}×${x.reps || '–'}`)
+  const main = `${showW(s.weight) || '–'}${wUnit()}×${s.reps || '–'}`
+  const d = doneDrops(s).map((x) => `${showW(x.weight) || '–'}×${x.reps || '–'}`)
   return d.length ? `${main} ↘ ${d.join(' ↘ ')}` : main
 }
 

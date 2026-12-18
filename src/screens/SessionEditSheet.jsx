@@ -1,6 +1,7 @@
+import { tr } from '../i18n.js'
 import { Link2, RotateCcw, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { EXERCISE_LIBRARY } from '../exercises.js'
+import { EXERCISE_LIBRARY, exName, canonName } from '../exercises.js'
 import { addSet, removeSet, dropCount, dropStart, dropPct, isBackoff, backoffPct } from '../techniques.js'
 import { Stepper, TechniqueBox, norm, mmss, REPS_QUICK, REST_QUICK, RIR_QUICK } from './ProgramEditor.jsx'
 
@@ -13,13 +14,13 @@ const FIELDS = ['name', 'sets', 'reps', 'rest', 'rirTarget', 'notes', 'muscles',
 
 // Tecnica in breve, per confrontare programma e oggi
 export function techLabel(ex) {
-  if (isBackoff(ex)) return `Backoff −${backoffPct(ex)}%`
+  if (isBackoff(ex)) return tr('Backoff −{0}%', 'Backoff −{0}%', [backoffPct(ex)])
   const n = dropCount(ex)
   if (n) {
-    const on = ex.dropOn === 'all' ? ' su tutte' : ex.dropOn === 'from' ? ` dalla ${Number(ex.dropFrom) || 2}ª` : ''
-    return `Drop ×${n} −${dropPct(ex)}%${on}`
+    const on = ex.dropOn === 'all' ? tr(' su tutte', ' on all sets') : ex.dropOn === 'from' ? tr(' dalla {0}ª', ' from set {0}', [Number(ex.dropFrom) || 2]) : ''
+    return tr('Drop ×{0} −{1}%{2}', 'Drop ×{0} −{1}%{2}', [n, dropPct(ex), on])
   }
-  return 'Serie normali'
+  return tr('Serie normali', 'Straight sets')
 }
 
 export const originalOf = (ex) => ex.original || Object.fromEntries(FIELDS.map((k) => [k, ex[k]]))
@@ -29,15 +30,15 @@ export function changesOf(ex) {
   const o = ex.original
   if (!o) return []
   const out = []
-  if (o.name !== ex.name) out.push({ k: 'name', text: `Al posto di ${o.name}` })
-  if (Number(o.sets) !== ex.setsLog.length) out.push({ k: 'sets', text: `Serie ${o.sets}\u00a0→\u00a0${ex.setsLog.length}` })
-  if (String(o.reps ?? '') !== String(ex.reps ?? '')) out.push({ k: 'reps', text: `Reps ${o.reps || '–'}\u00a0→\u00a0${ex.reps || '–'}` })
-  if (Number(o.rest) !== Number(ex.rest)) out.push({ k: 'rest', text: `Recupero ${mmss(Number(o.rest) || 0)}\u00a0→\u00a0${mmss(Number(ex.rest) || 0)}` })
-  if (String(o.rirTarget ?? '') !== String(ex.rirTarget ?? '')) out.push({ k: 'rir', text: `RIR ${o.rirTarget || '–'}\u00a0→\u00a0${ex.rirTarget || '–'}` })
+  if (o.name !== ex.name) out.push({ k: 'name', text: tr('Al posto di {0}', 'Instead of {0}', [exName(o.name)]) })
+  if (Number(o.sets) !== ex.setsLog.length) out.push({ k: 'sets', text: tr('Serie {0} → {1}', 'Sets {0} → {1}', [o.sets, ex.setsLog.length]) })
+  if (String(o.reps ?? '') !== String(ex.reps ?? '')) out.push({ k: 'reps', text: tr('Reps {0} → {1}', 'Reps {0} → {1}', [o.reps || '–', ex.reps || '–']) })
+  if (Number(o.rest) !== Number(ex.rest)) out.push({ k: 'rest', text: tr('Recupero {0} → {1}', 'Rest {0} → {1}', [mmss(Number(o.rest) || 0), mmss(Number(ex.rest) || 0)]) })
+  if (String(o.rirTarget ?? '') !== String(ex.rirTarget ?? '')) out.push({ k: 'rir', text: tr('RIR {0} → {1}', 'RIR {0} → {1}', [o.rirTarget || '–', ex.rirTarget || '–']) })
   // (gli allenamenti modificati prima di questa versione non hanno salvato la tecnica originale)
   if ('drops' in o && techLabel(o) !== techLabel(ex)) out.push({ k: 'tech', text: `${techLabel(o)}\u00a0→\u00a0${techLabel(ex)}` })
-  if ('superset' in o && !!o.superset !== !!ex.superset) out.push({ k: 'ss', text: ex.superset ? 'In superserie' : 'Fuori dalla superserie' })
-  if ((o.notes || '') !== (ex.notes || '')) out.push({ k: 'notes', text: 'Note cambiate' })
+  if ('superset' in o && !!o.superset !== !!ex.superset) out.push({ k: 'ss', text: ex.superset ? tr('In superserie', 'In superset') : tr('Fuori dalla superserie', 'Out of the superset') })
+  if ((o.notes || '') !== (ex.notes || '')) out.push({ k: 'notes', text: tr('Note cambiate', 'Notes changed') })
   return out
 }
 
@@ -101,7 +102,7 @@ export function restore(ex) {
 
 export default function SessionEditSheet({ ex, canSuperset, knownNames, onSave, onClose }) {
   const [ed, setEd] = useState({
-    name: ex.name,
+    name: exName(ex.name),
     sets: ex.setsLog.length,
     reps: ex.reps ?? '',
     rest: Number(ex.rest) || 0,
@@ -111,11 +112,11 @@ export default function SessionEditSheet({ ex, canSuperset, knownNames, onSave, 
   })
   const set = (patch) => setEd((e) => ({ ...e, ...patch }))
   const minSets = Math.max(1, ex.setsLog.filter((s) => s.done).length)
-  const names = knownNames || EXERCISE_LIBRARY
+  const names = useMemo(() => [...new Set((knownNames || EXERCISE_LIBRARY).map(exName))], [knownNames])
 
   const suggestions = useMemo(() => {
     const q = norm(ed.name)
-    if (!q || ed.name === ex.name) return []
+    if (!q || ed.name === exName(ex.name)) return []
     const words = q.split(' ')
     return names
       .map((n) => ({ n, k: norm(n) }))
@@ -126,7 +127,7 @@ export default function SessionEditSheet({ ex, canSuperset, knownNames, onSave, 
   }, [ed.name, ex.name, names])
 
   const original = ex.original
-  const save = () => onSave(applyEdit(ex, { ...ed, name: ed.name.trim() || ex.name }))
+  const save = () => onSave(applyEdit(ex, { ...ed, name: canonName(ed.name) || ex.name }))
 
   return (
     <div className="sheet-backdrop" onClick={onClose}>
@@ -134,19 +135,19 @@ export default function SessionEditSheet({ ex, canSuperset, knownNames, onSave, 
         <div className="grabber" />
         <div className="sheet-head">
           <div>
-            <h2>Modifica solo per oggi</h2>
-            <span className="muted small">Il programma resta com'è: la modifica vale per questo allenamento.</span>
+            <h2>{tr('Modifica solo per oggi', 'Edit for today only')}</h2>
+            <span className="muted small">{tr('Il programma resta com\'è: la modifica vale per questo allenamento.', 'The program stays as it is: the change applies to this workout.')}</span>
           </div>
-          <button className="icon-btn" onClick={onClose} aria-label="Chiudi">
+          <button className="icon-btn" onClick={onClose} aria-label={tr("Chiudi", 'Close')}>
             <X size={20} strokeWidth={2.2} aria-hidden />
           </button>
         </div>
 
         <label className="field">
-          <span>Esercizio</span>
-          <input value={ed.name} placeholder="Cerca un esercizio da usare oggi" onChange={(e) => set({ name: e.target.value })} />
+          <span>{tr('Esercizio', 'Exercise')}</span>
+          <input value={ed.name} placeholder={tr("Cerca un esercizio da usare oggi", 'Search an exercise to use today')} onChange={(e) => set({ name: e.target.value })} />
         </label>
-        {original && original.name !== ed.name && <span className="muted small once-from">Da programma: {original.name}</span>}
+        {original && original.name !== canonName(ed.name) && <span className="muted small once-from">{tr('Da programma:', 'From program:')} {exName(original.name)}</span>}
         {suggestions.length > 0 && (
           <div className="suggestions">
             {suggestions.map((n) => (
@@ -159,11 +160,11 @@ export default function SessionEditSheet({ ex, canSuperset, knownNames, onSave, 
 
         <div className="stepper-grid">
           <div className="stepper-box">
-            <span className="label">Serie</span>
+            <span className="label">{tr('Serie', 'Sets')}</span>
             <Stepper value={ed.sets} min={minSets} onChange={(v) => set({ sets: v })} />
           </div>
           <div className="stepper-box">
-            <span className="label">Reps</span>
+            <span className="label">{tr('Reps', 'Reps')}</span>
             <div className="stepper">
               <input className="val" value={ed.reps} onChange={(e) => set({ reps: e.target.value })} placeholder="8" />
             </div>
@@ -178,7 +179,7 @@ export default function SessionEditSheet({ ex, canSuperset, knownNames, onSave, 
         </div>
 
         <div className="stepper-box">
-          <span className="label">Recupero</span>
+          <span className="label">{tr('Recupero', 'Rest')}</span>
           <Stepper value={ed.rest} step={15} onChange={(v) => set({ rest: v })} format={mmss} />
           <div className="quick">
             {REST_QUICK.map((r) => (
@@ -190,11 +191,11 @@ export default function SessionEditSheet({ ex, canSuperset, knownNames, onSave, 
         </div>
 
         <div className="stepper-box">
-          <span className="label">RIR target</span>
+          <span className="label">{tr('RIR target', 'Target RIR')}</span>
           <div className="quick">
             {RIR_QUICK.map((r) => (
               <button key={r} className={String(ed.rirTarget ?? '') === r ? 'on' : ''} onClick={() => set({ rirTarget: r })}>
-                {r === '' ? 'Nessuno' : r === '3' ? '3+' : r}
+                {r === '' ? tr('Nessuno', 'None') : r === '3' ? '3+' : r}
               </button>
             ))}
           </div>
@@ -205,17 +206,17 @@ export default function SessionEditSheet({ ex, canSuperset, knownNames, onSave, 
         {canSuperset && (
           <div className="row spread superset-toggle">
             <span className="ic-label">
-              <Link2 size={17} strokeWidth={2.2} aria-hidden /> In superserie con l'esercizio precedente
+              <Link2 size={17} strokeWidth={2.2} aria-hidden /> {tr('In superserie con l\'esercizio precedente', 'In superset with the previous exercise')}
             </span>
-            <button className={`switch ${ed.superset ? 'on' : ''}`} onClick={() => set({ superset: !ed.superset })} aria-label="Superserie">
+            <button className={`switch ${ed.superset ? 'on' : ''}`} onClick={() => set({ superset: !ed.superset })} aria-label={tr("Superserie", 'Superset')}>
               <span />
             </button>
           </div>
         )}
 
         <label className="field">
-          <span>Note di oggi</span>
-          <input value={ed.notes} placeholder="es. macchina occupata, uso i manubri" onChange={(e) => set({ notes: e.target.value })} />
+          <span>{tr('Note di oggi', 'Today\'s notes')}</span>
+          <input value={ed.notes} placeholder={tr("es. macchina occupata, uso i manubri", 'e.g. machine taken, using dumbbells')} onChange={(e) => set({ notes: e.target.value })} />
         </label>
 
         <div className={`sheet-actions ${original ? 'stack' : ''}`}>
@@ -226,11 +227,11 @@ export default function SessionEditSheet({ ex, canSuperset, knownNames, onSave, 
                 onSave(restore(ex))
               }}
             >
-              <RotateCcw size={16} strokeWidth={2.2} aria-hidden /> Come da programma
+              <RotateCcw size={16} strokeWidth={2.2} aria-hidden /> {tr('Come da programma', 'As programmed')}
             </button>
           )}
           <button className="btn primary wide" onClick={save}>
-            Applica a oggi
+            {tr('Applica a oggi', 'Apply to today')}
           </button>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { tr } from './i18n.js'
 // Import di una scheda da un link pubblico di Google Drive ("Chiunque abbia il link"), anche di altre persone.
 // Non serve accedere a Google: si legge con la chiave API del progetto (src/googleConfig.js).
 import { GOOGLE_API_KEY } from './googleConfig.js'
@@ -24,15 +25,15 @@ export function parseDriveLink(text) {
 }
 
 const ERR = {
-  private: 'Non riesco ad aprire il file. Chiedi a chi lo ha condiviso di impostare l’accesso su “Chiunque abbia il link”.',
-  folder: 'Questo è il link di una cartella: apri il file .json dentro la cartella e copia il link del file.',
-  unknown: 'Non riesco a leggere l’indirizzo del file da questo link di Drive.',
-  gdoc: 'Questo è un documento o un foglio Google: serve il file .json esportato da Gym Bro.',
-  tooBig: 'Il file è troppo grande per essere una scheda di Gym Bro (massimo 1 MB).',
-  format: 'Il file non è in formato .json: serve il file esportato da Gym Bro.',
-  network: 'Nessuna connessione: riprova quando sei online.',
-  unavailable: 'L’import da Google Drive non è ancora attivo in questa versione dell’app.',
-  generic: 'Non sono riuscito a scaricare il file da Google Drive. Riprova.',
+  private: tr('Non riesco ad aprire il file. Chiedi a chi lo ha condiviso di impostare l’accesso su “Chiunque abbia il link”.', 'I can\'t open the file. Ask the person who shared it to set access to “Anyone with the link”.'),
+  folder: tr('Questo è il link di una cartella: apri il file .json dentro la cartella e copia il link del file.', 'This is a folder link: open the .json file inside the folder and copy the file\'s link.'),
+  unknown: tr('Non riesco a leggere l’indirizzo del file da questo link di Drive.', 'I can\'t read the file address from this Drive link.'),
+  gdoc: tr('Questo è un documento o un foglio Google: serve il file .json esportato da Gym Bro.', 'This is a Google Doc or Sheet: you need the .json file exported from Gym Bro.'),
+  tooBig: tr('Il file è troppo grande per essere una scheda di Gym Bro (massimo 1 MB).', 'The file is too large to be a Gym Bro program (max 1 MB).'),
+  format: tr('Il file non è in formato .json: serve il file esportato da Gym Bro.', 'The file isn\'t in .json format: you need the file exported from Gym Bro.'),
+  network: tr('Nessuna connessione: riprova quando sei online.', 'No connection: try again when you\'re online.'),
+  unavailable: tr('L’import da Google Drive non è ancora attivo in questa versione dell’app.', 'Import from Google Drive isn\'t active yet in this version of the app.'),
+  generic: tr('Non sono riuscito a scaricare il file da Google Drive. Riprova.', 'I couldn\'t download the file from Google Drive. Try again.'),
 }
 export const driveLinkError = (code) => ERR[code] || ERR.generic
 const fail = (code) => Object.assign(new Error(code), { code })

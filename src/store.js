@@ -1,3 +1,4 @@
+import { tr, locale } from './i18n.js'
 import { useEffect, useState } from 'react'
 import { saveSnapshot, requestPersistence } from './autoBackup.js'
 import { initialSetsLog } from './techniques.js'
@@ -9,29 +10,29 @@ export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().to
 
 // Feedback sul peso: dice cosa fare la prossima volta
 export const WEIGHT_FEEDBACK = [
-  { id: 'light', icon: '🪶', label: 'Leggero', hint: 'Aumenta' },
-  { id: 'ok', icon: '✅', label: 'Giusto', hint: 'Mantieni' },
-  { id: 'heavy', icon: '🔥', label: 'Pesante', hint: 'Diminuisci' },
+  { id: 'light', icon: '🪶', label: tr('Leggero', 'Light'), hint: tr('Aumenta', 'Increase') },
+  { id: 'ok', icon: '✅', label: tr('Giusto', 'Right'), hint: tr('Mantieni', 'Keep') },
+  { id: 'heavy', icon: '🔥', label: tr('Pesante', 'Heavy'), hint: tr('Diminuisci', 'Decrease') },
 ]
 
 // Feedback sull'esercizio: come è andato
 export const EXERCISE_FEEDBACK = [
-  { id: 'great', icon: '💪', label: 'Ottimo' },
-  { id: 'good', icon: '🙂', label: 'Bene' },
-  { id: 'meh', icon: '😐', label: 'Così così' },
-  { id: 'hard', icon: '😮‍💨', label: 'Faticoso' },
-  { id: 'pain', icon: '🤕', label: 'Dolore' },
+  { id: 'great', icon: '💪', label: tr('Ottimo', 'Great') },
+  { id: 'good', icon: '🙂', label: tr('Bene', 'Good') },
+  { id: 'meh', icon: '😐', label: tr('Così così', 'So-so') },
+  { id: 'hard', icon: '😮‍💨', label: tr('Faticoso', 'Tough') },
+  { id: 'pain', icon: '🤕', label: tr('Dolore', 'Pain') },
 ]
 
 export const findFeedback = (list, id) => list.find((f) => f.id === id)
 
 const sampleProgram = () => ({
   id: uid(),
-  name: 'Esempio: Full body 2 giorni',
+  name: tr('Esempio: Full body 2 giorni', 'Sample: Full body 2 days'),
   days: [
     {
       id: uid(),
-      name: 'Giorno A',
+      name: tr('Giorno A', 'Day A'),
       exercises: [
         { id: uid(), name: 'Squat', sets: 4, reps: '8', rest: 120, notes: '' },
         { id: uid(), name: 'Panca piana', sets: 4, reps: '8', rest: 120, notes: '' },
@@ -40,7 +41,7 @@ const sampleProgram = () => ({
     },
     {
       id: uid(),
-      name: 'Giorno B',
+      name: tr('Giorno B', 'Day B'),
       exercises: [
         { id: uid(), name: 'Stacco da terra', sets: 3, reps: '5', rest: 180, notes: '' },
         { id: uid(), name: 'Military press', sets: 3, reps: '8', rest: 90, notes: '' },
@@ -151,18 +152,18 @@ export function newWorkout(program, day) {
 
 // RIR: ripetizioni in riserva. 3 = "3 o più"
 export const RIR_OPTIONS = [
-  { v: 0, label: '0', color: '#ff5d6c', text: 'Cedimento' },
-  { v: 1, label: '1', color: '#ff9a3d', text: '1 in riserva' },
-  { v: 2, label: '2', color: '#f5c542', text: '2 in riserva' },
-  { v: 3, label: '3+', color: '#34d399', text: '3+ in riserva' },
+  { v: 0, label: '0', color: '#ff5d6c', text: tr('Cedimento', 'Failure') },
+  { v: 1, label: '1', color: '#ff9a3d', text: tr('1 in riserva', '1 in reserve') },
+  { v: 2, label: '2', color: '#f5c542', text: tr('2 in riserva', '2 in reserve') },
+  { v: 3, label: '3+', color: '#34d399', text: tr('3+ in riserva', '3+ in reserve') },
 ]
 
 export const formatDate = (iso) =>
-  new Date(iso).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+  new Date(iso).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 
 export const formatDuration = (from, to) => {
   const min = Math.round((new Date(to) - new Date(from)) / 60000)
-  return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`
+  return min < 60 ? `${min} min` : tr('{0} h {1} min', '{0} h {1} min', [Math.floor(min / 60), min % 60])
 }
 
 // Chiusura automatica: dopo 10 minuti senza attività l'allenamento si chiude.
@@ -236,7 +237,7 @@ export async function exportBackup(data, setData) {
   const file = typeof File !== 'undefined' ? new File([json], name, { type: 'application/json' }) : null
   if (file && navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: 'Backup Gym Bro' })
+      await navigator.share({ files: [file], title: tr('Backup Gym Bro', 'Gym Bro backup') })
       markDone()
       return true
     } catch (e) {
@@ -274,11 +275,11 @@ export function parseBackup(text) {
 }
 
 export function backupSummary(b) {
-  const parts = [`${b.programs.length} programmi`, `${b.history.length} allenamenti`, `${b.measurements.length} misurazioni`]
-  if (b.profile?.name) parts.push(`profilo di ${b.profile.name}`)
+  const parts = [tr('{0} programmi', '{0} programs', [b.programs.length]), tr('{0} allenamenti', '{0} workouts', [b.history.length]), tr('{0} misurazioni', '{0} measurements', [b.measurements.length])]
+  if (b.profile?.name) parts.push(tr('profilo di {0}', 'profile of {0}', [b.profile.name]))
   return parts.join(', ')
 }
 
 export function confirmRestore(b) {
-  return confirm(`Ripristinare il backup?\n\nContiene ${backupSummary(b)}.\n\nTutti i dati attuali su questo telefono verranno sostituiti.`)
+  return confirm(tr('Ripristinare il backup?\n\nContiene {0}.\n\nTutti i dati attuali su questo telefono verranno sostituiti.', 'Restore this backup?\n\nIt contains {0}.\n\nAll current data on this phone will be replaced.', [backupSummary(b)]))
 }

@@ -1,6 +1,7 @@
+import { tr } from '../i18n.js'
 import { Check, ChevronLeft, ChevronRight, CornerDownRight, Flame, Link2, Pencil, StickyNote, Timer, TrendingDown } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { EXERCISE_LIBRARY } from '../exercises.js'
+import { EXERCISE_LIBRARY, exName } from '../exercises.js'
 import {
   RIR_OPTIONS,
   WEIGHT_FEEDBACK,
@@ -11,7 +12,9 @@ import {
   formatDuration,
 } from '../store.js'
 import { FbIcon, fbColor } from '../icons.jsx'
-import { suggestProgression, warmupSets, roundTo, fmtKg } from '../progression.js'
+import { suggestProgression, warmupSets, roundTo, fmtKg, kgLabel } from '../progression.js'
+import { UnitInput } from '../components.jsx'
+import { wUnit } from '../i18n.js'
 import SessionEditSheet, { changesOf } from './SessionEditSheet.jsx'
 import { addSet, removeSet, dropCount, dropPct, dropWeight, doneDrops, supersetInfo, nextInSuperset, isBackoff, backoffPct, backoffReps, backoffWeight } from '../techniques.js'
 
@@ -113,10 +116,10 @@ function LastCapsules({ sets, backoff }) {
     if (s.weight === '' && s.reps === '' && !doneDrops(s).length) return
     // peso copiato in automatico su una serie mai fatta: non è un dato reale
     if (s.autoWeight && !s.done && s.reps === '' && !doneDrops(s).length) return
-    caps.push({ key: `s${i}`, label: backoff ? (i === 0 ? 'Top' : `B${i}`) : `S${i + 1}`, weight: s.weight, reps: s.reps })
+    caps.push({ key: `s${i}`, label: backoff ? (i === 0 ? tr('Top', 'Top') : `B${i}`) : `S${i + 1}`, weight: s.weight, reps: s.reps })
     doneDrops(s).forEach((d, k) => caps.push({ key: `s${i}d${k}`, label: `D${k + 1}`, weight: d.weight, reps: d.reps, drop: true }))
   })
-  if (!caps.length) return <div className="muted small">Nessun dato registrato</div>
+  if (!caps.length) return <div className="muted small">{tr('Nessun dato registrato', 'No data recorded')}</div>
   return (
     <div className="last-caps">
       {caps.map((c) => (
@@ -138,7 +141,7 @@ function ExercisePage({ ex, index, total, history, deload, ss, ssNames, onChange
   let sugg = suggestProgression(ex, last)
   if (sugg && deload) {
     const w = roundTo(sugg.weight * 0.9)
-    sugg = { kind: 'deload', weight: w, label: `${fmtKg(w)} kg`, reason: 'Settimana di scarico: circa −10% di carico, metà serie, resta lontano dal cedimento (RIR 3+).' }
+    sugg = { kind: 'deload', weight: w, label: kgLabel(w), reason: tr('Settimana di scarico: circa −10% di carico, metà serie, resta lontano dal cedimento (RIR 3+).', 'Deload week: about −10% load, half the sets, stay far from failure (RIR 3+).') }
   }
 
   const setField = (i, patch) =>
@@ -219,24 +222,24 @@ function ExercisePage({ ex, index, total, history, deload, ss, ssNames, onChange
   return (
     <div className="page-inner">
       <div className="eyebrow">
-        Esercizio {index + 1} di {total}
+        {tr('Esercizio', 'Exercise')} {index + 1} {tr('di', 'of')} {total}
       </div>
       <div className="ex-title">
-        <h2 className="ex-name">{ex.name || 'Esercizio'}</h2>
-        <button className="icon-btn ex-edit" onClick={onEdit} aria-label="Modifica solo per oggi">
+        <h2 className="ex-name">{exName(ex.name) || tr('Esercizio', 'Exercise')}</h2>
+        <button className="icon-btn ex-edit" onClick={onEdit} aria-label={tr("Modifica solo per oggi", 'Edit for today only')}>
           <Pencil size={18} strokeWidth={2.2} aria-hidden />
         </button>
       </div>
       {changes.length > 0 && (
         <button className="once-banner" onClick={onEdit}>
-          <span className="once-badge">Solo oggi</span>
+          <span className="once-badge">{tr('Solo oggi', 'Today only')}</span>
           <span className="once-list">{changes.map((c) => <span key={c.k}>{c.text}</span>)}</span>
         </button>
       )}
       {ss?.size > 1 && (
         <div className="ss-banner">
           <span className="ss-badge">
-            <Link2 size={14} strokeWidth={2.4} aria-hidden /> Superserie {ss.letter}
+            <Link2 size={14} strokeWidth={2.4} aria-hidden /> {tr('Superserie', 'Superset')} {ss.letter}
           </span>
           <div className="ss-seq">
             {ssNames.map((n, k) => (
@@ -247,8 +250,8 @@ function ExercisePage({ ex, index, total, history, deload, ss, ssNames, onChange
           </div>
           <span className="muted small">
             {ss.pos < ss.size - 1
-              ? `Fai una serie e passa subito a ${ss.letter}${ss.pos + 2}, senza recupero.`
-              : `Ultimo del giro: dopo la serie parte il recupero, poi torna a ${ss.letter}1.`}
+              ? tr('Fai una serie e passa subito a {0}{1}, senza recupero.', 'Do one set and move straight to {0}{1}, no rest.', [ss.letter, ss.pos + 2])
+              : tr('Ultimo del giro: dopo la serie parte il recupero, poi torna a {0}1.', 'Last of the round: rest starts after the set, then go back to {0}1.', [ss.letter])}
           </span>
         </div>
       )}
@@ -257,36 +260,36 @@ function ExercisePage({ ex, index, total, history, deload, ss, ssNames, onChange
           <>
             <span className="target-chip">
               <span className="grad-text">1×{ex.reps || '?'}</span>
-              <span className="muted small">top set</span>
+              <span className="muted small">{tr('top set', 'top set')}</span>
             </span>
             <span className="target-chip">
               <span className="grad-text">{ex.setsLog.length - 1}×{backoffReps(ex) || '?'}</span>
-              <span className="muted small">backoff −{backoffPct(ex)}%</span>
+              <span className="muted small">{tr('backoff −', 'backoff −')}{backoffPct(ex)}%</span>
             </span>
           </>
         ) : (
           <>
             <span className="target-chip">
               <span className="grad-text">{ex.setsLog.length}</span>
-              <span className="muted small">serie</span>
+              <span className="muted small">{tr('serie', 'sets')}</span>
             </span>
             <span className="target-chip">
               <span className="grad-text">{ex.reps || '?'}</span>
-              <span className="muted small">reps</span>
+              <span className="muted small">{tr('reps', 'reps')}</span>
             </span>
           </>
         )}
         {ex.rirTarget !== '' && ex.rirTarget != null && (
           <span className="target-chip">
             <span className="grad-text">{ex.rirTarget}</span>
-            <span className="muted small">RIR</span>
+            <span className="muted small">{tr('RIR', 'RIR')}</span>
           </span>
         )}
         {ex.setsLog.some((st) => st.drops?.length) && (
           <span className="target-chip">
             <TrendingDown size={16} strokeWidth={2.4} className="tech-ic" aria-hidden />
             <span className="grad-text">×{dropCount(ex)}</span>
-            <span className="muted small">drop −{pct}%</span>
+            <span className="muted small">{tr('drop −', 'drop −')}{pct}%</span>
           </span>
         )}
         {Number(ex.rest) > 0 && (!ss || ss.size < 2 || ss.pos === ss.size - 1) && <span className="pill"><Timer size={13} strokeWidth={2.2} aria-hidden /> {mmss(Number(ex.rest))}</span>}
@@ -296,7 +299,7 @@ function ExercisePage({ ex, index, total, history, deload, ss, ssNames, onChange
       {last && (
         <div className="last-time">
           <div className="eyebrow last-head">
-            <span>Ultima volta</span>
+            <span>{tr('Ultima volta', 'Last time')}</span>
             <span>{formatDate(last.workout.startedAt)}</span>
           </div>
           <LastCapsules sets={last.exercise.setsLog} backoff={isBackoff(last.exercise)} />
@@ -322,7 +325,7 @@ function ExercisePage({ ex, index, total, history, deload, ss, ssNames, onChange
         <div className={`sugg sugg-${sugg.kind}`}>
           <span className="sugg-icon">{{ up: '↑', down: '↓', same: '→', deload: '↓' }[sugg.kind]}</span>
           <div className="sugg-body">
-            <div className="eyebrow">Carico consigliato oggi</div>
+            <div className="eyebrow">{tr('Carico consigliato oggi', 'Suggested load today')}</div>
             <b>{sugg.label}</b>
             <span className="small">{sugg.reason}</span>
           </div>
@@ -338,7 +341,7 @@ function ExercisePage({ ex, index, total, history, deload, ss, ssNames, onChange
                 })
               }
             >
-              Applica
+              {tr('Applica', 'Apply')}
             </button>
           )}
         </div>
@@ -347,19 +350,19 @@ function ExercisePage({ ex, index, total, history, deload, ss, ssNames, onChange
       {warmupSets(ex.setsLog.find((st) => st.weight !== '')?.weight || sugg?.weight).length > 0 && (
         <div className="warmup">
           <button className="warmup-toggle" onClick={() => setShowWarmup(!showWarmup)}>
-            <span className="ic-label"><Flame size={16} strokeWidth={2.2} aria-hidden /> Riscaldamento</span>
-            <span className="muted small">{showWarmup ? 'Nascondi' : '3 serie di avvicinamento'}</span>
+            <span className="ic-label"><Flame size={16} strokeWidth={2.2} aria-hidden /> {tr('Riscaldamento', 'Warm-up')}</span>
+            <span className="muted small">{showWarmup ? tr('Nascondi', 'Hide') : tr('3 serie di avvicinamento', '3 ramp-up sets')}</span>
           </button>
           {showWarmup && (
             <div className="warmup-list">
               {warmupSets(ex.setsLog.find((st) => st.weight !== '')?.weight || sugg?.weight).map((w, i) => (
                 <div key={i} className="warmup-row">
                   <span className="muted">{w.pct}%</span>
-                  <b>{fmtKg(w.weight)} kg</b>
+                  <b>{kgLabel(w.weight)}</b>
                   <span>× {w.reps}</span>
                 </div>
               ))}
-              <span className="muted small">Recupero breve (60-90 s), senza affaticarti. Non contano come serie allenanti.</span>
+              <span className="muted small">{tr('Recupero breve (60-90 s), senza affaticarti. Non contano come serie allenanti.', 'Short rest (60-90 s), without tiring yourself. They don\'t count as working sets.')}</span>
             </div>
           )}
         </div>
@@ -367,23 +370,21 @@ function ExercisePage({ ex, index, total, history, deload, ss, ssNames, onChange
 
       <div className="sets">
         <div className="set-row head">
-          <span>Serie</span>
-          <span>Peso (kg)</span>
-          <span>Reps</span>
+          <span>{tr('Serie', 'Set')}</span>
+          <span>{tr('Peso', 'Weight')} ({wUnit()})</span>
+          <span>{tr('Reps', 'Reps')}</span>
           <span></span>
         </div>
         {ex.setsLog.map((s, i) => (
           <div key={i} className="set-block">
           <div className={s.done ? 'set-row done' : 'set-row'}>
-            <span className={`set-num ${bo ? (i === 0 ? 'top' : 'bo') : ''}`}>{bo ? (i === 0 ? 'TOP' : `B${i}`) : i + 1}</span>
-            <input
-              type="number"
-              inputMode="decimal"
+            <span className={`set-num ${bo ? (i === 0 ? 'top' : 'bo') : ''}`}>{bo ? (i === 0 ? tr('TOP', 'TOP') : `B${i}`) : i + 1}</span>
+            <UnitInput
               step="0.5"
               value={s.weight}
               className={s.autoWeight && !s.done ? 'auto' : undefined}
               placeholder={suggestedWeight(i) || '–'}
-              onChange={(e) => setWeight(i, e.target.value)}
+              onValue={(v) => setWeight(i, v)}
             />
             <input
               type="number"
@@ -392,12 +393,12 @@ function ExercisePage({ ex, index, total, history, deload, ss, ssNames, onChange
               placeholder={repsFor(i) || '–'}
               onChange={(e) => setField(i, { reps: e.target.value })}
             />
-            <button className="check" onClick={() => toggleDone(i)} aria-label="Serie fatta">
+            <button className="check" onClick={() => toggleDone(i)} aria-label={tr("Serie fatta", 'Set done')}>
               {s.done ? <Check size={18} strokeWidth={3} aria-hidden /> : ''}
             </button>
             {s.done && (
               <div className="rir-row">
-                <span className="rir-q">Reps in riserva</span>
+                <span className="rir-q">{tr('Reps in riserva', 'Reps in reserve')}</span>
                 {RIR_OPTIONS.map((o) => (
                   <button
                     key={o.v}
@@ -414,26 +415,24 @@ function ExercisePage({ ex, index, total, history, deload, ss, ssNames, onChange
           </div>
           {s.drops?.map((d, k) => (
             <div key={k} className={`set-row drop-row ${d.done ? 'done' : ''}`}>
-              <span className="drop-num" title={`Drop ${k + 1}`}>
+              <span className="drop-num" title={tr('Drop {0}', 'Drop {0}', [k + 1])}>
                 <CornerDownRight size={13} strokeWidth={2.4} aria-hidden />
-                <span>D{k + 1}</span>
+                <span>{tr('D', 'D')}{k + 1}</span>
               </span>
-              <input
-                type="number"
-                inputMode="decimal"
+              <UnitInput
                 step="0.5"
                 value={d.weight}
                 placeholder={dropSuggested(i, k) || '–'}
-                onChange={(e) => setDrop(i, k, { weight: e.target.value })}
+                onValue={(v) => setDrop(i, k, { weight: v })}
               />
               <input
                 type="number"
                 inputMode="numeric"
                 value={d.reps}
-                placeholder="ced."
+                placeholder={tr('ced.', 'fail')}
                 onChange={(e) => setDrop(i, k, { reps: e.target.value })}
               />
-              <button className="check small-check" onClick={() => toggleDrop(i, k)} aria-label={`Drop ${k + 1} fatto`}>
+              <button className="check small-check" onClick={() => toggleDrop(i, k)} aria-label={tr('Drop {0} fatto', 'Drop {0} done', [k + 1])}>
                 {d.done ? <Check size={16} strokeWidth={3} aria-hidden /> : ''}
               </button>
             </div>
@@ -445,23 +444,23 @@ function ExercisePage({ ex, index, total, history, deload, ss, ssNames, onChange
             <span className={`switch small-switch ${autoRest ? 'on' : ''}`}>
               <span />
             </span>
-            <span className="small">Recupero automatico</span>
+            <span className="small">{tr('Recupero automatico', 'Auto rest timer')}</span>
           </button>
           <button
             className="btn small"
             onClick={() => onChange({ ...ex, setsLog: addSet(ex) })}
           >
-            + Serie
+            {tr('+ Serie', '+ Set')}
           </button>
           {ex.setsLog.length > 1 && (
             <button className="btn small" onClick={() => onChange({ ...ex, setsLog: removeSet(ex) })}>
-              − Serie
+              {tr('− Serie', '− Set')}
             </button>
           )}
         </div>
       </div>
 
-      <h3 className="fb-title">Com'era il peso?</h3>
+      <h3 className="fb-title">{tr('Com\'era il peso?', 'How was the weight?')}</h3>
       <FeedbackPicker
         options={WEIGHT_FEEDBACK}
         value={ex.weightFeedback}
@@ -469,7 +468,7 @@ function ExercisePage({ ex, index, total, history, deload, ss, ssNames, onChange
         showHint
       />
 
-      <h3 className="fb-title">Come è andato l'esercizio?</h3>
+      <h3 className="fb-title">{tr('Come è andato l\'esercizio?', 'How did the exercise go?')}</h3>
       <FeedbackPicker
         options={EXERCISE_FEEDBACK}
         value={ex.exerciseFeedback}
@@ -480,7 +479,7 @@ function ExercisePage({ ex, index, total, history, deload, ss, ssNames, onChange
         className="comment"
         rows={2}
         value={ex.comment}
-        placeholder="Commento (sensazioni, tecnica, cosa cambiare...)"
+        placeholder={tr("Commento (sensazioni, tecnica, cosa cambiare...)", 'Comment (feel, technique, what to change...)')}
         onChange={(e) => onChange({ ...ex, comment: e.target.value })}
       />
     </div>
@@ -534,7 +533,7 @@ export default function Session({ data, setData, go }) {
     go('workout', { workoutId: w.id })
   }
   const discard = () => {
-    if (!confirm('Annullare questo allenamento? I dati inseriti andranno persi.')) return
+    if (!confirm(tr('Annullare questo allenamento? I dati inseriti andranno persi.', 'Cancel this workout? The data you entered will be lost.'))) return
     setData((d) => ({ ...d, active: null }))
     go('train')
   }
@@ -553,14 +552,14 @@ export default function Session({ data, setData, go }) {
     <div className="session">
       <header className="session-header">
         <button className="back" onClick={() => go('train')}>
-          <ChevronLeft size={18} strokeWidth={2.2} aria-hidden /> Esci
+          <ChevronLeft size={18} strokeWidth={2.2} aria-hidden /> {tr('Esci', 'Exit')}
         </button>
         <div className="session-title">
           <strong>{w.dayName}</strong>
           <span className="muted small">
             {w.programName}
-            {w.mesoWeek ? ` · sett. ${w.mesoWeek}` : ''}
-            {w.deload ? ' · scarico' : ''}
+            {w.mesoWeek ? tr(' · sett. {0}', ' · wk {0}', [w.mesoWeek]) : ''}
+            {w.deload ? tr(' · scarico', ' · deload') : ''}
           </span>
         </div>
         <span className="progress-ring">
@@ -578,7 +577,7 @@ export default function Session({ data, setData, go }) {
                 key={i}
                 className={`dot ${i === page ? 'current' : ''} ${complete ? 'complete' : ''}`}
                 onClick={() => goTo(i)}
-                aria-label={e.name}
+                aria-label={exName(e.name)}
               />
             )
           })
@@ -590,7 +589,7 @@ export default function Session({ data, setData, go }) {
             dots
           )
         })}
-        <button className={`dot end ${page === total ? 'current' : ''}`} onClick={() => goTo(total)} aria-label="Fine" />
+        <button className={`dot end ${page === total ? 'current' : ''}`} onClick={() => goTo(total)} aria-label={tr("Fine", 'Finish')} />
       </div>
 
       <div className="pager" ref={scroller} onScroll={onScroll}>
@@ -605,7 +604,7 @@ export default function Session({ data, setData, go }) {
               onChange={(next) => updateExercise(i, next)}
               onEdit={() => setEditing(i)}
               ss={ssInfo[i]}
-              ssNames={(ssInfo[i]?.group || []).map((j) => w.exercises[j].name)}
+              ssNames={(ssInfo[i]?.group || []).map((j) => exName(w.exercises[j].name))}
               onSetDone={() => {
                 const info = ssInfo[i]
                 // in superserie: niente recupero tra gli esercizi, solo alla fine del giro
@@ -619,9 +618,9 @@ export default function Session({ data, setData, go }) {
         ))}
         <section className="page">
           <div className="page-inner summary">
-            <h2>Fine allenamento</h2>
+            <h2>{tr('Fine allenamento', 'Finish workout')}</h2>
             <p className="muted">
-              {doneSets} serie su {allSets} completate · {formatDuration(w.startedAt, new Date().toISOString())}
+              {doneSets} {tr('serie su', 'sets out of')} {allSets} {tr('completate ·', 'completed ·')} {formatDuration(w.startedAt, new Date().toISOString())}
             </p>
             <ul className="summary-list">
               {w.exercises.map((e, i) => {
@@ -629,8 +628,8 @@ export default function Session({ data, setData, go }) {
                 return (
                   <li key={i} onClick={() => goTo(i)}>
                     <span>
-                      {e.name}
-                      {e.original && <span className="once-badge mini">Solo oggi</span>}
+                      {exName(e.name)}
+                      {e.original && <span className="once-badge mini">{tr('Solo oggi', 'Today only')}</span>}
                     </span>
                     <span className="muted">
                       {e.setsLog.filter((s) => s.done).length}/{e.setsLog.length} {fb && <FbIcon id={fb.id} size={14} />}
@@ -640,10 +639,10 @@ export default function Session({ data, setData, go }) {
               })}
             </ul>
             <button className="btn primary wide" onClick={finish}>
-              Salva e termina
+              {tr('Salva e termina', 'Save and finish')}
             </button>
             <button className="btn danger-text wide" onClick={discard}>
-              Annulla allenamento
+              {tr('Annulla allenamento', 'Cancel workout')}
             </button>
           </div>
         </section>
@@ -666,7 +665,7 @@ export default function Session({ data, setData, go }) {
         {timer.running ? (
           <div className="timer">
             <span className="timer-fill" style={{ width: `${(timer.left / (timer.total || 1)) * 100}%` }} />
-            <span>Recupero</span>
+            <span>{tr('Recupero', 'Rest')}</span>
             <strong>{mmss(timer.left)}</strong>
             <button className="btn small" onClick={() => timer.add(-15)}>
               −15
@@ -675,19 +674,19 @@ export default function Session({ data, setData, go }) {
               +15
             </button>
             <button className="btn small" onClick={timer.stop}>
-              Salta
+              {tr('Salta', 'Skip')}
             </button>
           </div>
         ) : (
           <div className="nav-buttons">
-            <button className="btn nav-sq" disabled={page === 0} onClick={() => goTo(page - 1)} aria-label="Precedente">
+            <button className="btn nav-sq" disabled={page === 0} onClick={() => goTo(page - 1)} aria-label={tr("Precedente", 'Previous')}>
               <ChevronLeft size={22} strokeWidth={2.2} aria-hidden />
             </button>
             <button
               className="btn timer-start"
               onClick={() => timer.start(restAfter(cur) || 90)}
             >
-              <Timer size={17} strokeWidth={2.2} aria-hidden /> Recupero {mmss(restAfter(cur) || 90)}
+              <Timer size={17} strokeWidth={2.2} aria-hidden /> {tr('Recupero', 'Rest')} {mmss(restAfter(cur) || 90)}
             </button>
             {ssNext != null ? (
               <button className="btn primary" onClick={() => goTo(ssNext)}>
@@ -696,7 +695,7 @@ export default function Session({ data, setData, go }) {
               </button>
             ) : (
               <button className="btn primary" disabled={page === total} onClick={() => goTo(page + 1)}>
-                {page === total - 1 ? 'Fine' : 'Avanti'} <ChevronRight size={18} strokeWidth={2.2} aria-hidden />
+                {page === total - 1 ? tr('Fine', 'Finish') : tr('Avanti', 'Next')} <ChevronRight size={18} strokeWidth={2.2} aria-hidden />
               </button>
             )}
           </div>

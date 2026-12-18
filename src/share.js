@@ -1,3 +1,4 @@
+import { tr } from './i18n.js'
 import { uid } from './store.js'
 import { muscleById } from './exercises.js'
 
@@ -106,15 +107,15 @@ function cleanExercise(e) {
 
 // Controlla e ripulisce una scheda; lancia un errore se non è una scheda di Gym Bro
 export function validate(data) {
-  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('scheda non valida')
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error(tr('scheda non valida', 'invalid program'))
   const name = str(data.name, LIMITS.name)
-  if (!name || !Array.isArray(data.days) || !data.days.length) throw new Error('scheda non valida')
-  if (data.days.length > LIMITS.days) throw new Error('troppi giorni')
+  if (!name || !Array.isArray(data.days) || !data.days.length) throw new Error(tr('scheda non valida', 'invalid program'))
+  if (data.days.length > LIMITS.days) throw new Error(tr('troppi giorni', 'too many days'))
   const days = data.days.map((d, i) => {
-    if (!d || typeof d !== 'object') throw new Error('giorno non valido')
-    if (Array.isArray(d.exercises) && d.exercises.length > LIMITS.exPerDay) throw new Error('troppi esercizi')
+    if (!d || typeof d !== 'object') throw new Error(tr('giorno non valido', 'invalid day'))
+    if (Array.isArray(d.exercises) && d.exercises.length > LIMITS.exPerDay) throw new Error(tr('troppi esercizi', 'too many exercises'))
     return {
-      name: str(d.name, LIMITS.dayName) || `Giorno ${i + 1}`,
+      name: str(d.name, LIMITS.dayName) || tr('Giorno {0}', 'Day {0}', [i + 1]),
       exercises: (Array.isArray(d.exercises) ? d.exercises : []).map(cleanExercise).filter(Boolean),
     }
   })
@@ -144,8 +145,8 @@ export function shareUrl(code) {
 
 // Trasforma la scheda condivisa in un programma nuovo, con id nuovi
 export function toProgram(shared, existingNames = []) {
-  let name = shared.name || 'Scheda importata'
-  if (existingNames.includes(name)) name = `${name} (importata)`
+  let name = shared.name || tr('Scheda importata', 'Imported program')
+  if (existingNames.includes(name)) name = tr('{0} (importata)', '{0} (imported)', [name])
   return {
     id: uid(),
     name,
@@ -153,10 +154,10 @@ export function toProgram(shared, existingNames = []) {
     meso: shared.meso ? { ...shared.meso, start: null } : null,
     days: shared.days.map((d) => ({
       id: uid(),
-      name: d.name || 'Giorno',
+      name: d.name || tr('Giorno', 'Day'),
       exercises: (d.exercises || []).map((e) => ({
         id: uid(),
-        name: e.name || 'Esercizio',
+        name: e.name || tr('Esercizio', 'Exercise'),
         sets: Number(e.sets) || 3,
         reps: e.reps ?? '10',
         rest: Number(e.rest) || 0,
@@ -176,6 +177,6 @@ export const isStandalone = () =>
 
 export function programFile(program) {
   const json = JSON.stringify({ type: 'allenamento-scheda', ...strip(program) }, null, 2)
-  const name = `${program.name.replace(/[^\w\- ]+/g, '').trim() || 'scheda'}.json`
+  const name = `${program.name.replace(/[^\w\- ]+/g, '').trim() || tr('scheda', 'program')}.json`
   return new File([json], name, { type: 'application/json' })
 }

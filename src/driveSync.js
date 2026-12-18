@@ -1,3 +1,4 @@
+import { tr, locale } from './i18n.js'
 import { useEffect, useMemo, useRef } from 'react'
 import {
   useDrive,
@@ -17,7 +18,7 @@ import {
 } from './drive.js'
 import { backupPayload, isEmptyData, parseBackup, backupSummary } from './store.js'
 
-const fmt = (iso) => new Date(iso).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const fmt = (iso) => new Date(iso).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 // Salvataggio automatico su Drive: 3 s dopo l'ultima modifica, se la cartella è collegata
 export function useDriveSync(data) {
@@ -71,18 +72,18 @@ export async function restoreFromDrive(data, setData, { askFirst = true } = {}) 
   if (!tokenValid()) return startAuth({ type: 'restore' })
   try {
     const file = await findAnyBackup()
-    if (!file) return alert('Su Google Drive non c\'è ancora un backup di Gym Bro.')
+    if (!file) return alert(tr('Su Google Drive non c\'è ancora un backup di Gym Bro.', 'There\'s no Gym Bro backup on Google Drive yet.'))
     const backup = parseBackup(await downloadBackup(file.id))
-    if (!backup) return alert('Il file su Drive non è leggibile.')
-    const msg = `Ripristinare il backup di Google Drive del ${fmt(file.modifiedTime)}?\n\nContiene ${backupSummary(backup)}.`
-    const ok = isEmptyData(data) && !askFirst ? true : confirm(msg + (isEmptyData(data) ? '' : '\n\nTutti i dati attuali su questo telefono verranno sostituiti.'))
+    if (!backup) return alert(tr('Il file su Drive non è leggibile.', 'The file on Drive can\'t be read.'))
+    const msg = tr('Ripristinare il backup di Google Drive del {0}?\n\nContiene {1}.', 'Restore the Google Drive backup from {0}?\n\nIt contains {1}.', [fmt(file.modifiedTime), backupSummary(backup)])
+    const ok = isEmptyData(data) && !askFirst ? true : confirm(msg + (isEmptyData(data) ? '' : tr('\n\nTutti i dati attuali su questo telefono verranno sostituiti.', '\n\nAll current data on this phone will be replaced.')))
     if (!ok) return
     await adoptBackup(file)
     setData({ ...backup, settings: { ...(backup.settings || {}), welcomePending: false } })
-    alert(`Dati ripristinati da Google Drive: ${backupSummary(backup)}.`)
+    alert(tr('Dati ripristinati da Google Drive: {0}.', 'Data restored from Google Drive: {0}.', [backupSummary(backup)]))
   } catch (e) {
     if (e.code === 401) return startAuth({ type: 'restore' })
-    alert('Non riesco a leggere Google Drive. Controlla la connessione e riprova.')
+    alert(tr('Non riesco a leggere Google Drive. Controlla la connessione e riprova.', 'I can\'t read Google Drive. Check your connection and try again.'))
   }
 }
 
@@ -98,19 +99,19 @@ export async function runDriveIntent(intent, data, setData) {
       if (!backup) return
       const when = fmt(existing.modifiedTime)
       if (isEmptyData(data)) {
-        if (confirm(`Nella cartella c'è già un backup del ${when} (${backupSummary(backup)}).\n\nRipristinarlo su questo telefono?`)) {
+        if (confirm(tr('Nella cartella c\'è già un backup del {0} ({1}).\n\nRipristinarlo su questo telefono?', 'There\'s already a backup from {0} in the folder ({1}).\n\nRestore it on this phone?', [when, backupSummary(backup)]))) {
           setData({ ...backup, settings: { ...(backup.settings || {}), welcomePending: false } })
         }
         return
       }
       const replace = confirm(
-        `Nella cartella c'è già un backup del ${when} (${backupSummary(backup)}).\n\nOK: lo sostituisco con i dati di questo telefono.\nAnnulla: ripristino quel backup qui.`,
+        tr('Nella cartella c\'è già un backup del {0} ({1}).\n\nOK: lo sostituisco con i dati di questo telefono.\nAnnulla: ripristino quel backup qui.', 'There\'s already a backup from {0} in the folder ({1}).\n\nOK: I replace it with this phone\'s data.\nCancel: I restore that backup here.', [when, backupSummary(backup)]),
       )
-      if (!replace && confirm('Ripristinare il backup di Drive? I dati attuali di questo telefono verranno sostituiti.')) {
+      if (!replace && confirm(tr('Ripristinare il backup di Drive? I dati attuali di questo telefono verranno sostituiti.', 'Restore the Drive backup? The current data on this phone will be replaced.'))) {
         setData({ ...backup, settings: { ...(backup.settings || {}), welcomePending: false } })
       }
     }
   } catch (e) {
-    setDriveStatus({ status: 'error', error: e.code === 401 ? 'Accesso scaduto: ricollega Google Drive.' : 'Operazione su Drive non riuscita.' })
+    setDriveStatus({ status: 'error', error: e.code === 401 ? tr('Accesso scaduto: ricollega Google Drive.', 'Access expired: reconnect Google Drive.') : tr('Operazione su Drive non riuscita.', 'Drive operation failed.') })
   }
 }

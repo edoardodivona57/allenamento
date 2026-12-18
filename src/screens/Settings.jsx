@@ -1,17 +1,22 @@
 import { Check } from 'lucide-react'
 import { SubHeader } from '../components.jsx'
-import { prefsOf, tr } from '../i18n.js'
+import { LANGS, prefs, applyPrefs, tr, fmtNum, toW, toL } from '../i18n.js'
 
-const LANGS = [
-  { id: 'it', label: 'Italiano', sub: 'Italiano' },
-  { id: 'en', label: 'English', sub: 'Inglese' },
-]
+// Nome di ogni lingua nella lingua attuale (sotto al nome nella lingua stessa)
+const langName = (id) =>
+  ({
+    it: tr('Italiano', 'Italian'),
+    en: tr('Inglese', 'English'),
+    de: tr('Tedesco', 'German'),
+    fr: tr('Francese', 'French'),
+    es: tr('Spagnolo', 'Spanish'),
+  })[id]
 
 function Seg({ value, options, onChange }) {
   return (
     <div className="segmented small-seg settings-seg">
       {options.map(([v, l]) => (
-        <button key={v} className={value === v ? 'on' : ''} onClick={() => onChange(v)}>
+        <button key={v} className={value === v ? 'on' : ''} onClick={() => value !== v && onChange(v)}>
           {l}
         </button>
       ))}
@@ -19,12 +24,8 @@ function Seg({ value, options, onChange }) {
   )
 }
 
-export default function Settings({ data, setData, onBack }) {
-  const p = prefsOf(data)
-  const set = (patch) => setData((d) => ({ ...d, settings: { ...(d.settings || {}), ...patch } }))
-  const ex = (kg) => (p.weight === 'lb' ? `${(kg * 2.20462262).toLocaleString(p.lang === 'en' ? 'en-GB' : 'it-IT', { maximumFractionDigits: 1 })} lb` : `${kg} kg`)
-  const exL = (cm) => (p.length === 'in' ? `${(cm / 2.54).toLocaleString(p.lang === 'en' ? 'en-GB' : 'it-IT', { maximumFractionDigits: 1 })} in` : `${cm} cm`)
-
+export default function Settings({ onBack }) {
+  const p = prefs()
   return (
     <>
       <SubHeader title={tr('Impostazioni', 'Settings')} onBack={onBack} />
@@ -32,10 +33,10 @@ export default function Settings({ data, setData, onBack }) {
       <h2 className="section-title">{tr('Lingua', 'Language')}</h2>
       <div className="card settings-card">
         {LANGS.map((l) => (
-          <button key={l.id} className="settings-row" onClick={() => set({ lang: l.id })}>
+          <button key={l.id} className="settings-row" onClick={() => p.lang !== l.id && applyPrefs({ lang: l.id })}>
             <span className="settings-text">
-              <strong>{l.label}</strong>
-              <span className="muted small">{p.lang === 'en' ? (l.id === 'it' ? 'Italian' : 'English') : l.sub}</span>
+              <strong>{l.name}</strong>
+              {langName(l.id) !== l.name && <span className="muted small">{langName(l.id)}</span>}
             </span>
             {p.lang === l.id && (
               <span className="settings-check"><Check size={18} strokeWidth={2.6} aria-hidden /></span>
@@ -51,24 +52,24 @@ export default function Settings({ data, setData, onBack }) {
             <strong>{tr('Pesi', 'Weight')}</strong>
             <span className="muted small">{tr('Carichi e peso corporeo', 'Loads and body weight')}</span>
           </span>
-          <Seg value={p.weight} options={[['kg', 'kg'], ['lb', 'lb']]} onChange={(v) => set({ weightUnit: v })} />
+          <Seg value={p.weight} options={[['kg', 'kg'], ['lb', 'lb']]} onChange={(v) => applyPrefs({ weightUnit: v })} />
         </div>
         <div className="settings-row static">
           <span className="settings-text">
             <strong>{tr('Lunghezze', 'Length')}</strong>
             <span className="muted small">{tr('Altezza e circonferenze', 'Height and circumferences')}</span>
           </span>
-          <Seg value={p.length} options={[['cm', 'cm'], ['in', 'in']]} onChange={(v) => set({ lengthUnit: v })} />
+          <Seg value={p.length} options={[['cm', 'cm'], ['in', 'in']]} onChange={(v) => applyPrefs({ lengthUnit: v })} />
         </div>
         <div className="settings-example">
           <span className="eyebrow">{tr('Anteprima', 'Preview')}</span>
           <div className="settings-example-row">
             <span>{tr('Panca piana', 'Bench press')}</span>
-            <b>{ex(100)} × 8</b>
+            <b>{fmtNum(toW(100))} {p.weight} × 8</b>
           </div>
           <div className="settings-example-row">
             <span>{tr('Altezza', 'Height')}</span>
-            <b>{exL(180)}</b>
+            <b>{fmtNum(toL(180))} {p.length}</b>
           </div>
         </div>
       </div>

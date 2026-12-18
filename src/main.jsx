@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import App from './App.jsx'
+import { loadLocale } from './i18n.js'
 import '@fontsource-variable/plus-jakarta-sans'
 import '@fontsource/barlow-condensed/latin-600.css'
 import '@fontsource/barlow-condensed/latin-700.css'
@@ -23,11 +23,17 @@ const resetZoom = () => {
 document.addEventListener('gestureend', resetZoom)
 document.addEventListener('touchend', (e) => { if (e.touches.length === 0) resetZoom() })
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <App />
-  </StrictMode>
-)
+// Prima carico la lingua scelta, poi l'app (alcuni testi sono calcolati quando i moduli vengono caricati)
+loadLocale()
+  .catch(() => {})
+  .then(() => import('./App.jsx'))
+  .then(({ default: App }) => {
+    createRoot(document.getElementById('root')).render(
+      <StrictMode>
+        <App />
+      </StrictMode>
+    )
+  })
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {

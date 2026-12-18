@@ -1,34 +1,114 @@
 // Lingua e unità di misura.
+// I testi sono scritti nel codice in italiano e inglese: tr('Testo', 'Text').
+// Tedesco, francese e spagnolo stanno in src/locales/<lingua>.js, con la frase italiana come chiave
+// (se manca una traduzione si usa l'inglese).
 // I dati restano sempre salvati in kg e cm: le unità cambiano solo come i numeri vengono mostrati e inseriti.
-let current = { lang: 'it', weight: 'kg', length: 'cm' }
+const STORE_KEY = 'allenamento-data-v1'
+
+export const LANGS = [
+  { id: 'it', name: 'Italiano', locale: 'it-IT' },
+  { id: 'en', name: 'English', locale: 'en-GB' },
+  { id: 'de', name: 'Deutsch', locale: 'de-DE' },
+  { id: 'fr', name: 'Français', locale: 'fr-FR' },
+  { id: 'es', name: 'Español', locale: 'es-ES' },
+]
+
+const phoneLang = () => {
+  const list = typeof navigator !== 'undefined' ? navigator.languages || [navigator.language] : []
+  for (const l of list) {
+    const id = String(l || '').slice(0, 2).toLowerCase()
+    if (LANGS.some((x) => x.id === id)) return id
+  }
+  return 'it'
+}
+const usesImperial = () => typeof navigator !== 'undefined' && /^en-US$/i.test(navigator.language || '')
 
 export const prefsOf = (data) => {
   const s = data?.settings || {}
-  const guess = typeof navigator !== 'undefined' && !String(navigator.language || 'it').startsWith('it') ? 'en' : 'it'
-  const lang = s.lang || guess
+  const lang = LANGS.some((x) => x.id === s.lang) ? s.lang : phoneLang()
   return {
     lang,
-    weight: s.weightUnit || (lang === 'en' && navigator.language === 'en-US' ? 'lb' : 'kg'),
-    length: s.lengthUnit || (lang === 'en' && navigator.language === 'en-US' ? 'in' : 'cm'),
+    weight: s.weightUnit === 'lb' || s.weightUnit === 'kg' ? s.weightUnit : usesImperial() ? 'lb' : 'kg',
+    length: s.lengthUnit === 'in' || s.lengthUnit === 'cm' ? s.lengthUnit : usesImperial() ? 'in' : 'cm',
   }
 }
-export const setPrefs = (p) => {
-  current = p
-  if (typeof document !== 'undefined') document.documentElement.lang = p.lang
-}
-export const lang = () => current.lang
-export const locale = () => (current.lang === 'en' ? 'en-GB' : 'it-IT')
 
-// tr('Testo italiano', 'English text')
-export const tr = (it, en) => (current.lang === 'en' ? en : it)
+const readStored = () => {
+  try {
+    return JSON.parse(localStorage.getItem(STORE_KEY)) || {}
+  } catch {
+    return {}
+  }
+}
+
+let current = prefsOf(readStored())
+let dict = null
+
+// Da chiamare prima di disegnare l'app: carica il dizionario della lingua scelta
+export async function loadLocale() {
+  current = prefsOf(readStored())
+  if (typeof document !== 'undefined') document.documentElement.lang = current.lang
+  if (current.lang === 'de') dict = (await import('./locales/de.js')).default
+  else if (current.lang === 'fr') dict = (await import('./locales/fr.js')).default
+  else if (current.lang === 'es') dict = (await import('./locales/es.js')).default
+  else dict = null
+}
+
+// Salva lingua o unità e riapre l'app (i testi calcolati all'avvio si aggiornano tutti)
+export function applyPrefs(patch, reopen = { name: 'settings' }) {
+  const d = readStored()
+  d.settings = { ...(d.settings || {}), ...patch }
+  localStorage.setItem(STORE_KEY, JSON.stringify(d))
+  try {
+    sessionStorage.setItem('gym-bro-view', JSON.stringify(reopen))
+  } catch {
+    /* niente */
+  }
+  window.location.reload()
+}
+
+export const prefs = () => current
+export const lang = () => current.lang
+export const locale = () => (current.lang === 'en' && current.weight === 'lb' ? 'en-US' : LANGS.find((x) => x.id === current.lang).locale)
+
+// tr('Ultimo backup {0} giorni fa', 'Last backup {0} days ago', [n])
+export const tr = (it, en, vars) => {
+  let s = current.lang === 'it' ? it : current.lang === 'en' ? en : dict?.[it] ?? en
+  if (vars) s = s.replace(/\{(\d+)\}/g, (_, i) => vars[i])
+  return s
+}
 
 // Unità
 const LB = 2.20462262
 const IN = 2.54
+const blank = (v) => v == null || v === ''
 export const wUnit = () => current.weight
 export const lUnit = () => current.length
-export const toWeight = (kg) => (kg == null || kg === '' ? kg : current.weight === 'lb' ? Number(kg) * LB : Number(kg))
-export const fromWeight = (v) => (v == null || v === '' ? v : current.weight === 'lb' ? Number(v) / LB : Number(v))
-export const toLength = (cm) => (cm == null || cm === '' ? cm : current.length === 'in' ? Number(cm) / IN : Number(cm))
-export const fromLength = (v) => (v == null || v === '' ? v : current.length === 'in' ? Number(v) * IN : Number(v))
+export const isLb = () => current.weight === 'lb'
+// kg salvati → numero da mostrare, e viceversa
+export const toW = (kg) => (blank(kg) || isNaN(Number(kg)) ? kg : current.weight === 'lb' ? Number(kg) * LB : Number(kg))
+export const fromW = (v) => (blank(v) || isNaN(Number(v)) ? v : current.weight === 'lb' ? Number(v) / LB : Number(v))
+export const toL = (cm) => (blank(cm) || isNaN(Number(cm)) ? cm : current.length === 'in' ? Number(cm) / IN : Number(cm))
+export const fromL = (v) => (blank(v) || isNaN(Number(v)) ? v : current.length === 'in' ? Number(v) * IN : Number(v))
 export const fmtNum = (x, d = 1) => Number(x).toLocaleString(locale(), { maximumFractionDigits: d })
+
+// Peso in kg salvato → testo da mostrare nell'unità scelta ("102,5" o "225")
+export const showW = (kg, d) => (blank(kg) || isNaN(Number(kg)) ? '' : fmtNum(toW(kg), d ?? (current.weight === 'lb' ? 1 : 2)))
+export const showL = (cm, d = 1) => (blank(cm) || isNaN(Number(cm)) ? '' : fmtNum(toL(cm), d))
+// Numero semplice (senza separatori locali) per i campi di inserimento
+const r = (x, d) => String(Math.round(x * 10 ** d) / 10 ** d)
+export const inputW = (kg) => (blank(kg) || isNaN(Number(kg)) ? '' : r(toW(kg), current.weight === 'lb' ? 1 : 2))
+export const inputL = (cm) => (blank(cm) || isNaN(Number(cm)) ? '' : r(toL(cm), 1))
+// Testo scritto dall'utente nell'unità scelta → valore da salvare (kg o cm, stringa come nei dati)
+const parseIn = (t, from, identity) => {
+  if (identity || t === '') return t
+  const n = Number(String(t).replace(',', '.'))
+  return isNaN(n) ? '' : String(Math.round(from(n) * 10000) / 10000)
+}
+export const saveW = (t) => parseIn(t, fromW, current.weight === 'kg')
+export const saveL = (t) => parseIn(t, fromL, current.length === 'cm')
+// Altezza in piedi e pollici (5′ 11″)
+export const feetInches = (cm) => {
+  const inch = Math.round(Number(cm) / IN)
+  return `${Math.floor(inch / 12)}′ ${inch % 12}″`
+}

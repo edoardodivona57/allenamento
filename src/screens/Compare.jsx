@@ -1,9 +1,10 @@
+import { tr, locale } from '../i18n.js'
 import { useState } from 'react'
 import { MUSCLES } from '../exercises.js'
 import { SubHeader } from '../components.jsx'
 import { analyzePlan, zoneOf, InfoSheet } from './Analysis.jsx'
 
-const fmt = (x, d = 1) => (x == null ? '—' : x.toLocaleString('it-IT', { maximumFractionDigits: d }))
+const fmt = (x, d = 1) => (x == null ? '—' : x.toLocaleString(locale(), { maximumFractionDigits: d }))
 const COL_A = 'var(--accent)'
 const COL_B = '#60a5fa'
 
@@ -25,17 +26,17 @@ export default function Compare({ data, go }) {
     }).length
 
   const rows = A && B && [
-    ['Giorni', A.perDay.length, B.perDay.length, 0, null],
-    ['Allenamenti / sett.', A.spw, B.spw, 0, 'spw'],
-    ['Serie / sett.', A.weeklySets, B.weeklySets, 1, 'weeklySets'],
-    ['Reps / sett.', A.weeklyReps, B.weeklyReps, 0, 'weeklyReps'],
-    ['Recupero medio (s)', A.avgRest, B.avgRest, 0, 'avgRest'],
-    ['Durata seduta (min)', A.avgMinutes, B.avgMinutes, 0, 'duration'],
-    ['RIR target medio', A.avgRir, B.avgRir, 1, 'rirTarget'],
-    ['Serie a cedimento (%)', A.failurePlanned != null ? A.failurePlanned * 100 : null, B.failurePlanned != null ? B.failurePlanned * 100 : null, 0, 'failurePlanned'],
-    ['Muscoli in MAV', zoneCount(A, ['mav']), zoneCount(B, ['mav']), 0, 'landmarks'],
-    ['Muscoli sotto MEV', zoneCount(A, ['low']), zoneCount(B, ['low']), 0, 'landmarks'],
-    ['Muscoli oltre MRV', zoneCount(A, ['over']), zoneCount(B, ['over']), 0, 'landmarks'],
+    [tr('Giorni', 'Days'), A.perDay.length, B.perDay.length, 0, null],
+    [tr('Allenamenti / sett.', 'Workouts / wk'), A.spw, B.spw, 0, 'spw'],
+    [tr('Serie / sett.', 'Sets / wk'), A.weeklySets, B.weeklySets, 1, 'weeklySets'],
+    [tr('Reps / sett.', 'Reps / wk'), A.weeklyReps, B.weeklyReps, 0, 'weeklyReps'],
+    [tr('Recupero medio (s)', 'Average rest (s)'), A.avgRest, B.avgRest, 0, 'avgRest'],
+    [tr('Durata seduta (min)', 'Session length (min)'), A.avgMinutes, B.avgMinutes, 0, 'duration'],
+    [tr('RIR target medio', 'Average target RIR'), A.avgRir, B.avgRir, 1, 'rirTarget'],
+    [tr('Serie a cedimento (%)', 'Sets to failure (%)'), A.failurePlanned != null ? A.failurePlanned * 100 : null, B.failurePlanned != null ? B.failurePlanned * 100 : null, 0, 'failurePlanned'],
+    [tr('Muscoli in MAV', 'Muscles in MAV'), zoneCount(A, ['mav']), zoneCount(B, ['mav']), 0, 'landmarks'],
+    [tr('Muscoli sotto MEV', 'Muscles below MEV'), zoneCount(A, ['low']), zoneCount(B, ['low']), 0, 'landmarks'],
+    [tr('Muscoli oltre MRV', 'Muscles above MRV'), zoneCount(A, ['over']), zoneCount(B, ['over']), 0, 'landmarks'],
   ]
 
   const muscles = A && B ? MUSCLES.filter((m) => A.muscle[m.id].direct + A.muscle[m.id].indirect + B.muscle[m.id].direct + B.muscle[m.id].indirect > 0) : []
@@ -44,12 +45,12 @@ export default function Compare({ data, go }) {
 
   return (
     <>
-      <SubHeader title="Confronta programmi" onBack={() => go('programs')} />
+      <SubHeader title={tr("Confronta programmi", 'Compare programs')} onBack={() => go('programs')} />
 
       <div className="compare-pick">
         <label className="field">
           <span>
-            <i className="lg" style={{ background: COL_A }} /> Programma A
+            <i className="lg" style={{ background: COL_A }} /> {tr('Programma A', 'Program A')}
           </span>
           <select value={a} onChange={(e) => setA(e.target.value)}>
             {progs.map((p) => (
@@ -61,7 +62,7 @@ export default function Compare({ data, go }) {
         </label>
         <label className="field">
           <span>
-            <i className="lg" style={{ background: COL_B }} /> Programma B
+            <i className="lg" style={{ background: COL_B }} /> {tr('Programma B', 'Program B')}
           </span>
           <select value={b} onChange={(e) => setB(e.target.value)}>
             {progs.map((p) => (
@@ -75,7 +76,7 @@ export default function Compare({ data, go }) {
 
       {rows && (
         <div className="card">
-          <strong>Indicatori della settimana tipo</strong>
+          <strong>{tr('Indicatori della settimana tipo', 'Typical-week indicators')}</strong>
           <div className="cmp-table">
             <div className="cmp-row head">
               <span />
@@ -98,18 +99,18 @@ export default function Compare({ data, go }) {
       {muscles.length > 0 && (
         <div className="card">
           <div className="card-title">
-            <strong>Serie settimanali per muscolo</strong>
+            <strong>{tr('Serie settimanali per muscolo', 'Weekly sets per muscle')}</strong>
             <button className="info-btn" onClick={() => setInfo('muscleSets')}>
               i
             </button>
           </div>
-          <span className="muted small">Dirette + indirette ×0,5. La fascia verde è il MAV indicativo.</span>
+          <span className="muted small">{tr('Dirette + indirette ×0,5. La fascia verde è il MAV indicativo.', 'Direct + indirect ×0.5. The green band is the indicative MAV.')}</span>
           {muscles.map((m) => (
             <div key={m.id} className="cmp-muscle">
               <div className="row spread">
                 <span className="mb-name">{m.label}</span>
                 <span className="small muted">
-                  <b style={{ color: 'var(--text)' }}>{fmt(tot(A, m.id))}</b> vs <b style={{ color: 'var(--text)' }}>{fmt(tot(B, m.id))}</b>
+                  <b style={{ color: 'var(--text)' }}>{fmt(tot(A, m.id))}</b> {tr('vs', 'vs')} <b style={{ color: 'var(--text)' }}>{fmt(tot(B, m.id))}</b>
                 </span>
               </div>
               {[

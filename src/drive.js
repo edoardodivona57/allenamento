@@ -1,3 +1,4 @@
+import { tr } from './i18n.js'
 // Backup su Google Drive, senza server.
 // - Accesso con OAuth "token" via redirect (in una PWA sulla Home di iPhone i popup non sono affidabili).
 // - Permesso minimo: drive.file = l'app vede solo i file e le cartelle che crea lei.
@@ -94,7 +95,7 @@ export function consumeAuthRedirect() {
   }
   // rinnovo silenzioso non riuscito (sessione Google scaduta): serve un tocco su "Ricollega"
   if (intent.silent) setState({ status: 'reconnect' })
-  else if (p.get('error') !== 'access_denied') setState({ status: 'error', error: 'Accesso a Google non riuscito.' })
+  else if (p.get('error') !== 'access_denied') setState({ status: 'error', error: tr('Accesso a Google non riuscito.', 'Google sign-in failed.') })
   return null
 }
 
@@ -221,8 +222,8 @@ export async function uploadBackup(json, hash) {
     setState({ status: 'ok', lastSyncAt: new Date().toISOString(), syncedHash: hash, error: null })
   } catch (e) {
     if (e.code === 401) setState({ status: 'pending' })
-    else if (e.code === 404) setState({ status: 'error', error: 'Cartella non trovata su Drive. Scegli di nuovo la cartella.' })
-    else setState({ status: 'error', error: navigator.onLine === false ? 'Offline: salverò appena torna la connessione.' : 'Salvataggio su Drive non riuscito.' })
+    else if (e.code === 404) setState({ status: 'error', error: tr('Cartella non trovata su Drive. Scegli di nuovo la cartella.', 'Folder not found on Drive. Choose the folder again.') })
+    else setState({ status: 'error', error: navigator.onLine === false ? tr('Offline: salverò appena torna la connessione.', 'Offline: I\'ll save as soon as the connection is back.') : tr('Salvataggio su Drive non riuscito.', 'Saving to Drive failed.') })
   }
 }
 

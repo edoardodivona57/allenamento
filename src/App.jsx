@@ -1,3 +1,4 @@
+import { tr } from './i18n.js'
 import { TrainIcon, ProgramsIcon, HistoryIcon, ProfileIcon } from './tabIcons.jsx'
 import { useEffect, useState } from 'react'
 import { useData, autoBackupOn, autoCloseIfIdle, dataSignature, hasUserData, exportBackup } from './store.js'
@@ -9,7 +10,6 @@ import History from './screens/History.jsx'
 import WorkoutDetail from './screens/WorkoutDetail.jsx'
 import Profile from './screens/Profile.jsx'
 import Settings from './screens/Settings.jsx'
-import { prefsOf, setPrefs } from './i18n.js'
 import Compare from './screens/Compare.jsx'
 import Recap from './screens/Recap.jsx'
 import ImportSheet from './screens/ImportSheet.jsx'
@@ -19,15 +19,14 @@ import { takeInitialIntent, driveConnected } from './drive.js'
 import { useDriveSync, runDriveIntent } from './driveSync.js'
 
 const TABS = [
-  { id: 'train', icon: TrainIcon, label: 'Allenati' },
-  { id: 'programs', icon: ProgramsIcon, label: 'Programmi' },
-  { id: 'history', icon: HistoryIcon, label: 'Storico' },
-  { id: 'profile', icon: ProfileIcon, label: 'Profilo' },
+  { id: 'train', icon: TrainIcon, label: tr('Allenati', 'Train') },
+  { id: 'programs', icon: ProgramsIcon, label: tr('Programmi', 'Programs') },
+  { id: 'history', icon: HistoryIcon, label: tr('Storico', 'History') },
+  { id: 'profile', icon: ProfileIcon, label: tr('Profilo', 'Profile') },
 ]
 
 export default function App() {
   const [data, setData] = useData()
-  setPrefs(prefsOf(data))
   // view: { name, ...params }
   // Dopo un aggiornamento riapro la stessa schermata (salvata da reloadApp)
   const [view, setView] = useState(() => {
@@ -57,10 +56,10 @@ export default function App() {
   const updateBar = updateReady && (
     <div className="update-bar">
       <span className="small">
-        <strong>Nuova versione disponibile.</strong> I tuoi dati restano salvati.
+        <strong>{tr('Nuova versione disponibile.', 'New version available.')}</strong> {tr('I tuoi dati restano salvati.', 'Your data stays saved.')}
       </span>
       <button className="btn small primary" onClick={reloadApp}>
-        Aggiorna
+        {tr('Aggiorna', 'Update')}
       </button>
     </div>
   )
@@ -96,19 +95,19 @@ export default function App() {
   const toast = autoClosed && (
     <div className="toast">
       <div className="toast-text">
-        <strong>Allenamento chiuso</strong>
+        <strong>{tr('Allenamento chiuso', 'Workout closed')}</strong>
         <span className="small">
           {autoClosed.saved
-            ? 'Nessuna attività per 10 minuti: l\'ho salvato nello storico, con la fine all\'ultima attività.'
-            : 'Nessuna attività per 10 minuti e nessun dato inserito: non è stato salvato.'}
+            ? tr('Nessuna attività per 10 minuti: l\'ho salvato nello storico, con la fine all\'ultima attività.', 'No activity for 10 minutes: I saved it to your history, ending at the last activity.')
+            : tr('Nessuna attività per 10 minuti e nessun dato inserito: non è stato salvato.', 'No activity for 10 minutes and no data entered: it was not saved.')}
         </span>
       </div>
       <div className="toast-actions">
         <button className="btn small primary" onClick={resumeAutoClosed}>
-          Riprendi
+          {tr('Riprendi', 'Resume')}
         </button>
         <button className="btn small ghost" onClick={() => setAutoClosed(null)}>
-          OK
+          {tr('OK', 'OK')}
         </button>
       </div>
     </div>
@@ -136,10 +135,9 @@ export default function App() {
   const backupToast = askBackup && (
     <div className="toast backup-toast">
       <div className="toast-text">
-        <strong>Salva un backup delle modifiche</strong>
+        <strong>{tr('Salva un backup delle modifiche', 'Back up your changes')}</strong>
         <span className="small">
-          Hai modificato programmi, profilo o misure dopo l'ultimo backup. Scarica una copia sul telefono, così puoi
-          ripristinarla se cambi dispositivo o cancelli i dati di Safari.
+          {tr('Hai modificato programmi, profilo o misure dopo l\'ultimo backup. Scarica una copia sul telefono, così puoi ripristinarla se cambi dispositivo o cancelli i dati di Safari.', 'You changed programs, profile or measurements since the last backup. Download a copy to your phone so you can restore it if you switch devices or clear Safari data.')}
         </span>
       </div>
       <div className="toast-actions">
@@ -147,10 +145,10 @@ export default function App() {
           className="btn small ghost"
           onClick={() => setData((d) => ({ ...d, settings: { ...(d.settings || {}), backupPromptSnooze: { sig } } }))}
         >
-          Più tardi
+          {tr('Più tardi', 'Later')}
         </button>
         <button className="btn small primary" onClick={() => exportBackup(data, setData)}>
-          Scarica backup
+          {tr('Scarica backup', 'Download backup')}
         </button>
       </div>
     </div>
@@ -236,7 +234,7 @@ export default function App() {
       content = <Profile data={data} setData={setData} go={go} />
       break
     case 'settings':
-      content = <Settings data={data} setData={setData} onBack={() => go('profile')} />
+      content = <Settings onBack={() => go('profile')} />
       break
     default:
       content = <Train data={data} setData={setData} go={go} />
