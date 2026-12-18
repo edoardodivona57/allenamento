@@ -17,7 +17,7 @@ const sessionLabel = (w) => w.dayName || 'Allenamento'
 
 // ---------- Striscia dei 7 giorni (usata sia nella card sia nel recap) ----------
 
-function WeekStrip({ from, days, now = new Date() }) {
+function WeekStrip({ from, days, onOpen, now = new Date() }) {
   const today = dayKey(now)
   return (
     <div className="wk-strip">
@@ -27,10 +27,16 @@ function WeekStrip({ from, days, now = new Date() }) {
         const on = !!days[k]
         const future = dayStart(d) > dayStart(now)
         return (
-          <div key={i} className={`wk-day ${on ? 'on' : ''} ${k === today ? 'today' : ''} ${future ? 'future' : ''}`}>
+          <button
+            key={i}
+            className={`wk-day ${on ? 'on' : ''} ${k === today ? 'today' : ''} ${future ? 'future' : ''}`}
+            disabled={!on}
+            onClick={(e) => (e.stopPropagation(), onOpen(days[k][0]))}
+            aria-label={on ? `Apri ${days[k][0].dayName}` : undefined}
+          >
             <span className="wk-name">{WEEKDAYS[i]}</span>
             <span className="wk-dot">{on ? <Check size={15} strokeWidth={3} aria-hidden /> : d.getDate()}</span>
-          </div>
+          </button>
         )
       })}
     </div>
@@ -60,6 +66,7 @@ function SessionRow({ w, onOpen }) {
 export function WeekCard({ history, go }) {
   const p = period('week')
   const r = recap(history, p)
+  const open = (w) => go('workout', { workoutId: w.id, back: { name: 'train' } })
   return (
     <div className="card wk-card" role="button" tabIndex={0} onClick={() => go('recap')}>
       <div className="wk-head">
@@ -69,16 +76,17 @@ export function WeekCard({ history, go }) {
           <ChevronRight size={16} strokeWidth={2.4} aria-hidden />
         </span>
       </div>
-      <WeekStrip from={p.from} days={r.days} />
+      <WeekStrip from={p.from} days={r.days} onOpen={open} />
       {r.workouts.length > 0 && (
         <div className="wk-mini">
           {[...r.workouts].reverse().map((w) => {
             const t = new Date(w.startedAt)
             return (
-              <div key={w.id} className="wk-mini-row">
+              <button key={w.id} className="wk-mini-row" onClick={(e) => (e.stopPropagation(), open(w))}>
                 <span className="wk-mini-day">{WEEKDAYS_LONG[weekdayIndex(t)]} {t.getDate()}</span>
                 <span className="ellipsis">{sessionLabel(w)}</span>
-              </div>
+                <ChevronRight size={16} className="muted wk-mini-go" aria-hidden />
+              </button>
             )
           })}
         </div>
@@ -89,7 +97,7 @@ export function WeekCard({ history, go }) {
 
 // ---------- Calendario del mese ----------
 
-function MonthGrid({ p, days }) {
+function MonthGrid({ p, days, onOpen }) {
   const lead = weekdayIndex(p.from)
   const n = Math.round((p.to - p.from) / 86400000)
   const today = dayKey(new Date())
@@ -102,10 +110,15 @@ function MonthGrid({ p, days }) {
         const k = dayKey(d)
         const ws = days[k]
         return (
-          <span key={k} className={`mo-day ${ws ? 'on' : ''} ${k === today ? 'today' : ''} ${d > new Date() ? 'future' : ''}`}>
+          <button
+            key={k}
+            className={`mo-day ${ws ? 'on' : ''} ${k === today ? 'today' : ''} ${d > new Date() ? 'future' : ''}`}
+            disabled={!ws}
+            onClick={() => onOpen(ws[0])}
+          >
             {d.getDate()}
             {ws && <small className="ellipsis">{ws.map(sessionLabel).join(', ')}</small>}
-          </span>
+          </button>
         )
       })}
     </div>
@@ -179,9 +192,10 @@ function MuscleTable({ r, month, onInfo }) {
   )
 }
 
-export default function Recap({ data, go }) {
-  const [kind, setKind] = useState('week')
-  const [offset, setOffset] = useState(0)
+export default function Recap({ data, go, initial = {} }) {
+  const [kind, setKind] = useState(initial.kind || 'week')
+  const [offset, setOffset] = useState(initial.offset || 0)
+  const open = (w) => go('workout', { workoutId: w.id, back: { name: 'recap', kind, offset } })
   const [info, setInfo] = useState(null)
   const p = period(kind, offset)
   const r = recap(data.history, p)
@@ -218,11 +232,11 @@ export default function Recap({ data, go }) {
           <strong>Giorni di allenamento</strong>
           <InfoBtn k="recapDays" onInfo={setInfo} />
         </div>
-        {month ? <MonthGrid p={p} days={r.days} /> : <WeekStrip from={p.from} days={r.days} />}
+        {month ? <MonthGrid p={p} days={r.days} onOpen={open} /> : <WeekStrip from={p.from} days={r.days} onOpen={open} />}
         {!month && r.workouts.length > 0 && (
           <div className="wk-sessions">
             {r.workouts.map((w) => (
-              <SessionRow key={w.id} w={w} onOpen={() => go('workout', { workoutId: w.id })} />
+              <SessionRow key={w.id} w={w} onOpen={() => open(w)} />
             ))}
           </div>
         )}
