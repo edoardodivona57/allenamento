@@ -1,6 +1,7 @@
 import { Play, Check, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { BackupReminder } from '../components.jsx'
+import { ConfirmSheet } from '../swipe.jsx'
 import { newWorkout, formatDate, mesoWeek } from '../store.js'
 
 export default function Train({ data, setData, go }) {
@@ -8,8 +9,10 @@ export default function Train({ data, setData, go }) {
   const [programId, setProgramId] = useState(programs[0]?.id ?? '')
   const program = programs.find((p) => p.id === programId) || programs[0]
 
+  // Giorno scelto in attesa di conferma prima di partire
+  const [pending, setPending] = useState(null)
+
   const start = (day) => {
-    if (active && !confirm('Hai già un allenamento in corso. Vuoi abbandonarlo e iniziarne uno nuovo?')) return
     setData((d) => ({ ...d, active: newWorkout(program, day) }))
     go('session')
   }
@@ -124,7 +127,7 @@ export default function Train({ data, setData, go }) {
                 <button
                   key={day.id}
                   className="card day-card"
-                  onClick={() => start(day)}
+                  onClick={() => setPending(day)}
                   disabled={day.exercises.length === 0}
                 >
                   <div>
@@ -141,6 +144,22 @@ export default function Train({ data, setData, go }) {
             })}
           </div>
         </>
+      )}
+
+      {pending && (
+        <ConfirmSheet
+          title={`Iniziare ${pending.name}?`}
+          message={
+            active
+              ? `Hai già un allenamento in corso (${active.dayName}): verrà abbandonato e i dati inseriti andranno persi.`
+              : `${program.name} · ${pending.exercises.length} esercizi`
+          }
+          confirmLabel="Inizia allenamento"
+          icon={Play}
+          tone={active ? 'danger' : 'primary'}
+          onConfirm={() => start(pending)}
+          onClose={() => setPending(null)}
+        />
       )}
     </>
   )
