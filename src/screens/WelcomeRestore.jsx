@@ -59,7 +59,7 @@ export default function WelcomeRestore({ data, setData, onClose }) {
         </p>
 
         <div className="welcome-tip small">
-          <b>{tr('Importante su iPhone:', 'Important on iPhone:')}</b> {tr('Safari e ogni icona sulla Home hanno una memoria separata. Usa sempre la stessa icona e non eliminarla: eliminandola si cancellano anche i dati. Per passare i dati da Safari all\'app, in Safari fai Storico › Esporta e poi qui Ripristina da file.', 'Safari and each Home Screen icon have separate storage. Always use the same icon and don\'t delete it: deleting it also deletes the data. To move data from Safari to the app, in Safari go to History › Export and then here Restore from file.')}
+          <b>{tr('Importante su iPhone:', 'Important on iPhone:')}</b> {tr('Safari e ogni icona sulla Home hanno una memoria separata. Usa sempre la stessa icona e non eliminarla: eliminandola si cancellano anche i dati. Per passare i dati da Safari all\'app, in Safari fai Profilo › Impostazioni › Esporta e poi qui Ripristina da file.', 'Safari and each Home Screen icon have separate storage. Always use the same icon and don\'t delete it: deleting it also deletes the data. To move data from Safari to the app, in Safari go to Profile › Settings › Export and then here Restore from file.')}
         </div>
 
         <button className="btn ghost wide" onClick={onClose}>

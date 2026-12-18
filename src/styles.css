@@ -1320,3 +1320,8 @@ input:-webkit-autofill-strong-password, input:-webkit-autofill-and-obscured { ba
 .hist-body strong { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hist-match { display: inline-flex; align-items: center; gap: 5px; color: var(--accent); font-weight: 600; }
 .settings-backup { margin-top: 6px; }
+
+.settings-backup .backup { margin-top: 4px; }
+.hist-backup-link { display: flex; flex-direction: row; align-items: center; gap: 14px; text-align: left; margin-top: 18px; }
+.hist-backup-link .hist-body { flex: 1; }
+.hist-go { color: var(--muted); flex-shrink: 0; }

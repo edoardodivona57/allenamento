@@ -101,7 +101,7 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
       return
     }
     const textContent = await file.text()
-    // Un backup completo NON sostituisce i dati da qui (si fa da Storico → Ripristina):
+    // Un backup completo NON sostituisce i dati da qui (si fa da Impostazioni → Ripristina):
     // come per i link di Drive, si sceglie quale programma aggiungere.
     if (!parseBackup(textContent) && file.size > MAX_SHEET_BYTES) {
       setError(tr('Il file è troppo grande per essere una scheda di Gym Bro (massimo 1 MB).', 'The file is too large to be a Gym Bro program (max 1 MB).'))

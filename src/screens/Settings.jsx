@@ -34,6 +34,10 @@ export default function Settings({ data, setData, onBack }) {
     <>
       <SubHeader title={tr('Impostazioni', 'Settings')} onBack={onBack} />
 
+      <div className="settings-backup">
+        <BackupSection data={data} setData={setData} />
+      </div>
+
       <h2 className="section-title">{tr('Lingua', 'Language')}</h2>
       <div className="card settings-card">
         {LANGS.map((l) => (
@@ -111,10 +115,6 @@ export default function Settings({ data, setData, onBack }) {
             <b className="settings-date">{fmtDate(SAMPLE, { hour: '2-digit', minute: '2-digit' })}</b>
           </div>
         </div>
-      </div>
-
-      <div className="settings-backup">
-        <BackupSection data={data} setData={setData} />
       </div>
     </>
   )

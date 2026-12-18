@@ -191,7 +191,7 @@ export function autoCloseIfIdle(data, now = Date.now()) {
   }
 }
 
-// Backup automatico interno: attivo di default, disattivabile dallo Storico
+// Backup automatico interno: attivo di default, disattivabile dalle Impostazioni
 export const autoBackupOn = (data) => data.settings?.autoBackup !== false
 
 // Promemoria backup: dopo 14 giorni senza backup (da quando ci sono allenamenti salvati)

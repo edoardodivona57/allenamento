@@ -1,6 +1,7 @@
 import { tr, fmtDate } from '../i18n.js'
 import { useMemo, useState } from 'react'
-import { ChartLine, ChevronDown, Search, X, Dumbbell } from 'lucide-react'
+import { ChartLine, ChevronDown, ChevronRight, Search, X, Dumbbell, ShieldCheck } from 'lucide-react'
+import { useDrive } from '../drive.js'
 import { formatDuration } from '../store.js'
 import { exName } from '../exercises.js'
 import { BackupReminder } from '../components.jsx'
@@ -20,6 +21,7 @@ export default function History({ data, setData, go }) {
   const [open, setOpen] = useState({})
 
   const history = data.history
+  const onDrive = !!useDrive().folderId
   const programs = useMemo(() => {
     const m = new Map()
     for (const w of history) m.set(w.programName, (m.get(w.programName) || 0) + 1)
@@ -194,6 +196,17 @@ export default function History({ data, setData, go }) {
           )
         })}
       </div>
+
+      <button className="card hist-backup-link" onClick={() => go('settings')}>
+        <span className="backup-ic"><ShieldCheck size={20} strokeWidth={2} aria-hidden /></span>
+        <span className="hist-body">
+          <strong>{tr('Backup e Google Drive', 'Backup and Google Drive')}</strong>
+          <span className="muted small">
+            {onDrive ? tr('Drive collegato · gestisci in Impostazioni', 'Drive connected · manage in Settings') : tr('Esporta, ripristina e collega Drive in Impostazioni', 'Export, restore and connect Drive in Settings')}
+          </span>
+        </span>
+        <ChevronRight className="hist-go" size={20} strokeWidth={2.2} aria-hidden />
+      </button>
     </>
   )
 }

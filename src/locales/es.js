@@ -689,7 +689,7 @@ export default {
   "Ripristina da file": "Restaurar desde archivo",
   "Il file si chiama gym-bro-backup.json: di solito è in File › Sul mio iPhone › Gym Bro, oppure in File › Download.": "El archivo se llama gym-bro-backup.json: suele estar en Archivos › En mi iPhone › Gym Bro, o en Archivos › Descargas.",
   "Importante su iPhone:": "Importante en iPhone:",
-  "Safari e ogni icona sulla Home hanno una memoria separata. Usa sempre la stessa icona e non eliminarla: eliminandola si cancellano anche i dati. Per passare i dati da Safari all'app, in Safari fai Storico › Esporta e poi qui Ripristina da file.": "Safari y cada icono de la pantalla de inicio tienen una memoria separada. Usa siempre el mismo icono y no lo borres: al borrarlo también se borran los datos. Para pasar los datos de Safari a la app, en Safari ve a Historial › Exportar y luego aquí Restaurar desde archivo.",
+  "Safari e ogni icona sulla Home hanno una memoria separata. Usa sempre la stessa icona e non eliminarla: eliminandola si cancellano anche i dati. Per passare i dati da Safari all'app, in Safari fai Profilo › Impostazioni › Esporta e poi qui Ripristina da file.": "Safari y cada icono de la pantalla de inicio tienen una memoria separada. Usa siempre el mismo icono y no lo borres: al borrarlo también se borran los datos. Para pasar los datos de Safari a la app, en Safari ve a Perfil › Ajustes › Exportar y luego aquí Restaurar desde archivo.",
   "Inizia da zero": "Empezar de cero",
   "Allenamento non trovato.": "Entrenamiento no encontrado.",
   "Torna allo storico": "Volver al historial",
@@ -720,4 +720,7 @@ export default {
   "Tutti": "Todos",
   "{0} allenamenti trovati": "{0} entrenamientos encontrados",
   "{0} esercizi": "{0} ejercicios",
+  "Backup e Google Drive": "Copia de seguridad y Google Drive",
+  "Drive collegato · gestisci in Impostazioni": "Drive conectado · gestiona en Ajustes",
+  "Esporta, ripristina e collega Drive in Impostazioni": "Exporta, restaura y conecta Drive en Ajustes",
 }

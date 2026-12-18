@@ -682,7 +682,7 @@ export default {
   "Ripristina da file": "Restaurer depuis un fichier",
   "Il file si chiama gym-bro-backup.json: di solito è in File › Sul mio iPhone › Gym Bro, oppure in File › Download.": "Le fichier s'appelle gym-bro-backup.json : il est en général dans Fichiers › Sur mon iPhone › Gym Bro, ou dans Fichiers › Téléchargements.",
   "Importante su iPhone:": "Important sur iPhone :",
-  "Safari e ogni icona sulla Home hanno una memoria separata. Usa sempre la stessa icona e non eliminarla: eliminandola si cancellano anche i dati. Per passare i dati da Safari all'app, in Safari fai Storico › Esporta e poi qui Ripristina da file.": "Safari et chaque icône de l'écran d'accueil ont un stockage séparé. Utilise toujours la même icône et ne la supprime pas : en la supprimant, tu effaces aussi les données. Pour passer les données de Safari à l'app, dans Safari va dans Historique › Exporter puis ici Restaurer depuis un fichier.",
+  "Safari e ogni icona sulla Home hanno una memoria separata. Usa sempre la stessa icona e non eliminarla: eliminandola si cancellano anche i dati. Per passare i dati da Safari all'app, in Safari fai Profilo › Impostazioni › Esporta e poi qui Ripristina da file.": "Safari et chaque icône de l'écran d'accueil ont un stockage séparé. Utilise toujours la même icône et ne la supprime pas : en la supprimant, tu effaces aussi les données. Pour passer les données de Safari à l'app, dans Safari va dans Profil › Réglages › Exporter puis ici Restaurer depuis un fichier.",
   "Inizia da zero": "Partir de zéro",
   "Allenamento non trovato.": "Entraînement introuvable.",
   "Torna allo storico": "Retour à l'historique",
@@ -713,4 +713,7 @@ export default {
   "Tutti": "Tous",
   "{0} allenamenti trovati": "{0} séances trouvées",
   "{0} esercizi": "{0} exercices",
+  "Backup e Google Drive": "Sauvegarde et Google Drive",
+  "Drive collegato · gestisci in Impostazioni": "Drive connecté · gérer dans Réglages",
+  "Esporta, ripristina e collega Drive in Impostazioni": "Exporter, restaurer et connecter Drive dans Réglages",
 }

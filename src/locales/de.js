@@ -692,7 +692,7 @@ export default {
   "Ripristina da file": "Aus Datei wiederherstellen",
   "Il file si chiama gym-bro-backup.json: di solito è in File › Sul mio iPhone › Gym Bro, oppure in File › Download.": "Die Datei heißt gym-bro-backup.json: Meist liegt sie in Dateien › Auf meinem iPhone › Gym Bro oder in Dateien › Downloads.",
   "Importante su iPhone:": "Wichtig auf dem iPhone:",
-  "Safari e ogni icona sulla Home hanno una memoria separata. Usa sempre la stessa icona e non eliminarla: eliminandola si cancellano anche i dati. Per passare i dati da Safari all'app, in Safari fai Storico › Esporta e poi qui Ripristina da file.": "Safari und jedes Symbol auf dem Home-Bildschirm haben einen eigenen Speicher. Nutze immer dasselbe Symbol und lösche es nicht: Dabei werden auch die Daten gelöscht. Um Daten von Safari in die App zu holen, geh in Safari auf Verlauf › Exportieren und hier dann auf Aus Datei wiederherstellen.",
+  "Safari e ogni icona sulla Home hanno una memoria separata. Usa sempre la stessa icona e non eliminarla: eliminandola si cancellano anche i dati. Per passare i dati da Safari all'app, in Safari fai Profilo › Impostazioni › Esporta e poi qui Ripristina da file.": "Safari und jedes Symbol auf dem Home-Bildschirm haben einen eigenen Speicher. Nutze immer dasselbe Symbol und lösche es nicht: Dabei werden auch die Daten gelöscht. Um Daten von Safari in die App zu holen, geh in Safari auf Profil › Einstellungen › Exportieren und hier dann auf Aus Datei wiederherstellen.",
   "Inizia da zero": "Von vorn beginnen",
   "Allenamento non trovato.": "Training nicht gefunden.",
   "Torna allo storico": "Zurück zum Verlauf",
@@ -723,4 +723,7 @@ export default {
   "Tutti": "Alle",
   "{0} allenamenti trovati": "{0} Trainings gefunden",
   "{0} esercizi": "{0} Übungen",
+  "Backup e Google Drive": "Backup und Google Drive",
+  "Drive collegato · gestisci in Impostazioni": "Drive verbunden · in den Einstellungen verwalten",
+  "Esporta, ripristina e collega Drive in Impostazioni": "Exportieren, wiederherstellen und Drive verbinden in den Einstellungen",
 }
