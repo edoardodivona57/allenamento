@@ -239,7 +239,7 @@ function ExercisePage({ ex, index, total, history, deload, ss, ssNames, onChange
       {ss?.size > 1 && (
         <div className="ss-banner">
           <span className="ss-badge">
-            <Link2 size={14} strokeWidth={2.4} aria-hidden /> {tr('Superserie', 'Superset')} {ss.letter}
+            <Link2 size={14} strokeWidth={2.4} aria-hidden /> {tr('Superset', 'Superset')} {ss.letter}
           </span>
           <div className="ss-seq">
             {ssNames.map((n, k) => (
@@ -495,7 +495,7 @@ export default function Session({ data, setData, go }) {
   const autoRest = data.settings?.autoRest !== false // attivo di default
   const total = w.exercises.length
   const ssInfo = supersetInfo(w.exercises)
-  // Recupero da usare dopo l'esercizio i: in superserie è quello dell'ultimo esercizio del giro
+  // Recupero da usare dopo l'esercizio i: in superset è quello dell'ultimo esercizio del giro
   const restAfter = (i) => {
     const g = ssInfo[i]?.group || [i]
     return Number(w.exercises[g[g.length - 1]]?.rest) || 0
@@ -607,7 +607,7 @@ export default function Session({ data, setData, go }) {
               ssNames={(ssInfo[i]?.group || []).map((j) => exName(w.exercises[j].name))}
               onSetDone={() => {
                 const info = ssInfo[i]
-                // in superserie: niente recupero tra gli esercizi, solo alla fine del giro
+                // in superset: niente recupero tra gli esercizi, solo alla fine del giro
                 if (info.size > 1 && info.pos < info.size - 1) return
                 if (autoRest) timer.start(restAfter(i))
               }}

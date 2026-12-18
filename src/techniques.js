@@ -1,8 +1,8 @@
-// Tecniche di intensità: superserie e drop set.
+// Tecniche di intensità: superset e drop set.
 //
 // Programma (esercizio):
-//   superset: true  → l'esercizio è unito in superserie al precedente dello stesso giorno.
-//                     Una superserie è una sequenza di esercizi consecutivi uniti così.
+//   superset: true  → l'esercizio è unito in superset al precedente dello stesso giorno.
+//                     Un superset è una sequenza di esercizi consecutivi uniti così.
 //   drops: N        → numero di riduzioni di peso (0 = nessun drop set)
 //   dropOn: 'last' | 'from' | 'all' → drop set solo sull'ultima serie (default), dalla serie dropFrom in poi, o su tutte
 //   dropFrom: 2     → con dropOn 'from', prima serie (da 1) che ha i drop
@@ -103,7 +103,7 @@ export function setText(s) {
   return d.length ? `${main} ↘ ${d.join(' ↘ ')}` : main
 }
 
-// ---------- Superserie ----------
+// ---------- Superset ----------
 
 // Gruppi di esercizi consecutivi: [[0], [1, 2], [3]]. Funziona sia per il programma sia per l'allenamento.
 export function groupsOf(exercises) {
@@ -115,7 +115,7 @@ export function groupsOf(exercises) {
   return groups
 }
 
-// Per ogni esercizio: { group, pos, size, letter } — letter = lettera della superserie (A, B…) solo se size > 1
+// Per ogni esercizio: { group, pos, size, letter } — letter = lettera del superset (A, B…) solo se size > 1
 export function supersetInfo(exercises) {
   const info = []
   let n = 0
@@ -126,8 +126,8 @@ export function supersetInfo(exercises) {
   return info
 }
 
-// Prossimo esercizio da fare in una superserie dopo idx: il successivo del gruppo che ha ancora serie,
-// ripartendo dal primo. null se la superserie è finita.
+// Prossimo esercizio da fare in un superset dopo idx: il successivo del gruppo che ha ancora serie,
+// ripartendo dal primo. null se il superset è finita.
 export function nextInSuperset(exercises, idx) {
   const info = supersetInfo(exercises)[idx]
   if (!info || info.size < 2) return null
