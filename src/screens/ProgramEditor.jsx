@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, GripVertical, Layers, Link2, Share, Timer, TrendingDown, Unlink2, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, GripVertical, Layers, Link2, Pencil, Share, Timer, TrendingDown, Unlink2, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { uid, mesoWeek } from '../store.js'
 import { EXERCISE_LIBRARY, MUSCLES, musclesOf } from '../exercises.js'
@@ -7,6 +7,9 @@ import ShareSheet from './ShareSheet.jsx'
 import { SubHeader } from '../components.jsx'
 import { ConfirmSheet, SwipeRow } from '../swipe.jsx'
 import { DROP_PCT_OPTIONS, DEFAULT_DROP_PCT, BACKOFF_PCT_OPTIONS, DEFAULT_BACKOFF_PCT, dropCount, dropStart, isBackoff, supersetInfo } from '../techniques.js'
+
+// Lunghezza massima del nome di un giorno (es. "Push - Petto e spalle")
+const DAY_NAME_MAX = 30
 
 const move = (arr, i, dir) => {
   const j = i + dir
@@ -639,7 +642,7 @@ export default function ProgramEditor({ data, setData, go, programId }) {
       <div className="day-tabs">
         {program.days.map((d) => (
           <button key={d.id} className={d.id === day?.id ? 'day-tab active' : 'day-tab'} onClick={() => setDayId(d.id)}>
-            {d.name || 'Senza nome'}
+            <span className="day-tab-name">{d.name || 'Senza nome'}</span>
             <span className="count">{d.exercises.length}</span>
           </button>
         ))}
@@ -651,12 +654,21 @@ export default function ProgramEditor({ data, setData, go, programId }) {
       {day ? (
         <div className="day-panel">
           <div className="day-name-row">
-            <input
-              className="day-name-input grow"
-              value={day.name}
-              placeholder="Nome del giorno"
-              onChange={(e) => updateDay(day.id, (d) => ({ ...d, name: e.target.value }))}
-            />
+            <label className="day-name-field grow">
+              <input
+                className="day-name-input"
+                value={day.name}
+                maxLength={DAY_NAME_MAX}
+                placeholder="Nome del giorno"
+                aria-label="Nome del giorno"
+                onChange={(e) => updateDay(day.id, (d) => ({ ...d, name: e.target.value }))}
+                onBlur={(e) => {
+                  const clean = e.target.value.trim().replace(/\s+/g, ' ')
+                  if (clean !== day.name) updateDay(day.id, (d) => ({ ...d, name: clean }))
+                }}
+              />
+              <Pencil className="day-name-pencil" size={16} strokeWidth={2} aria-hidden />
+            </label>
             <span className="muted small">
               {day.exercises.length} esercizi · {totalSets} serie
             </span>

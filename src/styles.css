@@ -37,7 +37,7 @@ body {
   background-attachment: fixed;
   min-height: 100dvh;
 }
-h1 { font-size: 32px; margin: 0; letter-spacing: -0.02em; font-weight: 800; }
+h1 { overflow-wrap: anywhere; font-size: 32px; margin: 0; letter-spacing: -0.02em; font-weight: 800; }
 h2 { margin: 0; letter-spacing: -0.01em; }
 button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
 button:active { transform: scale(0.97); }
@@ -203,7 +203,7 @@ button.card:active { background: var(--surface-2); }
   display: grid; place-items: center; font-size: 14px; flex-shrink: 0;
   box-shadow: 0 6px 16px rgba(255, 90, 100, 0.3);
 }
-.day-card strong { font-size: 18px; }
+.day-card strong { font-size: 18px; overflow-wrap: anywhere; }
 .resume {
   background: linear-gradient(135deg, rgba(255, 138, 61, 0.22), rgba(255, 79, 123, 0.18));
   border-color: rgba(255, 122, 61, 0.35);
@@ -215,7 +215,7 @@ button.card:active { background: var(--surface-2); }
 @keyframes pulse { 50% { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0.05); } }
 .resume-main { display: flex; align-items: center; gap: 12px; }
 .resume-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.resume-day { font-size: 22px; letter-spacing: -0.01em; }
+.resume-day { font-size: 22px; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .resume-prog { font-size: 14px; color: #e3c9c0; }
 .resume-btn {
   white-space: nowrap; flex-shrink: 0;
@@ -281,12 +281,18 @@ button.card:active { background: var(--surface-2); }
   color: var(--muted);
   white-space: nowrap;
 }
+.day-tab { display: inline-flex; align-items: center; max-width: 220px; }
+.day-tab-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .day-tab .count { opacity: 0.6; font-weight: 500; margin-left: 4px; }
 .day-tab.active { background: var(--grad); color: #fff; box-shadow: 0 6px 16px rgba(255, 90, 100, 0.28); }
 .day-tab.add { background: transparent; border: 1.5px dashed var(--surface-3); }
 
 .day-panel { display: flex; flex-direction: column; gap: 12px; }
-.day-name-row { display: flex; align-items: center; gap: 8px; }
+.day-name-row { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+.day-name-field { display: flex; align-items: center; gap: 8px; min-width: 0; cursor: text; }
+.day-name-field .day-name-input { flex: 1; min-width: 0; text-overflow: ellipsis; }
+.day-name-pencil { flex-shrink: 0; color: var(--muted); }
+.day-name-field:focus-within .day-name-pencil { color: var(--text); }
 .day-name-input { font-size: 20px; font-weight: 700; background: transparent; padding: 6px 0; border: 0; border-radius: 0; }
 .day-name-input:focus { background: transparent; border: 0; }
 .day-menu { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -376,7 +382,7 @@ button.card:active { background: var(--surface-2); }
   padding: calc(var(--safe-top) + 10px) 16px 6px;
 }
 .session-title { flex: 1; display: flex; flex-direction: column; align-items: center; line-height: 1.25; min-width: 0; }
-.session-title strong { font-size: 17px; }
+.session-title strong { font-size: 17px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .progress-ring {
   font-size: 12px; font-weight: 700; color: var(--muted);
   padding: 6px 10px; border-radius: 999px; background: var(--surface-2);
