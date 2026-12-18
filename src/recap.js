@@ -57,10 +57,17 @@ export function periodLabel(p) {
 
 // Serie per muscolo di un allenamento: dirette (muscolo primario) e indirette (secondario), drop compresi.
 // stim = dirette + indirette × 0,5 (stessa regola della dashboard Analisi)
+// Serie di un esercizio per il recap. Se nell'allenamento nessuna serie è stata spuntata (per esempio una seduta
+// registrata dopo, inserendo solo i pesi), contano le serie con peso o ripetizioni inseriti.
+const anyDone = (w) => (w.exercises || []).some((e) => effectiveSets(e) > 0)
+const setsOf = (w, e, done = anyDone(w)) =>
+  done ? effectiveSets(e) : e.setsLog.filter((s) => String(s.weight ?? '') !== '' || String(s.reps ?? '') !== '').length
+
 export function workoutMuscles(w) {
   const out = {}
+  const done = anyDone(w)
   for (const e of w.exercises || []) {
-    const n = effectiveSets(e)
+    const n = setsOf(w, e, done)
     if (!n) continue
     const m = musclesOf(e)
     for (const id of m.primary) (out[id] ||= { direct: 0, indirect: 0 }).direct += n
@@ -84,8 +91,8 @@ export function mainMuscles(w, max = 3) {
     .map(([id]) => id)
 }
 
-const finished = (history) =>
-  history.filter((w) => w.startedAt && w.exercises?.some((e) => effectiveSets(e) > 0))
+// Ogni allenamento salvato nello storico conta come giorno di allenamento, anche senza serie spuntate
+const finished = (history) => history.filter((w) => w.startedAt && w.exercises)
 
 // Recupero stimato necessario dopo una seduta, in ore, in base a quanto è stato colpito il muscolo.
 // Riferimenti: la sintesi proteica resta alta 24-48 h in chi è allenato (Damas 2015, MacDougall 1995);
@@ -97,7 +104,8 @@ export function recoveryStatus(history, now = new Date()) {
   const out = []
   const since = now - 7 * DAY
   const seen = new Set()
-  for (const w of finished(history)) {
+  const recent = finished(history).sort((a, b) => new Date(b.startedAt) - new Date(a.startedAt))
+  for (const w of recent) {
     const t = new Date(w.finishedAt || w.startedAt)
     if (t < since) break
     for (const [id, v] of Object.entries(workoutMuscles(w))) {
@@ -167,7 +175,7 @@ export function recap(history, p, now = new Date()) {
     trainedDays: Object.keys(days).length,
     restDays: Math.max(0, elapsedDays - Object.keys(days).length),
     elapsedDays,
-    totalSets: inP.reduce((a, { w }) => a + w.exercises.reduce((b, e) => b + effectiveSets(e), 0), 0),
+    totalSets: inP.reduce((a, { w }) => a + w.exercises.reduce((b, e) => b + setsOf(w, e), 0), 0),
     weeks,
     muscles: list,
   }
