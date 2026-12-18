@@ -5,6 +5,7 @@ import { EXERCISE_LIBRARY, MUSCLES, musclesOf } from '../exercises.js'
 import Analysis from './Analysis.jsx'
 import ShareSheet from './ShareSheet.jsx'
 import { SubHeader } from '../components.jsx'
+import { ConfirmSheet, SwipeRow } from '../swipe.jsx'
 import { DROP_PCT_OPTIONS, DEFAULT_DROP_PCT, BACKOFF_PCT_OPTIONS, DEFAULT_BACKOFF_PCT, dropCount, dropStart, isBackoff, supersetInfo } from '../techniques.js'
 
 const move = (arr, i, dir) => {
@@ -105,6 +106,7 @@ function useDragReorder(onDrop) {
     const s = {
       from: i,
       to: i,
+      startX: e.clientX,
       startY: e.clientY,
       clientY: e.clientY,
       startScroll: window.scrollY,
@@ -113,7 +115,8 @@ function useDragReorder(onDrop) {
     s.onMove = (ev) => {
       s.clientY = ev.clientY
       if (!s.active) {
-        if (Math.abs(ev.clientY - s.startY) > MOVE_TOLERANCE) end(false) // è uno scroll
+        // è uno scroll o uno swipe per eliminare
+        if (Math.abs(ev.clientY - s.startY) > MOVE_TOLERANCE || Math.abs(ev.clientX - s.startX) > MOVE_TOLERANCE) end(false)
         return
       }
       compute()
@@ -512,6 +515,7 @@ export default function ProgramEditor({ data, setData, go, programId }) {
   const [editing, setEditing] = useState(null)
   const [tab, setTab] = useState('scheda')
   const [sharing, setSharing] = useState(false)
+  const [asking, setAsking] = useState(null) // richiesta di conferma eliminazione
 
   const knownNames = useMemo(() => {
     const used = data.programs.flatMap((p) => p.days.flatMap((d) => d.exercises.map((e) => e.name)))
@@ -551,7 +555,6 @@ export default function ProgramEditor({ data, setData, go, programId }) {
     setDayId(nd.id)
   }
   const removeDay = () => {
-    if (!confirm(`Eliminare "${day.name}" e i suoi esercizi?`)) return
     const next = program.days[dayIndex + 1] || program.days[dayIndex - 1]
     update((p) => ({ ...p, days: p.days.filter((d) => d.id !== day.id) }))
     setDayId(next?.id ?? null)
@@ -583,7 +586,6 @@ export default function ProgramEditor({ data, setData, go, programId }) {
   dropRef.current = (from, to) => updateDay(day.id, (d) => ({ ...d, exercises: reorderExercises(d.exercises, from, to) }))
 
   const removeProgram = () => {
-    if (!confirm(`Eliminare il programma "${program.name}"? Lo storico degli allenamenti resta.`)) return
     setData((d) => ({ ...d, programs: d.programs.filter((p) => p.id !== programId) }))
     go('programs')
   }
@@ -685,6 +687,16 @@ export default function ProgramEditor({ data, setData, go, programId }) {
                   </button>
                 )}
                 {inGroup && ss.pos === 0 && <div className="ss-label">Superserie {ss.letter} · senza recupero tra gli esercizi</div>}
+                <SwipeRow
+                  disabled={!!drag.view}
+                  onDelete={() =>
+                    setAsking({
+                      title: `Eliminare "${ex.name || 'Esercizio'}"?`,
+                      message: `Lo togli da ${day.name || 'questo giorno'}. Lo storico degli allenamenti resta.`,
+                      run: () => deleteExercise(ex.id),
+                    })
+                  }
+                >
                 <button
                   className="ex-row"
                   onPointerDown={drag.start(i)}
@@ -727,13 +739,14 @@ export default function ProgramEditor({ data, setData, go, programId }) {
                   </div>
                   <span className="chev"><ChevronRight size={18} strokeWidth={2.2} aria-hidden /></span>
                 </button>
+                </SwipeRow>
               </div>
             )
           })}
 
           {day.exercises.length > 1 && (
             <p className="drag-hint">
-              <GripVertical size={14} strokeWidth={2.2} aria-hidden /> Tieni premuto un esercizio e trascinalo per spostarlo
+              <GripVertical size={14} strokeWidth={2.2} aria-hidden /> Tieni premuto per spostare · scorri a sinistra per eliminare
             </p>
           )}
 
@@ -767,7 +780,16 @@ export default function ProgramEditor({ data, setData, go, programId }) {
             <button className="btn small ghost" onClick={duplicateDay}>
               ⧉ Duplica giorno
             </button>
-            <button className="btn small danger-text" onClick={removeDay}>
+            <button
+              className="btn small danger-text"
+              onClick={() =>
+                setAsking({
+                  title: `Eliminare "${day.name || 'Senza nome'}"?`,
+                  message: `Il giorno e i suoi ${day.exercises.length} esercizi vengono tolti dal programma. Lo storico degli allenamenti resta.`,
+                  run: removeDay,
+                })
+              }
+            >
               Elimina giorno
             </button>
           </div>
@@ -778,7 +800,17 @@ export default function ProgramEditor({ data, setData, go, programId }) {
 
       <MesoCard program={program} update={update} />
 
-      <button className="btn danger-text wide" onClick={removeProgram} style={{ marginTop: 24 }}>
+      <button
+        className="btn danger-text wide"
+        style={{ marginTop: 24 }}
+        onClick={() =>
+          setAsking({
+            title: `Eliminare "${program.name || 'Programma'}"?`,
+            message: 'Il programma viene tolto. Lo storico degli allenamenti resta.',
+            run: removeProgram,
+          })
+        }
+      >
         Elimina programma
       </button>
       </>
@@ -792,10 +824,20 @@ export default function ProgramEditor({ data, setData, go, programId }) {
           knownNames={knownNames}
           onSave={saveExercise}
           canSuperset={editing.isNew ? day.exercises.length > 0 : day.exercises.findIndex((e) => e.id === editing.exercise.id) > 0}
-          onDelete={() => deleteExercise(editing.exercise.id)}
+          onDelete={() =>
+            setAsking({
+              title: `Eliminare "${editing.exercise.name || 'Esercizio'}"?`,
+              message: `Lo togli da ${day.name || 'questo giorno'}. Lo storico degli allenamenti resta.`,
+              run: () => deleteExercise(editing.exercise.id),
+            })
+          }
           onMove={(dir) => moveExercise(editing.exercise.id, dir)}
           onClose={() => setEditing(null)}
         />
+      )}
+
+      {asking && (
+        <ConfirmSheet title={asking.title} message={asking.message} onConfirm={asking.run} onClose={() => setAsking(null)} />
       )}
     </>
   )
