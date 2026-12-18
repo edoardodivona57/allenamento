@@ -20,7 +20,8 @@ export default function Train({ data, setData, go }) {
   }
 
   // Ultima volta che è stato fatto ogni giorno del programma
-  const lastDone = (day) => history.find((w) => w.dayId === day.id)
+  const lastDone = (day) =>
+    history.filter((w) => w.dayId === day.id).reduce((m, w) => (!m || w.startedAt > m.startedAt ? w : m), null)
 
   return (
     <>
