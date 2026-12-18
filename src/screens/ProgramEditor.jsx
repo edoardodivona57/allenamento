@@ -10,6 +10,7 @@ import { DROP_PCT_OPTIONS, DEFAULT_DROP_PCT, BACKOFF_PCT_OPTIONS, DEFAULT_BACKOF
 
 // Lunghezza massima del nome di un giorno (es. "Push - Petto e spalle")
 const DAY_NAME_MAX = 30
+const PROGRAM_NAME_MAX = 40
 
 const move = (arr, i, dir) => {
   const j = i + dir
@@ -611,12 +612,21 @@ export default function ProgramEditor({ data, setData, go, programId }) {
       />
       {sharing && <ShareSheet program={program} onClose={() => setSharing(false)} />}
 
-      <input
-        className="title-input"
-        value={program.name}
-        onChange={(e) => update((p) => ({ ...p, name: e.target.value }))}
-        placeholder="Nome del programma"
-      />
+      <label className="day-name-field">
+        <input
+          className="title-input"
+          value={program.name}
+          maxLength={PROGRAM_NAME_MAX}
+          aria-label="Nome del programma"
+          onChange={(e) => update((p) => ({ ...p, name: e.target.value }))}
+          onBlur={(e) => {
+            const clean = e.target.value.trim().replace(/\s+/g, ' ')
+            if (clean !== program.name) update((p) => ({ ...p, name: clean }))
+          }}
+          placeholder="Nome del programma"
+        />
+        <Pencil className="day-name-pencil" size={18} strokeWidth={2} aria-hidden />
+      </label>
 
       <div className="segmented">
         <button className={tab === 'scheda' ? 'on' : ''} onClick={() => setTab('scheda')}>
