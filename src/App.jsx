@@ -8,6 +8,8 @@ import Session from './screens/Session.jsx'
 import History from './screens/History.jsx'
 import WorkoutDetail from './screens/WorkoutDetail.jsx'
 import Profile from './screens/Profile.jsx'
+import Settings from './screens/Settings.jsx'
+import { prefsOf, setPrefs } from './i18n.js'
 import Compare from './screens/Compare.jsx'
 import Recap from './screens/Recap.jsx'
 import ImportSheet from './screens/ImportSheet.jsx'
@@ -25,6 +27,7 @@ const TABS = [
 
 export default function App() {
   const [data, setData] = useData()
+  setPrefs(prefsOf(data))
   // view: { name, ...params }
   // Dopo un aggiornamento riapro la stessa schermata (salvata da reloadApp)
   const [view, setView] = useState(() => {
@@ -230,13 +233,16 @@ export default function App() {
       content = <Recap data={data} go={go} initial={view} />
       break
     case 'profile':
-      content = <Profile data={data} setData={setData} />
+      content = <Profile data={data} setData={setData} go={go} />
+      break
+    case 'settings':
+      content = <Settings data={data} setData={setData} onBack={() => go('profile')} />
       break
     default:
       content = <Train data={data} setData={setData} go={go} />
   }
 
-  const activeTab = { program: 'programs', compare: 'programs', workout: view.back?.name === 'train' || view.back?.name === 'recap' ? 'train' : 'history', recap: 'train' }[view.name] || view.name
+  const activeTab = { program: 'programs', compare: 'programs', workout: view.back?.name === 'train' || view.back?.name === 'recap' ? 'train' : 'history', recap: 'train', settings: 'profile' }[view.name] || view.name
 
   return (
     <div className="app">

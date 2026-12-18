@@ -1268,3 +1268,18 @@ input:-webkit-autofill-strong-password, input:-webkit-autofill-and-obscured { ba
 .drive-share { gap: 8px; }
 .head-with-info { display: flex; align-items: center; gap: 8px; }
 .share-short-note { display: flex; gap: 6px; align-items: flex-start; } .share-short-note svg { flex: none; margin-top: 2px; }
+
+/* ============ Impostazioni ============ */
+.settings-card { padding: 4px 16px; gap: 0; }
+.settings-row { display: flex; align-items: center; gap: 12px; padding: 14px 0; width: 100%; text-align: left; }
+.settings-row + .settings-row { border-top: 1px solid var(--hairline); }
+.settings-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.settings-text strong { font-size: 16px; font-weight: 700; }
+.settings-check { color: var(--accent); display: inline-flex; }
+.settings-seg { width: 124px; flex-shrink: 0; background: var(--surface-2); padding: 3px; gap: 2px; border-radius: 12px; }
+.settings-seg button { border-radius: 10px; }
+.settings-example { border-top: 1px solid var(--hairline); padding: 14px 0; display: flex; flex-direction: column; gap: 8px; }
+.settings-example-row { display: flex; justify-content: space-between; font-size: 15px; }
+.settings-example-row b { font-family: var(--font-num); font-size: 18px; font-weight: 700; }
+.header-gear { position: absolute; top: 0; right: 0; }
+.page-header.stacked.with-gear { position: relative; padding-right: 52px; }

@@ -1,4 +1,4 @@
-import { List, Camera, Plus, X, Lock } from 'lucide-react'
+import { List, Camera, Plus, X, Lock, Settings as Gear } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { uid, formatDate } from '../store.js'
 import { InfoSheet, Sparkline, smoothPath } from './Analysis.jsx'
@@ -298,7 +298,7 @@ function MetricDetail({ metric, list, onBack, onEdit }) {
   )
 }
 
-export default function Profile({ data, setData }) {
+export default function Profile({ data, setData, go }) {
   const profile = data.profile || {}
   const list = [...(data.measurements || [])].sort((a, b) => (a.date < b.date ? 1 : -1))
   const [editing, setEditing] = useState(null)
@@ -364,8 +364,11 @@ export default function Profile({ data, setData }) {
 
   return (
     <>
-      <header className="page-header stacked">
+      <header className="page-header stacked with-gear">
         <h1>Profilo</h1>
+        <button className="sq-btn header-gear" onClick={() => go('settings')} aria-label="Impostazioni">
+          <Gear size={21} strokeWidth={2.1} aria-hidden />
+        </button>
         <div className="muted sub">Dati personali e misure corporee</div>
       </header>
 
