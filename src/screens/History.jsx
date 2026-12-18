@@ -1,61 +1,80 @@
-import { tr, locale, fmtDate } from '../i18n.js'
-import { useEffect, useRef, useState } from 'react'
-import { listSnapshots } from '../autoBackup.js'
-import { FbIcon } from '../icons.jsx'
-import { Download, Upload, ShieldCheck, ChartLine, History as HistoryIc } from 'lucide-react'
-import { EXERCISE_FEEDBACK, findFeedback, formatDate, formatDuration, exportBackup, autoBackupOn, daysSince, parseBackup, confirmRestore } from '../store.js'
+import { tr, fmtDate } from '../i18n.js'
+import { useMemo, useState } from 'react'
+import { ChartLine, ChevronDown, Search, X, Dumbbell } from 'lucide-react'
+import { formatDuration } from '../store.js'
+import { exName } from '../exercises.js'
 import { BackupReminder } from '../components.jsx'
-import DriveCard from './DriveCard.jsx'
-import { useDrive } from '../drive.js'
+
+const monthKey = (iso) => {
+  const d = new Date(iso)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
 export default function History({ data, setData, go }) {
-  const fileInput = useRef(null)
+  const [prog, setProg] = useState(null) // nome programma filtrato
+  const [day, setDay] = useState(null) // nome giorno filtrato
+  const [query, setQuery] = useState('')
+  const [searching, setSearching] = useState(false)
+  // mesi aperti a mano (il mese più recente è aperto da solo)
+  const [open, setOpen] = useState({})
 
-  const exportData = () => exportBackup(data, setData)
-  const autoOn = autoBackupOn(data)
-  const onDrive = !!useDrive().folderId
+  const history = data.history
+  const programs = useMemo(() => {
+    const m = new Map()
+    for (const w of history) m.set(w.programName, (m.get(w.programName) || 0) + 1)
+    return [...m.entries()]
+  }, [history])
+  // giorni del programma scelto (o dell'unico programma)
+  const dayProg = prog || (programs.length === 1 ? programs[0][0] : null)
+  const days = useMemo(() => {
+    if (!dayProg) return []
+    const m = new Map()
+    for (const w of history) if (w.programName === dayProg) m.set(w.dayName, (m.get(w.dayName) || 0) + 1)
+    return [...m.entries()]
+  }, [history, dayProg])
 
-  // Copie automatiche interne (aggiornate a ogni modifica)
-  const [snaps, setSnaps] = useState([])
-  const [showSnaps, setShowSnaps] = useState(false)
-  const [showWhere, setShowWhere] = useState(false)
-  useEffect(() => {
-    const t = setTimeout(() => listSnapshots().then(setSnaps), 2600)
-    return () => clearTimeout(t)
-  }, [data])
-  const restoreSnap = (snap) => {
-    const backup = parseBackup(JSON.stringify(snap.data))
-    if (!backup || !confirmRestore(backup)) return
-    setData(backup)
-    alert(tr('Copia ripristinata.', 'Copy restored.'))
+  const q = norm(query.trim())
+  const filtered = history.filter(
+    (w) =>
+      (!prog || w.programName === prog) &&
+      (!day || w.dayName === day) &&
+      (!q || w.exercises.some((e) => norm(exName(e.name)).includes(q) || norm(e.name).includes(q)))
+  )
+  const filtering = !!(prog || day || q)
+
+  const groups = []
+  for (const w of filtered) {
+    const k = monthKey(w.startedAt)
+    let g = groups[groups.length - 1]
+    if (!g || g.key !== k) groups.push((g = { key: k, items: [] }))
+    g.items.push(w)
   }
-  const snapLabel = (iso) =>
-    fmtDate(iso, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  const isOpen = (g, i) => (q ? true : open[g.key] ?? i === 0)
 
-  const importData = async (e) => {
-    const file = e.target.files[0]
-    e.target.value = ''
-    if (!file) return
-    const backup = parseBackup(await file.text())
-    if (!backup) {
-      alert(tr('Questo file non è un backup di Gym Bro. Scegli il file .json creato con "Esporta".', 'This file is not a Gym Bro backup. Choose the .json file created with "Export".'))
-      return
-    }
-    if (!confirmRestore(backup)) return
-    setData(backup)
-    alert(tr('Backup ripristinato.', 'Backup restored.'))
+  const pickProg = (p) => {
+    setProg(prog === p ? null : p)
+    setDay(null)
   }
-
 
   return (
     <>
-      <header className="page-header">
+      <header className="page-header hist-header">
         <h1>{tr('Storico', 'History')}</h1>
+        {history.length > 0 && (
+          <button
+            className={`sq-btn${searching || q ? ' on' : ''}`}
+            onClick={() => (searching ? (setSearching(false), setQuery('')) : setSearching(true))}
+            aria-label={tr('Cerca esercizio', 'Search exercise')}
+          >
+            <Search size={20} strokeWidth={2.2} aria-hidden />
+          </button>
+        )}
       </header>
 
       <BackupReminder data={data} setData={setData} />
 
-      {data.history.length === 0 && (
+      {history.length === 0 && (
         <div className="empty-state">
           <span className="empty-ic"><ChartLine size={26} strokeWidth={1.8} aria-hidden /></span>
           <strong>{tr('Nessuna sessione registrata', 'No sessions recorded')}</strong>
@@ -63,128 +82,118 @@ export default function History({ data, setData, go }) {
         </div>
       )}
 
-      <div className="list">
-        {data.history.map((w) => {
-          const sets = w.exercises.reduce((n, e) => n + e.setsLog.filter((s) => s.done).length, 0)
-          const icons = w.exercises.map((e) => findFeedback(EXERCISE_FEEDBACK, e.exerciseFeedback)?.id).filter(Boolean)
-          return (
-            <button key={w.id} className="card history-card" onClick={() => go('workout', { workoutId: w.id })}>
-              <div className="eyebrow">{formatDate(w.startedAt)}</div>
-              <strong>
-                {w.dayName} <span className="muted">· {w.programName}</span>
-              </strong>
-              <div className="muted small">
-                {sets} {tr('serie ·', 'sets ·')} {formatDuration(w.startedAt, w.finishedAt)} {icons.length > 0 && (
-                  <span className="inline-fb">
-                    ·{' '}
-                    {icons.map((id, i) => (
-                      <FbIcon key={i} id={id} size={13} />
-                    ))}
-                  </span>
-                )}
-              </div>
-            </button>
-          )
-        })}
-      </div>
-
-      <section className="backup">
-        <span className="eyebrow">{tr('Dati e backup', 'Data and backup')}</span>
-        <div className="backup-card">
-          <div className="backup-head">
-            <span className="backup-ic"><ShieldCheck size={20} strokeWidth={2} aria-hidden /></span>
-            <div>
-              <strong>{tr('Archivio locale', 'Local storage')}</strong>
-              <p className="muted small">
-                {data.settings?.lastBackupAt
-                  ? daysSince(data.settings.lastBackupAt) === 0 ? tr('Ultimo backup oggi', 'Last backup today') : tr('Ultimo backup {0} giorni fa', 'Last backup {0} days ago', [daysSince(data.settings.lastBackupAt)])
-                  : tr('Nessun backup eseguito', 'No backup yet')}
-                {' · '}{onDrive ? tr('copia anche su Google Drive', 'also copied to Google Drive') : tr('dati salvati solo su questo dispositivo', 'data saved only on this device')}
-              </p>
-            </div>
-          </div>
-          <div className="backup-actions">
-            <button className="btn small" onClick={exportData}>
-              <Download size={16} strokeWidth={2.2} aria-hidden /> {tr('Esporta', 'Export')}
-            </button>
-            <button className="btn small" onClick={() => fileInput.current.click()}>
-              <Upload size={16} strokeWidth={2.2} aria-hidden /> {tr('Ripristina', 'Restore')}
-            </button>
-          </div>
-          <input ref={fileInput} type="file" hidden onChange={importData} />
-          {data.settings?.lastBackupAt && (
-            <p className="muted small backup-note">{tr('Ultimo file esportato:', 'Last exported file:')} {snapLabel(data.settings.lastBackupAt)}</p>
+      {history.length > 0 && (
+        <div className="hist-filters">
+          {searching && (
+            <label className="hist-search">
+              <Search size={17} strokeWidth={2.2} aria-hidden />
+              <input
+                autoFocus
+                value={query}
+                placeholder={tr('Cerca un esercizio', 'Search an exercise')}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+              {query && (
+                <button onClick={() => setQuery('')} aria-label={tr('Cancella', 'Clear')}>
+                  <X size={16} strokeWidth={2.4} aria-hidden />
+                </button>
+              )}
+            </label>
           )}
-          <button className="link-btn backup-where" onClick={() => setShowWhere((v) => !v)}>
-            {showWhere ? tr('Nascondi', 'Hide') : tr('Dove viene salvato il file?', 'Where is the file saved?')}
-          </button>
-          {showWhere && (
-            <div className="backup-steps">
-              <p className="small">
-                {tr('Su iPhone un\'app web non può scegliere da sola la cartella: la scegli tu la prima volta, poi usa sempre la stessa. Consiglio questa:', 'On iPhone a web app can\'t choose the folder by itself: you pick it the first time, then always use the same one. I recommend this one:')} <b>{tr('File › Sul mio iPhone › Gym Bro', 'Files › On My iPhone › Gym Bro')}</b>.
-              </p>
-              <strong className="small">{tr('Salvare il backup', 'Saving the backup')}</strong>
-              <ol className="small">
-                <li>{tr('Tocca', 'Tap')} <b>{tr('Esporta', 'Export')}</b>{tr(', poi', ', then')} <b>{tr('Salva su File', 'Save to Files')}</b>.</li>
-                <li>{tr('Scegli', 'Choose')} <b>{tr('Sul mio iPhone', 'On My iPhone')}</b>{tr('. La prima volta crea la cartella', '. The first time, create the folder')} <b>{tr('Gym Bro', 'Gym Bro')}</b> {tr('(icona cartella con il +).', '(folder icon with the +).')}</li>
-                <li>{tr('Apri la cartella Gym Bro e tocca', 'Open the Gym Bro folder and tap')} <b>{tr('Salva', 'Save')}</b>{tr('. Se chiede, scegli', '. If asked, choose')} <b>{tr('Sostituisci', 'Replace')}</b>{tr(': tieni sempre solo l\'ultimo backup.', ': always keep only the latest backup.')}</li>
-              </ol>
-              <strong className="small">{tr('Ripristinare', 'Restoring')}</strong>
-              <ol className="small">
-                <li>{tr('Tocca', 'Tap')} <b>{tr('Ripristina', 'Restore')}</b>{tr(', poi', ', then')} <b>{tr('Sfoglia', 'Browse')}</b>.</li>
-                <li>{tr('Apri', 'Open')} <b>{tr('Sul mio iPhone › Gym Bro', 'On My iPhone › Gym Bro')}</b> {tr('e tocca', 'and tap')} <b>gym-bro-backup.json</b>.</li>
-                <li>{tr('Conferma: i dati di questo telefono vengono sostituiti con quelli del file.', 'Confirm: the data on this phone is replaced with the data in the file.')}</li>
-              </ol>
-              <p className="muted small">
-                {tr('Se il file finisce altrove, cercalo nell\'app File con la ricerca: "gym-bro-backup". Con Safari i download vanno di solito in File › Download.', 'If the file ends up elsewhere, search for it in the Files app: "gym-bro-backup". With Safari, downloads usually go to Files › Downloads.')}
-              </p>
-            </div>
-          )}
-        </div>
-        <DriveCard data={data} setData={setData} />
-        <div className="backup-card">
-          <div className="backup-head">
-            <span className="backup-ic"><HistoryIc size={20} strokeWidth={2} aria-hidden /></span>
-            <div>
-              <strong>{tr('Copia automatica', 'Automatic copy')}</strong>
-              <p className="muted small">
-                {!autoOn
-                  ? tr('Disattivata · ti chiederò di scaricare un backup dopo ogni modifica', 'Off · I\'ll ask you to download a backup after every change')
-                  : (snaps.length ? tr('Aggiornata {0}', 'Updated {0}', [snapLabel(snaps[0].savedAt)]) : tr('Si crea alla prossima modifica', 'Created on the next change')) + tr(" · a ogni modifica, sul telefono. Non sostituisce il file se cancelli l'app.", " · on every change, on the phone. It doesn't replace the file if you delete the app.")}
-              </p>
-            </div>
-            <button
-              className={`switch ${autoOn ? 'on' : ''}`}
-              onClick={() => setData((d) => ({ ...d, settings: { ...(d.settings || {}), autoBackup: !autoBackupOn(d) } }))}
-              role="switch"
-              aria-checked={autoOn}
-              aria-label={tr("Backup automatico", 'Automatic backup')}
-            >
-              <span />
-            </button>
-          </div>
-          {snaps.length > 0 && (
-            <button className="btn small" onClick={() => setShowSnaps((v) => !v)}>
-              {showSnaps ? tr('Nascondi copie', 'Hide copies') : tr('Vedi copie ({0})', 'See copies ({0})', [snaps.length])}
-            </button>
-          )}
-          {showSnaps && (
-            <div className="snap-list">
-              {snaps.map((s, i) => (
-                <div key={s.key} className="snap-row">
-                  <div>
-                    <strong className="small">{i === 0 && s.key === 'latest' ? tr('Ultima', 'Latest') : tr('Giornaliera', 'Daily')}</strong>
-                    <div className="muted small">
-                      {snapLabel(s.savedAt)} · {(s.data.programs || []).length} {tr('programmi ·', 'programs ·')} {(s.data.history || []).length} {tr('allenamenti', 'workouts')}
-                    </div>
-                  </div>
-                  <button className="btn small ghost" onClick={() => restoreSnap(s)}>{tr('Ripristina', 'Restore')}</button>
-                </div>
+          {programs.length > 1 && (
+            <div className="hist-chips">
+              <button className={`hchip${!prog ? ' on' : ''}`} onClick={() => pickProg(null)}>
+                {tr('Tutti', 'All')} <i>{history.length}</i>
+              </button>
+              {programs.map(([p, n]) => (
+                <button key={p} className={`hchip${prog === p ? ' on' : ''}`} onClick={() => pickProg(p)}>
+                  {p} <i>{n}</i>
+                </button>
               ))}
             </div>
           )}
+          {days.length > 1 && (
+            <div className="hist-chips">
+              {days.map(([d, n]) => (
+                <button key={d} className={`hchip small${day === d ? ' on' : ''}`} onClick={() => setDay(day === d ? null : d)}>
+                  {d} <i>{n}</i>
+                </button>
+              ))}
+            </div>
+          )}
+          {filtering && (
+            <div className="hist-result muted small">
+              {filtered.length === 1
+                ? tr('1 allenamento trovato', '1 workout found')
+                : tr('{0} allenamenti trovati', '{0} workouts found', [filtered.length])}
+              <button className="link-btn" onClick={() => { setProg(null); setDay(null); setQuery('') }}>
+                {tr('Azzera filtri', 'Clear filters')}
+              </button>
+            </div>
+          )}
         </div>
-      </section>
+      )}
+
+      {filtering && filtered.length === 0 && (
+        <p className="muted small hist-none">{tr('Nessun allenamento con questi filtri.', 'No workouts match these filters.')}</p>
+      )}
+
+      <div className="hist-months">
+        {groups.map((g, i) => {
+          const op = isOpen(g, i)
+          const sets = g.items.reduce((n, w) => n + w.exercises.reduce((m, e) => m + e.setsLog.filter((s) => s.done).length, 0), 0)
+          const label = fmtDate(g.items[0].startedAt, { month: 'long', year: 'numeric' })
+          return (
+            <section key={g.key} className={`hist-month${op ? ' open' : ''}`}>
+              <button
+                className="hist-month-head"
+                onClick={() => !q && setOpen((o) => ({ ...o, [g.key]: !op }))}
+                aria-expanded={op}
+              >
+                <span>
+                  <strong>{label.charAt(0).toUpperCase() + label.slice(1)}</strong>
+                  <span className="muted small">
+                    {g.items.length === 1 ? tr('1 allenamento', '1 workout') : tr('{0} allenamenti', '{0} workouts', [g.items.length])}
+                    {' · '}
+                    {tr('{0} serie', '{0} sets', [sets])}
+                  </span>
+                </span>
+                {!q && <ChevronDown className="hist-chev" size={20} strokeWidth={2.2} aria-hidden />}
+              </button>
+              {op && (
+                <div className="hist-list">
+                  {g.items.map((w) => {
+                    const done = w.exercises.reduce((n, e) => n + e.setsLog.filter((s) => s.done).length, 0)
+                    const exN = w.exercises.length
+                    const match = q ? w.exercises.find((e) => norm(exName(e.name)).includes(q) || norm(e.name).includes(q)) : null
+                    return (
+                      <button key={w.id} className="hist-row" onClick={() => go('workout', { workoutId: w.id })}>
+                        <span className="hist-date">
+                          <b>{new Date(w.startedAt).getDate()}</b>
+                          <span>{fmtDate(w.startedAt, { weekday: 'short' }).replace('.', '')}</span>
+                        </span>
+                        <span className="hist-body">
+                          <strong>{w.dayName}</strong>
+                          <span className="muted small">
+                            {!prog && programs.length > 1 && <>{w.programName} · </>}
+                            {tr('{0} serie', '{0} sets', [done])} · {formatDuration(w.startedAt, w.finishedAt)}
+                            {prog || programs.length === 1 ? <> · {exN === 1 ? tr('1 esercizio', '1 exercise') : tr('{0} esercizi', '{0} exercises', [exN])}</> : null}
+                          </span>
+                          {match && (
+                            <span className="hist-match small">
+                              <Dumbbell size={13} strokeWidth={2.2} aria-hidden /> {exName(match.name)}
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </section>
+          )
+        })}
+      </div>
     </>
   )
 }

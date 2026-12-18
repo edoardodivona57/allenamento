@@ -711,4 +711,16 @@ export default {
   "Orologio": "Uhr",
   "Formato delle ore": "Uhrzeitformat",
   "Inizio": "Beginn",
+  // Storico: filtri e mesi
+  "1 allenamento": "1 Training",
+  "1 allenamento trovato": "1 Training gefunden",
+  "1 esercizio": "1 Übung",
+  "Azzera filtri": "Filter zurücksetzen",
+  "Cancella": "Löschen",
+  "Cerca esercizio": "Übung suchen",
+  "Cerca un esercizio": "Eine Übung suchen",
+  "Nessun allenamento con questi filtri.": "Keine Trainings mit diesen Filtern.",
+  "Tutti": "Alle",
+  "{0} allenamenti trovati": "{0} Trainings gefunden",
+  "{0} esercizi": "{0} Übungen",
 }

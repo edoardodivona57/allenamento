@@ -708,4 +708,16 @@ export default {
   "Orologio": "Reloj",
   "Formato delle ore": "Formato de hora",
   "Inizio": "Inicio",
+  // Storico: filtri e mesi
+  "1 allenamento": "1 entrenamiento",
+  "1 allenamento trovato": "1 entrenamiento encontrado",
+  "1 esercizio": "1 ejercicio",
+  "Azzera filtri": "Borrar filtros",
+  "Cancella": "Borrar",
+  "Cerca esercizio": "Buscar ejercicio",
+  "Cerca un esercizio": "Busca un ejercicio",
+  "Nessun allenamento con questi filtri.": "Ningún entrenamiento con estos filtros.",
+  "Tutti": "Todos",
+  "{0} allenamenti trovati": "{0} entrenamientos encontrados",
+  "{0} esercizi": "{0} ejercicios",
 }
