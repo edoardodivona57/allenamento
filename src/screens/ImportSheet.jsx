@@ -75,9 +75,11 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
       setError('Non riconosco questo link o codice.')
       return
     }
+    if (code[0] === 'd') setLoading(true)
     decodeProgram(code)
+      .finally(() => alive && setLoading(false))
       .then((p) => alive && (setPreview(p), setError('')))
-      .catch(() => alive && (setPreview(null), setError('Il link sembra incompleto o danneggiato.')))
+      .catch((e) => alive && (setPreview(null), setError(e.code ? driveLinkError(e.code) : 'Il link sembra incompleto o danneggiato.')))
     return () => {
       alive = false
     }

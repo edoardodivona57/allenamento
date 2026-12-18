@@ -1267,3 +1267,4 @@ input:-webkit-autofill-strong-password, input:-webkit-autofill-and-obscured { ba
 .import-preview .eyebrow { display: flex; justify-content: space-between; align-items: center; }
 .drive-share { gap: 8px; }
 .head-with-info { display: flex; align-items: center; gap: 8px; }
+.share-short-note { display: flex; gap: 6px; align-items: flex-start; } .share-short-note svg { flex: none; margin-top: 2px; }
