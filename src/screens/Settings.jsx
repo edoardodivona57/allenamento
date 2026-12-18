@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react'
 import { SubHeader } from '../components.jsx'
-import { LANGS, prefs, applyPrefs, tr, fmtNum, toW, toL } from '../i18n.js'
+import { LANGS, prefs, applyPrefs, tr, fmtNum, toW, toL, fmtDate, locale } from '../i18n.js'
 
 // Nome di ogni lingua nella lingua attuale (sotto al nome nella lingua stessa)
 const langName = (id) =>
@@ -14,7 +14,7 @@ const langName = (id) =>
 
 function Seg({ value, options, onChange }) {
   return (
-    <div className="segmented small-seg settings-seg">
+    <div className={`segmented small-seg settings-seg${options.length > 2 ? ' wide' : ''}`}>
       {options.map(([v, l]) => (
         <button key={v} className={value === v ? 'on' : ''} onClick={() => value !== v && onChange(v)}>
           {l}
@@ -24,8 +24,11 @@ function Seg({ value, options, onChange }) {
   )
 }
 
+const SAMPLE = new Date(2026, 11, 16, 18, 30)
+
 export default function Settings({ onBack }) {
   const p = prefs()
+  const mon = SAMPLE.toLocaleDateString(locale(), { month: 'short' }).replace('.', '')
   return (
     <>
       <SubHeader title={tr('Impostazioni', 'Settings')} onBack={onBack} />
@@ -79,6 +82,35 @@ export default function Settings({ onBack }) {
           'Your data is always stored in kg and cm: changing units never alters your history, only how values are shown and entered.'
         )}
       </p>
+
+      <h2 className="section-title">{tr('Data e ora', 'Date and time')}</h2>
+      <div className="card settings-card">
+        <div className="settings-row static">
+          <span className="settings-text">
+            <strong>{tr('Data', 'Date')}</strong>
+            <span className="muted small">{tr('Giorno o mese per primo', 'Day or month first')}</span>
+          </span>
+          <Seg value={p.dateOrder} options={[['auto', tr('Auto', 'Auto')], ['dmy', `16 ${mon}`], ['mdy', `${mon} 16`]]} onChange={(v) => applyPrefs({ dateOrder: v })} />
+        </div>
+        <div className="settings-row static">
+          <span className="settings-text">
+            <strong>{tr('Orologio', 'Clock')}</strong>
+            <span className="muted small">{tr('Formato delle ore', 'Time format')}</span>
+          </span>
+          <Seg value={p.clock} options={[['auto', tr('Auto', 'Auto')], ['24', '24 h'], ['12', '12 h']]} onChange={(v) => applyPrefs({ clock: v })} />
+        </div>
+        <div className="settings-example">
+          <span className="eyebrow">{tr('Anteprima', 'Preview')}</span>
+          <div className="settings-example-row">
+            <span>{tr('Allenamento', 'Workout')}</span>
+            <b className="settings-date">{fmtDate(SAMPLE, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</b>
+          </div>
+          <div className="settings-example-row">
+            <span>{tr('Inizio', 'Start')}</span>
+            <b className="settings-date">{fmtDate(SAMPLE, { hour: '2-digit', minute: '2-digit' })}</b>
+          </div>
+        </div>
+      </div>
     </>
   )
 }

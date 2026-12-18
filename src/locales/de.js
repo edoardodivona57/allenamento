@@ -707,4 +707,9 @@ export default {
   "Ora di inizio": "Startzeit",
   "Scegli una data che non sia nel futuro.": "Wähle ein Datum, das nicht in der Zukunft liegt.",
   "Salva data": "Datum speichern",
+  "Data e ora": "Datum und Uhrzeit",
+  "Giorno o mese per primo": "Tag oder Monat zuerst",
+  "Orologio": "Uhr",
+  "Formato delle ore": "Uhrzeitformat",
+  "Inizio": "Beginn",
 }

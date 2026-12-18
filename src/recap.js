@@ -1,4 +1,4 @@
-import { tr, locale } from './i18n.js'
+import { tr, locale, monthFirst } from './i18n.js'
 // Recap settimanale / mensile: giorni allenati, muscoli allenati, recupero muscolare.
 import { MUSCLES, musclesOf } from './exercises.js'
 import { effectiveSets } from './techniques.js'
@@ -54,9 +54,10 @@ export function periodLabel(p) {
   if (p.kind === 'month') return `${MONTHS[p.from.getMonth()]} ${p.from.getFullYear()}`.replace(/^./, (c) => c.toUpperCase())
   const last = addDays(p.to, -1)
   const sameMonth = last.getMonth() === p.from.getMonth()
-  return sameMonth
-    ? `${p.from.getDate()}–${last.getDate()} ${MONTHS_SHORT[last.getMonth()]}`
-    : `${p.from.getDate()} ${MONTHS_SHORT[p.from.getMonth()]} – ${last.getDate()} ${MONTHS_SHORT[last.getMonth()]}`
+  const m1 = MONTHS_SHORT[p.from.getMonth()]
+  const m2 = MONTHS_SHORT[last.getMonth()]
+  if (monthFirst()) return sameMonth ? `${m2} ${p.from.getDate()}–${last.getDate()}` : `${m1} ${p.from.getDate()} – ${m2} ${last.getDate()}`
+  return sameMonth ? `${p.from.getDate()}–${last.getDate()} ${m2}` : `${p.from.getDate()} ${m1} – ${last.getDate()} ${m2}`
 }
 
 // Serie per muscolo di un allenamento: dirette (muscolo primario) e indirette (secondario), drop compresi.

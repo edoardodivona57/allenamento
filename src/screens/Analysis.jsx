@@ -1,4 +1,4 @@
-import { tr, locale, toW, wUnit, showW, isLb } from '../i18n.js'
+import { tr, locale, toW, wUnit, showW, isLb, fmtDate } from '../i18n.js'
 import { X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { MUSCLES, muscleById, musclesOf, exName } from '../exercises.js'
@@ -310,7 +310,7 @@ function WeeklyBars({ weekly }) {
       </div>
       <div className="wbars-readout">
         <span className="muted small">
-          {tr('Sett. del', 'Week of')} {cur.start.toLocaleDateString(locale(), { day: 'numeric', month: 'short' })}
+          {tr('Sett. del', 'Week of')} {fmtDate(cur.start, { day: 'numeric', month: 'short' })}
         </span>
         <b>{metric === 'tvl' ? `${Math.round(toW(cur.tvl)).toLocaleString(locale())} ${wUnit()}` : tr('{0} serie', '{0} sets', [fmt(cur.sets)])}</b>
         <span className="muted small">

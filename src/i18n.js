@@ -28,6 +28,8 @@ export const prefsOf = (data) => {
   const lang = LANGS.some((x) => x.id === s.lang) ? s.lang : phoneLang()
   return {
     lang,
+    dateOrder: s.dateOrder === 'dmy' || s.dateOrder === 'mdy' ? s.dateOrder : 'auto',
+    clock: s.clock === '12' || s.clock === '24' ? s.clock : 'auto',
     weight: s.weightUnit === 'lb' || s.weightUnit === 'kg' ? s.weightUnit : usesImperial() ? 'lb' : 'kg',
     length: s.lengthUnit === 'in' || s.lengthUnit === 'cm' ? s.lengthUnit : usesImperial() ? 'in' : 'cm',
   }
@@ -112,3 +114,29 @@ export const feetInches = (cm) => {
   const inch = Math.round(Number(cm) / IN)
   return `${Math.floor(inch / 12)}′ ${inch % 12}″`
 }
+
+// Date e ore nella lingua scelta, con ordine giorno/mese e orologio 12/24 h dalle impostazioni.
+// In inglese l'ordine sceglie la variante (16 Dec / Dec 16); nelle altre lingue scambio giorno e mese.
+const dayFirst = (loc) => {
+  const p = new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short' }).formatToParts(new Date(2024, 0, 16)).map((x) => x.type)
+  return p.indexOf('day') < p.indexOf('month')
+}
+const dateLocale = () => {
+  if (current.lang === 'en' && current.dateOrder !== 'auto') return current.dateOrder === 'mdy' ? 'en-US' : 'en-GB'
+  return current.lang === 'en' && /^en-US$/i.test(navigator.language || '') ? 'en-US' : locale()
+}
+export function fmtDate(d, opts) {
+  const date = d instanceof Date ? d : new Date(d)
+  const loc = dateLocale()
+  const o = { ...opts }
+  if (o.hour && current.clock !== 'auto') o.hour12 = current.clock === '12'
+  const f = new Intl.DateTimeFormat(loc, o)
+  const want = current.dateOrder === 'auto' ? null : current.dateOrder === 'dmy'
+  if (want == null || !o.day || !o.month || dayFirst(loc) === want) return f.format(date)
+  const parts = f.formatToParts(date)
+  const i = parts.findIndex((p) => p.type === 'day')
+  const j = parts.findIndex((p) => p.type === 'month')
+  ;[parts[i], parts[j]] = [parts[j], parts[i]]
+  return parts.map((p) => p.value).join('')
+}
+export const monthFirst = () => (current.dateOrder === 'auto' ? !dayFirst(dateLocale()) : current.dateOrder === 'mdy')

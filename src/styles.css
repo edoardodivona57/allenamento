@@ -1283,3 +1283,5 @@ input:-webkit-autofill-strong-password, input:-webkit-autofill-and-obscured { ba
 .settings-example-row b { font-family: var(--font-num); font-size: 18px; font-weight: 700; }
 .header-gear { position: absolute; top: 0; right: 0; }
 .page-header.stacked.with-gear { position: relative; padding-right: 52px; }
+.settings-seg.wide { width: 172px; }
+.settings-example-row b.settings-date { font-family: inherit; font-size: 15px; font-weight: 700; }

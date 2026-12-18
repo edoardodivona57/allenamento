@@ -1,4 +1,4 @@
-import { tr, locale, wUnit, lUnit, toW, toL, inputL, feetInches } from '../i18n.js'
+import { tr, locale, wUnit, lUnit, toW, toL, inputL, feetInches, fmtDate } from '../i18n.js'
 import { List, Camera, Plus, X, Lock, Settings as Gear } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { uid, formatDate } from '../store.js'
@@ -106,7 +106,7 @@ function MeasureSheet({ initial, previous, onSave, onDelete, onClose, onInfo }) 
 }
 
 
-const dateShort = (d) => new Date(d).toLocaleDateString(locale(), { day: 'numeric', month: 'short' })
+const dateShort = (d) => fmtDate(d, { day: 'numeric', month: 'short' })
 
 // Fasce di riferimento
 const B = (to, label, color) => ({ to, label, color })

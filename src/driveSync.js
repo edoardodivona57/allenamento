@@ -1,4 +1,4 @@
-import { tr, locale } from './i18n.js'
+import { tr, locale, fmtDate } from './i18n.js'
 import { useEffect, useMemo, useRef } from 'react'
 import {
   useDrive,
@@ -18,7 +18,7 @@ import {
 } from './drive.js'
 import { backupPayload, isEmptyData, parseBackup, backupSummary } from './store.js'
 
-const fmt = (iso) => new Date(iso).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const fmt = (iso) => fmtDate(iso, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 // Salvataggio automatico su Drive: 3 s dopo l'ultima modifica, se la cartella è collegata
 export function useDriveSync(data) {

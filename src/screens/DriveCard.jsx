@@ -1,4 +1,4 @@
-import { tr, locale } from '../i18n.js'
+import { tr, locale, fmtDate } from '../i18n.js'
 import { useState } from 'react'
 import { Cloud, CloudUpload, CloudDownload, FolderClosed, RefreshCw, CircleAlert, CircleCheck, Unlink } from 'lucide-react'
 import { useDrive, driveAvailable, startAuth, tokenValid, changeFolder, disconnect, DEFAULT_FOLDER, setDriveStatus } from '../drive.js'
@@ -8,8 +8,8 @@ const timeLabel = (iso) => {
   const d = new Date(iso)
   const today = new Date().toDateString() === d.toDateString()
   return today
-    ? tr('oggi alle {0}', 'today at {0}', [d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })])
-    : d.toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+    ? tr('oggi alle {0}', 'today at {0}', [fmtDate(d, { hour: '2-digit', minute: '2-digit' })])
+    : fmtDate(d, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 }
 
 export default function DriveCard({ data, setData }) {

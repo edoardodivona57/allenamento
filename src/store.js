@@ -1,4 +1,4 @@
-import { tr, locale } from './i18n.js'
+import { tr, locale, fmtDate } from './i18n.js'
 import { useEffect, useState } from 'react'
 import { saveSnapshot, requestPersistence } from './autoBackup.js'
 import { initialSetsLog } from './techniques.js'
@@ -159,7 +159,7 @@ export const RIR_OPTIONS = [
 ]
 
 export const formatDate = (iso) =>
-  new Date(iso).toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+  fmtDate(iso, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 
 export const formatDuration = (from, to) => {
   const min = Math.round((new Date(to) - new Date(from)) / 60000)

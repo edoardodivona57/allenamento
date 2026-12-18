@@ -1,4 +1,4 @@
-import { tr, locale } from '../i18n.js'
+import { tr, locale, fmtDate } from '../i18n.js'
 import { useEffect, useRef, useState } from 'react'
 import { listSnapshots } from '../autoBackup.js'
 import { FbIcon } from '../icons.jsx'
@@ -30,7 +30,7 @@ export default function History({ data, setData, go }) {
     alert(tr('Copia ripristinata.', 'Copy restored.'))
   }
   const snapLabel = (iso) =>
-    new Date(iso).toLocaleString(locale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+    fmtDate(iso, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
   const importData = async (e) => {
     const file = e.target.files[0]
