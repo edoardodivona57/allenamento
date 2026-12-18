@@ -1256,3 +1256,6 @@ input:-webkit-autofill-strong-password, input:-webkit-autofill-and-obscured { ba
 .day-card.done-week .done-tag { font-size: 11px; margin-bottom: 0; }
 .day-card.done-week .go { width: 36px; height: 36px; }
 .day-card.done-week .go svg { width: 14px; height: 14px; }
+
+/* peso copiato dalla serie precedente, non ancora confermato */
+.set-row input.auto { color: #a3abba; }
