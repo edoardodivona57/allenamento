@@ -281,5 +281,5 @@ export async function uploadSharedFile(file) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ role: 'reader', type: 'anyone' }),
   })
-  return { name: f.name, folderName: state.folderName, url: f.webViewLink || `https://drive.google.com/file/d/${f.id}/view?usp=sharing` }
+  return { id: f.id, name: f.name, folderName: state.folderName, url: f.webViewLink || `https://drive.google.com/file/d/${f.id}/view?usp=sharing` }
 }

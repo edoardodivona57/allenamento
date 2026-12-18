@@ -155,12 +155,12 @@ export default function App() {
 
   // Import da link: #import=<codice>, oppure apertura manuale da Programmi
   const [importing, setImporting] = useState(() => {
-    const m = window.location.hash.match(/import=([zj][A-Za-z0-9_-]+)/)
+    const m = window.location.hash.match(/import=([zjd][A-Za-z0-9_-]+)/)
     return m ? { code: m[1] } : null
   })
   useEffect(() => {
     const onHash = () => {
-      const m = window.location.hash.match(/import=([zj][A-Za-z0-9_-]+)/)
+      const m = window.location.hash.match(/import=([zjd][A-Za-z0-9_-]+)/)
       if (m) setImporting({ code: m[1] })
     }
     window.addEventListener('hashchange', onHash)
