@@ -1228,3 +1228,24 @@ input:-webkit-autofill-strong-password, input:-webkit-autofill-and-obscured { ba
 .mo-day:disabled { opacity: 1; }
 .mo-day.on:active { transform: scale(0.95); }
 .once-badge { white-space: nowrap; }
+
+/* "Ultima volta" a capsule */
+.last-time { gap: 10px; padding: 14px 16px; border-radius: 20px; }
+.last-head { display: flex; justify-content: space-between; gap: 8px; }
+.last-caps {
+  display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+  margin: 0 -16px; padding: 0 16px; scroll-padding: 0 16px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 20px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 20px), transparent 100%);
+}
+.last-caps::-webkit-scrollbar { display: none; }
+.last-cap {
+  flex: none; min-width: 62px; padding: 8px 12px; border-radius: 16px;
+  background: var(--surface-2);
+  display: flex; flex-direction: column; align-items: center;
+}
+.last-cap.drop { background: rgba(255, 122, 61, 0.12); }
+.lc-label { font-size: 10px; font-weight: 800; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 3px; }
+.last-cap.drop .lc-label { color: var(--accent); }
+.lc-w { font-family: var(--font-num); font-weight: 700; font-size: 22px; line-height: 1; }
+.lc-r { font-size: 11px; font-weight: 700; color: var(--muted); margin-top: 3px; }
