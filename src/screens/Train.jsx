@@ -152,7 +152,6 @@ export default function Train({ data, setData, go }) {
                       {day.exercises.length} esercizi
                       {last && !doneWeek && ` · ultima volta ${formatDate(last.startedAt)}`}
                     </div>
-                    <div className="muted small ellipsis">{day.exercises.map((e) => e.name).join(', ')}</div>
                   </div>
                   <span className="go"><Play size={16} strokeWidth={2.2} aria-hidden /></span>
                 </button>
