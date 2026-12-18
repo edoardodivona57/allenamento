@@ -1249,6 +1249,13 @@ input:-webkit-autofill-strong-password, input:-webkit-autofill-and-obscured { ba
 .last-cap.drop .lc-label { color: var(--accent); }
 .lc-w { font-family: var(--font-num); font-weight: 700; font-size: 22px; line-height: 1; }
 .lc-r { font-size: 11px; font-weight: 700; color: var(--muted); margin-top: 3px; }
+/* Giorni già fatti: card più compatte */
+.day-card.done-week { padding: 12px 16px; gap: 10px; border-radius: 20px; }
+.day-card.done-week strong { font-size: 16px; }
+.day-card.done-week .small { font-size: 12px; }
+.day-card.done-week .done-tag { font-size: 11px; margin-bottom: 0; }
+.day-card.done-week .go { width: 36px; height: 36px; }
+.day-card.done-week .go svg { width: 14px; height: 14px; }
 
 /* peso copiato dalla serie precedente, non ancora confermato */
 .set-row input.auto { color: #a3abba; }
