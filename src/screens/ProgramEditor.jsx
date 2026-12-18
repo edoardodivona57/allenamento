@@ -46,7 +46,7 @@ function useDragReorder(onDrop) {
   const [view, setView] = useState(null) // { from, to, dy, slot }
 
   useEffect(() => {
-    // Con il trascinamento attivo blocca lo scroll della pagina su iPhone (serve un listener non passivo)
+    // Su iOS lo scroll si può bloccare solo se un listener non passivo esiste già quando il dito tocca lo schermo
     const block = (e) => {
       if (st.current?.active && e.cancelable) e.preventDefault()
     }
@@ -87,39 +87,27 @@ function useDragReorder(onDrop) {
     if (!s) return
     clearTimeout(s.timer)
     cancelAnimationFrame(s.raf)
-    window.removeEventListener('pointermove', s.onMove)
-    window.removeEventListener('pointerup', s.onUp)
-    window.removeEventListener('pointercancel', s.onCancel)
+    s.cleanup()
     if (s.active) {
       suppressClick.current = true
-      setTimeout(() => (suppressClick.current = false), 350)
+      setTimeout(() => (suppressClick.current = false), 400)
       if (commit && s.to !== s.from) onDropRef.current(s.from, s.to)
     }
     st.current = null
     setView(null)
   }
 
-  const start = (i) => (e) => {
-    if (e.button !== undefined && e.button !== 0) return
+  const begin = (i, y) => {
     if (st.current) end(false)
-    const s = {
-      from: i,
-      to: i,
-      startY: e.clientY,
-      clientY: e.clientY,
-      startScroll: window.scrollY,
-      active: false,
-    }
-    s.onMove = (ev) => {
-      s.clientY = ev.clientY
+    const s = { from: i, to: i, startY: y, clientY: y, startScroll: window.scrollY, active: false }
+    s.move = (y2) => {
+      s.clientY = y2
       if (!s.active) {
-        if (Math.abs(ev.clientY - s.startY) > MOVE_TOLERANCE) end(false) // è uno scroll
+        if (Math.abs(y2 - s.startY) > MOVE_TOLERANCE) end(false) // è uno scroll
         return
       }
       compute()
     }
-    s.onUp = () => end(true)
-    s.onCancel = () => end(false)
     s.timer = setTimeout(() => {
       const nodes = [...document.querySelectorAll('[data-ex-idx]')]
       s.rects = nodes.map((n) => {
@@ -128,14 +116,58 @@ function useDragReorder(onDrop) {
       })
       if (!s.rects[i]) return end(false)
       s.active = true
+      window.getSelection?.()?.removeAllRanges()
       navigator.vibrate?.(15)
       compute()
       s.raf = requestAnimationFrame(autoScroll)
     }, LONG_PRESS_MS)
     st.current = s
-    window.addEventListener('pointermove', s.onMove)
-    window.addEventListener('pointerup', s.onUp)
-    window.addEventListener('pointercancel', s.onCancel)
+    return s
+  }
+
+  // Dito: eventi touch (su iPhone sono gli unici che permettono di bloccare lo scroll durante il trascinamento)
+  const onTouchStart = (i) => (e) => {
+    if (e.touches.length !== 1) return end(false)
+    const t = e.touches[0]
+    const s = begin(i, t.clientY)
+    const id = t.identifier
+    const find = (ev) => [...ev.changedTouches].find((x) => x.identifier === id)
+    const onMove = (ev) => {
+      const tt = find(ev)
+      if (!tt) return
+      if (s.active && ev.cancelable) ev.preventDefault()
+      s.move(tt.clientY)
+    }
+    const onEnd = (ev) => {
+      if (!find(ev)) return
+      if (s.active && ev.cancelable) ev.preventDefault() // niente click "fantasma" dopo il rilascio
+      end(ev.type === 'touchend' || s.active)
+    }
+    window.addEventListener('touchmove', onMove, { passive: false })
+    window.addEventListener('touchend', onEnd, { passive: false })
+    window.addEventListener('touchcancel', onEnd)
+    s.cleanup = () => {
+      window.removeEventListener('touchmove', onMove)
+      window.removeEventListener('touchend', onEnd)
+      window.removeEventListener('touchcancel', onEnd)
+    }
+  }
+
+  // Mouse e penna: eventi pointer (il dito passa dagli eventi touch qui sopra)
+  const onPointerDown = (i) => (e) => {
+    if (e.pointerType === 'touch' || e.button !== 0) return
+    const s = begin(i, e.clientY)
+    const onMove = (ev) => s.move(ev.clientY)
+    const onUp = () => end(true)
+    const onCancel = () => end(false)
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onCancel)
+    s.cleanup = () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onCancel)
+    }
   }
 
   const styleFor = (i) => {
@@ -146,7 +178,7 @@ function useDragReorder(onDrop) {
     return { transform: 'translateY(0)' }
   }
 
-  return { start, view, styleFor, suppressClick }
+  return { onTouchStart, onPointerDown, view, styleFor, suppressClick }
 }
 
 const norm = (t) =>
@@ -687,7 +719,8 @@ export default function ProgramEditor({ data, setData, go, programId }) {
                 {inGroup && ss.pos === 0 && <div className="ss-label">Superserie {ss.letter} · senza recupero tra gli esercizi</div>}
                 <button
                   className="ex-row"
-                  onPointerDown={drag.start(i)}
+                  onTouchStart={drag.onTouchStart(i)}
+                  onPointerDown={drag.onPointerDown(i)}
                   onContextMenu={(e) => e.preventDefault()}
                   onClick={() => {
                     if (drag.suppressClick.current) return
