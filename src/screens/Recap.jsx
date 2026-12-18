@@ -60,7 +60,6 @@ function SessionRow({ w, onOpen }) {
 export function WeekCard({ history, go }) {
   const p = period('week')
   const r = recap(history, p)
-  const rec = recoveryStatus(history).filter((m) => m.pct < 1)
   return (
     <div className="card wk-card" role="button" tabIndex={0} onClick={() => go('recap')}>
       <div className="wk-head">
@@ -82,21 +81,6 @@ export function WeekCard({ history, go }) {
               </div>
             )
           })}
-        </div>
-      )}
-      {history.length > 0 && (
-        <div className="wk-recovery">
-          {rec.length === 0 ? (
-            <span className="rec-chip ok"><i />Tutti i muscoli recuperati</span>
-          ) : (
-            <>
-              <span className="rec-label">In recupero</span>
-              {rec.slice(0, 4).map((m) => (
-                <span key={m.id} className="rec-chip"><i />{mLabel(m.id)} · {hoursText(m.left)}</span>
-              ))}
-              {rec.length > 4 && <span className="rec-chip more">+{rec.length - 4}</span>}
-            </>
-          )}
         </div>
       )}
     </div>
