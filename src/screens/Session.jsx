@@ -13,7 +13,7 @@ import {
 import { FbIcon, fbColor } from '../icons.jsx'
 import { suggestProgression, warmupSets, roundTo, fmtKg } from '../progression.js'
 import SessionEditSheet, { changesOf } from './SessionEditSheet.jsx'
-import { addSet, removeSet, dropCount, dropPct, dropWeight, setText, supersetInfo, nextInSuperset, isBackoff, backoffPct, backoffReps, backoffWeight } from '../techniques.js'
+import { addSet, removeSet, dropCount, dropPct, dropWeight, doneDrops, supersetInfo, nextInSuperset, isBackoff, backoffPct, backoffReps, backoffWeight } from '../techniques.js'
 
 // Suono di fine recupero (Web Audio: va "sbloccato" da un tocco, cioè quando parte il timer)
 let audioCtx = null
@@ -102,6 +102,28 @@ function FeedbackPicker({ options, value, onChange, showHint }) {
           </button>
         )
       })}
+    </div>
+  )
+}
+
+// "Ultima volta": una capsula per serie (peso grande, reps sotto); i drop in arancio subito dopo la loro serie
+function LastCapsules({ sets, backoff }) {
+  const caps = []
+  sets.forEach((s, i) => {
+    if (s.weight === '' && s.reps === '' && !doneDrops(s).length) return
+    caps.push({ key: `s${i}`, label: backoff ? (i === 0 ? 'Top' : `B${i}`) : `S${i + 1}`, weight: s.weight, reps: s.reps })
+    doneDrops(s).forEach((d, k) => caps.push({ key: `s${i}d${k}`, label: `D${k + 1}`, weight: d.weight, reps: d.reps, drop: true }))
+  })
+  if (!caps.length) return <div className="muted small">Nessun dato registrato</div>
+  return (
+    <div className="last-caps">
+      {caps.map((c) => (
+        <div key={c.key} className={`last-cap${c.drop ? ' drop' : ''}`}>
+          <span className="lc-label">{c.label}</span>
+          <span className="lc-w">{c.weight !== '' && c.weight != null ? fmtKg(Number(c.weight)) : '–'}</span>
+          <span className="lc-r">× {c.reps !== '' && c.reps != null ? c.reps : '–'}</span>
+        </div>
+      ))}
     </div>
   )
 }
@@ -254,13 +276,11 @@ function ExercisePage({ ex, index, total, history, deload, ss, ssNames, onChange
 
       {last && (
         <div className="last-time">
-          <div className="eyebrow">Ultima volta · {formatDate(last.workout.startedAt)}</div>
-          <div>
-            {last.exercise.setsLog
-              .filter((s) => s.weight !== '' || s.reps !== '')
-              .map(setText)
-              .join('  ·  ') || '—'}
+          <div className="eyebrow last-head">
+            <span>Ultima volta</span>
+            <span>{formatDate(last.workout.startedAt)}</span>
           </div>
+          <LastCapsules sets={last.exercise.setsLog} backoff={isBackoff(last.exercise)} />
           {(lastWeightFb || lastExFb || last.exercise.comment) && (
             <div className="muted small">
               {lastWeightFb && (
