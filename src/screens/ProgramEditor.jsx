@@ -178,6 +178,110 @@ export function Stepper({ value, onChange, min = 0, step = 1, format = (v) => v 
   )
 }
 
+// Scelta della tecnica (normali / backoff / drop set): usata nell'editor del programma e in "Modifica solo per oggi"
+export function TechniqueBox({ ex, set }) {
+  return (
+    <div className="stepper-box">
+      <span className="label">Tecnica</span>
+      <div className="segmented">
+        <button className={!dropCount(ex) && !isBackoff(ex) ? 'on' : ''} onClick={() => set({ drops: 0, backoff: false })}>
+          Normali
+        </button>
+        <button
+          className={isBackoff(ex) ? 'on' : ''}
+          onClick={() => set({ drops: 0, backoff: true, backoffPct: ex.backoffPct || DEFAULT_BACKOFF_PCT, backoffReps: ex.backoffReps ?? '', sets: Math.max(2, Number(ex.sets) || 0) })}
+        >
+          Backoff
+        </button>
+        <button
+          className={dropCount(ex) ? 'on' : ''}
+          onClick={() => set({ backoff: false, drops: dropCount(ex) || 2, dropOn: ex.dropOn || 'last', dropPct: ex.dropPct || DEFAULT_DROP_PCT })}
+        >
+          Drop set
+        </button>
+      </div>
+      {isBackoff(ex) && (
+        <div className="drop-config">
+          <div className="row spread">
+            <span>Peso backoff rispetto al top set</span>
+          </div>
+          <div className="quick">
+            {BACKOFF_PCT_OPTIONS.map((p) => (
+              <button key={p} className={(Number(ex.backoffPct) || DEFAULT_BACKOFF_PCT) === p ? 'on' : ''} onClick={() => set({ backoffPct: p })}>
+                −{p}%
+              </button>
+            ))}
+          </div>
+          <div className="row spread">
+            <span>Reps backoff</span>
+            <div className="stepper">
+              <input className="val" value={ex.backoffReps ?? ''} onChange={(e) => set({ backoffReps: e.target.value })} placeholder={String(ex.reps || '')} />
+            </div>
+          </div>
+          <span className="muted small">
+            Serie 1 = top set ({ex.reps} reps, la più pesante). Poi {Math.max(0, (Number(ex.sets) || 1) - 1)} backoff con −{Number(ex.backoffPct) || DEFAULT_BACKOFF_PCT}% di peso
+            {String(ex.backoffReps ?? '').trim() ? ` per ${ex.backoffReps} reps` : ''}.
+          </span>
+        </div>
+      )}
+      {dropCount(ex) > 0 && (
+        <div className="drop-config">
+          <div className="row spread">
+            <span>Riduzioni di peso</span>
+            <Stepper value={dropCount(ex)} min={1} onChange={(v) => set({ drops: Math.min(5, v) })} />
+          </div>
+          <div className="row spread">
+            <span>Riduzione per drop</span>
+          </div>
+          <div className="quick">
+            {DROP_PCT_OPTIONS.map((p) => (
+              <button key={p} className={(Number(ex.dropPct) || DEFAULT_DROP_PCT) === p ? 'on' : ''} onClick={() => set({ dropPct: p })}>
+                −{p}%
+              </button>
+            ))}
+          </div>
+          <div className="segmented small-seg">
+            <button className={(ex.dropOn || 'last') === 'last' ? 'on' : ''} onClick={() => set({ dropOn: 'last' })}>
+              Solo ultima
+            </button>
+            <button
+              className={ex.dropOn === 'from' ? 'on' : ''}
+              onClick={() => set({ dropOn: 'from', dropFrom: Math.min(Number(ex.dropFrom) || 2, Math.max(1, Number(ex.sets) || 1)) })}
+            >
+              Dalla serie…
+            </button>
+            <button className={ex.dropOn === 'all' ? 'on' : ''} onClick={() => set({ dropOn: 'all' })}>
+              Tutte
+            </button>
+          </div>
+          {ex.dropOn === 'from' && (
+            <div className="row spread">
+              <span>Drop dalla serie</span>
+              <Stepper
+                value={Math.min(Number(ex.dropFrom) || 2, Number(ex.sets) || 1)}
+                min={1}
+                onChange={(v) => set({ dropFrom: Math.min(v, Number(ex.sets) || 1) })}
+              />
+            </div>
+          )}
+          <div className="drop-preview">
+            {Array.from({ length: Number(ex.sets) || 1 }, (_, i) => (
+              <span key={i} className={i >= dropStart(ex, Number(ex.sets) || 1) ? 'on' : ''}>
+                {i + 1}
+              </span>
+            ))}
+            <span className="muted small">serie con drop</span>
+          </div>
+          <span className="muted small">
+            La serie è a cedimento, poi scarichi il {Number(ex.dropPct) || DEFAULT_DROP_PCT}% e continui fino a cedimento, per{' '}
+            {dropCount(ex)} {dropCount(ex) === 1 ? 'volta' : 'volte'}, senza recupero. Ogni drop conta mezza serie nell'Analisi.
+          </span>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function ExerciseSheet({ initial, isNew, canSuperset, knownNames, onSave, onDelete, onMove, onClose }) {
   const [ex, setEx] = useState(initial)
   const set = (patch) => setEx((e) => ({ ...e, ...patch }))
@@ -284,104 +388,7 @@ function ExerciseSheet({ initial, isNew, canSuperset, knownNames, onSave, onDele
           </div>
         </div>
 
-        <div className="stepper-box">
-          <span className="label">Tecnica</span>
-          <div className="segmented">
-            <button className={!dropCount(ex) && !isBackoff(ex) ? 'on' : ''} onClick={() => set({ drops: 0, backoff: false })}>
-              Normali
-            </button>
-            <button
-              className={isBackoff(ex) ? 'on' : ''}
-              onClick={() => set({ drops: 0, backoff: true, backoffPct: ex.backoffPct || DEFAULT_BACKOFF_PCT, backoffReps: ex.backoffReps ?? '', sets: Math.max(2, Number(ex.sets) || 0) })}
-            >
-              Backoff
-            </button>
-            <button
-              className={dropCount(ex) ? 'on' : ''}
-              onClick={() => set({ backoff: false, drops: dropCount(ex) || 2, dropOn: ex.dropOn || 'last', dropPct: ex.dropPct || DEFAULT_DROP_PCT })}
-            >
-              Drop set
-            </button>
-          </div>
-          {isBackoff(ex) && (
-            <div className="drop-config">
-              <div className="row spread">
-                <span>Peso backoff rispetto al top set</span>
-              </div>
-              <div className="quick">
-                {BACKOFF_PCT_OPTIONS.map((p) => (
-                  <button key={p} className={(Number(ex.backoffPct) || DEFAULT_BACKOFF_PCT) === p ? 'on' : ''} onClick={() => set({ backoffPct: p })}>
-                    −{p}%
-                  </button>
-                ))}
-              </div>
-              <div className="row spread">
-                <span>Reps backoff</span>
-                <div className="stepper">
-                  <input className="val" value={ex.backoffReps ?? ''} onChange={(e) => set({ backoffReps: e.target.value })} placeholder={String(ex.reps || '')} />
-                </div>
-              </div>
-              <span className="muted small">
-                Serie 1 = top set ({ex.reps} reps, la più pesante). Poi {Math.max(0, (Number(ex.sets) || 1) - 1)} backoff con −{Number(ex.backoffPct) || DEFAULT_BACKOFF_PCT}% di peso
-                {String(ex.backoffReps ?? '').trim() ? ` per ${ex.backoffReps} reps` : ''}.
-              </span>
-            </div>
-          )}
-          {dropCount(ex) > 0 && (
-            <div className="drop-config">
-              <div className="row spread">
-                <span>Riduzioni di peso</span>
-                <Stepper value={dropCount(ex)} min={1} onChange={(v) => set({ drops: Math.min(5, v) })} />
-              </div>
-              <div className="row spread">
-                <span>Riduzione per drop</span>
-              </div>
-              <div className="quick">
-                {DROP_PCT_OPTIONS.map((p) => (
-                  <button key={p} className={(Number(ex.dropPct) || DEFAULT_DROP_PCT) === p ? 'on' : ''} onClick={() => set({ dropPct: p })}>
-                    −{p}%
-                  </button>
-                ))}
-              </div>
-              <div className="segmented small-seg">
-                <button className={(ex.dropOn || 'last') === 'last' ? 'on' : ''} onClick={() => set({ dropOn: 'last' })}>
-                  Solo ultima
-                </button>
-                <button
-                  className={ex.dropOn === 'from' ? 'on' : ''}
-                  onClick={() => set({ dropOn: 'from', dropFrom: Math.min(Number(ex.dropFrom) || 2, Math.max(1, Number(ex.sets) || 1)) })}
-                >
-                  Dalla serie…
-                </button>
-                <button className={ex.dropOn === 'all' ? 'on' : ''} onClick={() => set({ dropOn: 'all' })}>
-                  Tutte
-                </button>
-              </div>
-              {ex.dropOn === 'from' && (
-                <div className="row spread">
-                  <span>Drop dalla serie</span>
-                  <Stepper
-                    value={Math.min(Number(ex.dropFrom) || 2, Number(ex.sets) || 1)}
-                    min={1}
-                    onChange={(v) => set({ dropFrom: Math.min(v, Number(ex.sets) || 1) })}
-                  />
-                </div>
-              )}
-              <div className="drop-preview">
-                {Array.from({ length: Number(ex.sets) || 1 }, (_, i) => (
-                  <span key={i} className={i >= dropStart(ex, Number(ex.sets) || 1) ? 'on' : ''}>
-                    {i + 1}
-                  </span>
-                ))}
-                <span className="muted small">serie con drop</span>
-              </div>
-              <span className="muted small">
-                La serie è a cedimento, poi scarichi il {Number(ex.dropPct) || DEFAULT_DROP_PCT}% e continui fino a cedimento, per{' '}
-                {dropCount(ex)} {dropCount(ex) === 1 ? 'volta' : 'volte'}, senza recupero. Ogni drop conta mezza serie nell'Analisi.
-              </span>
-            </div>
-          )}
-        </div>
+        <TechniqueBox ex={ex} set={set} />
 
         {canSuperset && (
           <div className="row spread superset-toggle">
