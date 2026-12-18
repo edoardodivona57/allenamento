@@ -90,8 +90,10 @@ export default function ShareSheet({ program, onClose }) {
     const a = document.createElement('a')
     a.href = URL.createObjectURL(file)
     a.download = file.name
+    document.body.appendChild(a)
     a.click()
-    URL.revokeObjectURL(a.href)
+    a.remove()
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000) // subito dopo il clic Safari può perdere il download
   }
 
   const exCount = program.days.reduce((n, d) => n + d.exercises.length, 0)

@@ -1,7 +1,7 @@
 import { ClipboardPaste, CloudDownload, FileUp, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { decodeProgram, extractCode, toProgram, validate, isStandalone } from '../share.js'
-import { parseBackup, confirmRestore } from '../store.js'
+import { parseBackup } from '../store.js'
 import { parseDriveLink, fetchDriveFile, driveLinkError, MAX_SHEET_BYTES } from '../driveLink.js'
 
 const MAX_BACKUP_BYTES = 20 * 1024 * 1024
@@ -37,11 +37,16 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
   const [info, setInfo] = useState(null)
   const [copied, setCopied] = useState(false)
   const fileInput = useRef(null)
+  const fromFile = useRef(false) // svuoto il campo dopo aver letto un file: l'anteprima del file deve restare
   const fromLink = !!initialCode && !isStandalone() && /iPhone|iPad/.test(navigator.userAgent)
 
   useEffect(() => {
     let alive = true
     const code = extractCode(text)
+    if (!text.trim() && fromFile.current) {
+      fromFile.current = false
+      return
+    }
     setChoices(null)
     if (!text.trim()) {
       setPreview(null)
@@ -94,23 +99,23 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
       return
     }
     const textContent = await file.text()
-    // Se è un backup completo, lo ripristina tutto insieme
-    const backup = parseBackup(textContent)
-    if (backup) {
-      if (!confirmRestore(backup)) return
-      setData(backup)
-      onClose()
-      alert('Backup ripristinato.')
-      return
-    }
-    if (file.size > MAX_SHEET_BYTES) {
+    // Un backup completo NON sostituisce i dati da qui (si fa da Storico → Ripristina):
+    // come per i link di Drive, si sceglie quale programma aggiungere.
+    if (!parseBackup(textContent) && file.size > MAX_SHEET_BYTES) {
       setError('Il file è troppo grande per essere una scheda di Gym Bro (massimo 1 MB).')
       return
     }
     try {
-      setPreview(validate(JSON.parse(textContent)))
+      const r = readSheetText(textContent)
+      if (text) {
+        fromFile.current = true
+        setText('')
+      }
       setError('')
-      setText('')
+      if (r.choices?.length > 1) {
+        setPreview(null)
+        setChoices(r.choices)
+      } else setPreview(r.choices ? r.choices[0] : r.preview)
     } catch {
       setError('Il file non contiene una scheda valida.')
     }

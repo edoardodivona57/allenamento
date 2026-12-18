@@ -1,4 +1,5 @@
 import { uid } from './store.js'
+import { muscleById } from './exercises.js'
 
 // Una scheda condivisa contiene solo la struttura: nome, giorni, esercizi.
 // Niente storico, pesi, misure o profilo.
@@ -69,7 +70,7 @@ const int = (v, min, max, fb) => {
   const n = Math.round(Number(v))
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fb
 }
-const strList = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string').map((x) => x.slice(0, 40)).slice(0, 20) : [])
+const strList = (v) => (Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === 'string' && Object.hasOwn(muscleById, x)))].slice(0, 20) : [])
 
 function cleanExercise(e) {
   if (!e || typeof e !== 'object') return null

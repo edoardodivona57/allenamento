@@ -423,7 +423,9 @@ const libByName = Object.fromEntries(LIB.map(([n, p, s]) => [n.toLowerCase(), { 
 export const libraryMuscles = (name) => libByName[(name || '').trim().toLowerCase()] || null
 
 // Muscoli di un esercizio: quelli scelti dall'utente, altrimenti quelli della libreria
-export const musclesOf = (ex) =>
-  ex.muscles && (ex.muscles.primary?.length || ex.muscles.secondary?.length)
-    ? ex.muscles
-    : libraryMuscles(ex.name) || { primary: [], secondary: [] }
+// Solo muscoli conosciuti: un id sconosciuto (es. da una scheda importata) bloccherebbe Analisi e Recap
+const knownIds = (list) => (Array.isArray(list) ? list.filter((id) => Object.hasOwn(muscleById, id)) : [])
+export const musclesOf = (ex) => {
+  const own = ex.muscles && { primary: knownIds(ex.muscles.primary), secondary: knownIds(ex.muscles.secondary) }
+  return own && (own.primary.length || own.secondary.length) ? own : libraryMuscles(ex.name) || { primary: [], secondary: [] }
+}

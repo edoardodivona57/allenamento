@@ -111,6 +111,8 @@ export function mesoWeek(program, date = new Date()) {
 export function newWorkout(program, day) {
   const meso = mesoWeek(program)
   const deload = !!meso?.deload
+  // in scarico metà serie: "sets" è il numero di serie di oggi (serve a "solo oggi", ripristino e Storico)
+  const setsToday = (e) => (deload ? Math.ceil((Number(e.sets) || 1) / 2) : Number(e.sets) || 1)
   return {
     mesoWeek: meso?.week ?? null,
     deload,
@@ -125,7 +127,7 @@ export function newWorkout(program, day) {
     exercises: day.exercises.map((e) => ({
       exerciseId: e.id,
       name: e.name,
-      sets: e.sets,
+      sets: setsToday(e),
       reps: e.reps,
       rest: e.rest,
       notes: e.notes,
@@ -139,7 +141,7 @@ export function newWorkout(program, day) {
       backoff: !!e.backoff && !(Number(e.drops) > 0),
       backoffPct: e.backoffPct,
       backoffReps: e.backoffReps,
-      setsLog: initialSetsLog(e, deload ? Math.ceil((Number(e.sets) || 1) / 2) : Number(e.sets) || 1, deload),
+      setsLog: initialSetsLog(e, setsToday(e), deload),
       weightFeedback: null,
       exerciseFeedback: null,
       comment: '',
@@ -177,12 +179,14 @@ export function autoCloseIfIdle(data, now = Date.now()) {
   if (!w) return null
   const last = lastActivity(w)
   if (now - new Date(last).getTime() < IDLE_LIMIT_MS) return null
-  const anyDone = w.exercises.some((e) => e.setsLog.some((s) => s.done))
+  // Salvato se hai spuntato una serie o scritto pesi/ripetizioni (i pesi copiati in automatico non contano)
+  const entered = (s) => s.done || String(s.reps ?? '') !== '' || (String(s.weight ?? '') !== '' && !s.autoWeight)
+  const keep = w.exercises.some((e) => e.setsLog.some(entered))
   const closed = { ...w, finishedAt: last, autoClosed: true }
   return {
     workout: closed,
-    saved: anyDone,
-    data: { ...data, active: null, history: anyDone ? [closed, ...data.history] : data.history },
+    saved: keep,
+    data: { ...data, active: null, history: keep ? [closed, ...data.history] : data.history },
   }
 }
 

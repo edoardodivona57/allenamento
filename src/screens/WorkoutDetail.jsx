@@ -10,6 +10,7 @@ export default function WorkoutDetail({ data, setData, go, workoutId, back }) {
   // Torna da dove sei arrivato (Storico, Allenati o Recap)
   const goBack = () => (back ? go(back.name, back) : go('history'))
   const w = data.history.find((h) => h.id === workoutId)
+  const [editDate, setEditDate] = useState(false) // (gli hook prima di ogni return)
   if (!w) {
     return (
       <div className="empty">
@@ -20,8 +21,6 @@ export default function WorkoutDetail({ data, setData, go, workoutId, back }) {
       </div>
     )
   }
-
-  const [editDate, setEditDate] = useState(false)
 
   // Sposta l'allenamento a un'altra data/ora: tutti gli orari (inizio, fine, serie) slittano dello stesso intervallo
   const moveTo = (when) => {
@@ -128,6 +127,8 @@ function DateSheet({ iso, onSave, onClose }) {
   const [time, setTime] = useState(`${pad(d0.getHours())}:${pad(d0.getMinutes())}`)
   const when = new Date(`${date}T${time || '00:00'}`)
   const valid = !isNaN(when) && when <= new Date()
+  const now = new Date()
+  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}` // data locale, non UTC
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
@@ -145,7 +146,7 @@ function DateSheet({ iso, onSave, onClose }) {
         <div className="date-fields">
           <label className="field">
             <span>Giorno</span>
-            <input type="date" value={date} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setDate(e.target.value)} />
+            <input type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} />
           </label>
           <label className="field">
             <span>Ora di inizio</span>
