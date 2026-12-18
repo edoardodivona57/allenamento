@@ -1,3 +1,4 @@
+import { tr } from './i18n.js'
 import { useEffect, useRef, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 
@@ -10,7 +11,7 @@ const DECIDE = 10 // px prima di capire se è uno swipe orizzontale o uno scroll
 
 let closeOpenRow = null // una sola riga aperta alla volta
 
-export function SwipeRow({ onDelete, disabled, label = 'Elimina', className = '', children }) {
+export function SwipeRow({ onDelete, disabled, label = tr('Elimina', 'Delete'), className = '', children }) {
   const [x, setX] = useState(0)
   const [moving, setMoving] = useState(false)
   const st = useRef(null)
@@ -139,7 +140,7 @@ export function SwipeRow({ onDelete, disabled, label = 'Elimina', className = ''
 }
 
 // Richiesta di conferma come foglio dal basso, al posto del popup di sistema
-export function ConfirmSheet({ title, message, confirmLabel = 'Elimina', icon: Icon = Trash2, tone = 'danger', onConfirm, onClose }) {
+export function ConfirmSheet({ title, message, confirmLabel = tr('Elimina', 'Delete'), icon: Icon = Trash2, tone = 'danger', onConfirm, onClose }) {
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className={`sheet confirm-sheet tone-${tone}`} role="alertdialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
@@ -160,7 +161,7 @@ export function ConfirmSheet({ title, message, confirmLabel = 'Elimina', icon: I
             {confirmLabel}
           </button>
           <button className="btn wide" onClick={onClose}>
-            Annulla
+            {tr('Annulla', 'Cancel')}
           </button>
         </div>
       </div>

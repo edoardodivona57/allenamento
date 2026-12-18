@@ -1,28 +1,29 @@
-import { List, Camera, Plus, X, Lock } from 'lucide-react'
+import { tr, locale, wUnit, lUnit, toW, toL, inputL, feetInches, fmtDate } from '../i18n.js'
+import { List, Camera, Plus, X, Lock, Settings as Gear } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { uid, formatDate } from '../store.js'
 import { InfoSheet, Sparkline, smoothPath } from './Analysis.jsx'
 import { INFO } from '../info.js'
-import { SubHeader, Scale, MetricCard, GOOD, OKISH, WARN, BAD, NEUTRAL } from '../components.jsx'
+import { UnitInput, SubHeader, Scale, MetricCard, GOOD, OKISH, WARN, BAD, NEUTRAL } from '../components.jsx'
 
 export const MEASURES = [
-  { id: 'weight', label: 'Peso', unit: 'kg', main: true },
-  { id: 'bodyFat', label: 'Massa grassa', unit: '%', main: true },
-  { id: 'neck', label: 'Collo', unit: 'cm' },
-  { id: 'shoulders', label: 'Spalle', unit: 'cm' },
-  { id: 'chest', label: 'Petto', unit: 'cm' },
-  { id: 'waist', label: 'Vita', unit: 'cm' },
-  { id: 'hips', label: 'Fianchi', unit: 'cm' },
-  { id: 'armR', label: 'Braccio dx', unit: 'cm' },
-  { id: 'armL', label: 'Braccio sx', unit: 'cm' },
-  { id: 'forearm', label: 'Avambraccio', unit: 'cm' },
-  { id: 'thighR', label: 'Coscia dx', unit: 'cm' },
-  { id: 'thighL', label: 'Coscia sx', unit: 'cm' },
-  { id: 'calf', label: 'Polpaccio', unit: 'cm' },
+  { id: 'weight', label: tr('Peso', 'Weight'), unit: wUnit(), kind: 'w', main: true },
+  { id: 'bodyFat', label: tr('Massa grassa', 'Body fat'), unit: '%', main: true },
+  { id: 'neck', label: tr('Collo', 'Neck'), unit: lUnit(), kind: 'l' },
+  { id: 'shoulders', label: tr('Spalle', 'Shoulders'), unit: lUnit(), kind: 'l' },
+  { id: 'chest', label: tr('Petto', 'Chest'), unit: lUnit(), kind: 'l' },
+  { id: 'waist', label: tr('Vita', 'Waist'), unit: lUnit(), kind: 'l' },
+  { id: 'hips', label: tr('Fianchi', 'Hips'), unit: lUnit(), kind: 'l' },
+  { id: 'armR', label: tr('Braccio dx', 'Right arm'), unit: lUnit(), kind: 'l' },
+  { id: 'armL', label: tr('Braccio sx', 'Left arm'), unit: lUnit(), kind: 'l' },
+  { id: 'forearm', label: tr('Avambraccio', 'Forearm'), unit: lUnit(), kind: 'l' },
+  { id: 'thighR', label: tr('Coscia dx', 'Right thigh'), unit: lUnit(), kind: 'l' },
+  { id: 'thighL', label: tr('Coscia sx', 'Left thigh'), unit: lUnit(), kind: 'l' },
+  { id: 'calf', label: tr('Polpaccio', 'Calf'), unit: lUnit(), kind: 'l' },
 ]
 
 const num = (v) => (v === '' || v == null || isNaN(Number(v)) ? null : Number(v))
-const fmt = (x, d = 1) => x.toLocaleString('it-IT', { maximumFractionDigits: d })
+const fmt = (x, d = 1) => x.toLocaleString(locale(), { maximumFractionDigits: d })
 const today = () => new Date().toISOString().slice(0, 10)
 
 const ageFrom = (birth) => {
@@ -50,13 +51,13 @@ function MeasureSheet({ initial, previous, onSave, onDelete, onClose, onInfo }) 
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
         <div className="grabber" />
         <div className="sheet-head">
-          <h2>{onDelete ? 'Modifica misure' : 'Nuove misure'}</h2>
-          <button className="icon-btn" onClick={onClose} aria-label="Chiudi">
+          <h2>{onDelete ? tr('Modifica misure', 'Edit measurements') : tr('Nuove misure', 'New measurements')}</h2>
+          <button className="icon-btn" onClick={onClose} aria-label={tr("Chiudi", 'Close')}>
             <X size={20} strokeWidth={2.2} aria-hidden />
           </button>
         </div>
         <label className="field">
-          <span>Data</span>
+          <span>{tr('Data', 'Date')}</span>
           <input type="date" value={m.date} onChange={(e) => set('date', e.target.value)} />
         </label>
         <div className="measure-grid">
@@ -65,28 +66,38 @@ function MeasureSheet({ initial, previous, onSave, onDelete, onClose, onInfo }) 
               <span>
                 {d.label} <em>{d.unit}</em>
               </span>
-              <input
-                type="number"
-                inputMode="decimal"
-                step="0.1"
-                value={m[d.id] ?? ''}
-                placeholder={previous?.[d.id] ?? '–'}
-                onChange={(e) => set(d.id, e.target.value)}
-              />
+              {d.kind ? (
+                <UnitInput
+                  kind={d.kind}
+                  step="0.1"
+                  value={m[d.id] ?? ''}
+                  placeholder={previous?.[d.id] ?? '–'}
+                  onValue={(v) => set(d.id, v)}
+                />
+              ) : (
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step="0.1"
+                  value={m[d.id] ?? ''}
+                  placeholder={previous?.[d.id] ?? '–'}
+                  onChange={(e) => set(d.id, e.target.value)}
+                />
+              )}
             </label>
           ))}
         </div>
         <button className="link-btn" onClick={() => onInfo('measures')}>
-          Come prendere le misure correttamente?
+          {tr('Come prendere le misure correttamente?', 'How to take measurements correctly?')}
         </button>
         <div className="sheet-actions">
           {onDelete && (
             <button className="btn danger-text" onClick={onDelete}>
-              Elimina
+              {tr('Elimina', 'Delete')}
             </button>
           )}
           <button className="btn primary" onClick={() => onSave(m)}>
-            Salva
+            {tr('Salva', 'Save')}
           </button>
         </div>
       </div>
@@ -95,20 +106,20 @@ function MeasureSheet({ initial, previous, onSave, onDelete, onClose, onInfo }) 
 }
 
 
-const dateShort = (d) => new Date(d).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })
+const dateShort = (d) => fmtDate(d, { day: 'numeric', month: 'short' })
 
 // Fasce di riferimento
 const B = (to, label, color) => ({ to, label, color })
-const bmiBands = [B(18.5, 'Sottopeso', WARN), B(25, 'Normale', GOOD), B(30, 'Alto', WARN), B(Infinity, 'Molto alto', BAD)]
+const bmiBands = [B(18.5, tr('Sottopeso', 'Underweight'), WARN), B(25, tr('Normale', 'Normal'), GOOD), B(30, tr('Alto', 'High'), WARN), B(Infinity, tr('Molto alto', 'Very high'), BAD)]
 const fatBands = (sex) =>
   sex === 'F'
-    ? [B(14, 'Essenziale', WARN), B(21, 'Atletico', GOOD), B(25, 'Fitness', GOOD), B(32, 'Nella media', OKISH), B(Infinity, 'Alto', WARN)]
-    : [B(6, 'Essenziale', WARN), B(14, 'Atletico', GOOD), B(18, 'Fitness', GOOD), B(25, 'Nella media', OKISH), B(Infinity, 'Alto', WARN)]
+    ? [B(14, tr('Essenziale', 'Essential'), WARN), B(21, tr('Atletico', 'Athletic'), GOOD), B(25, tr('Fitness', 'Fitness'), GOOD), B(32, tr('Nella media', 'Average'), OKISH), B(Infinity, tr('Alto', 'High'), WARN)]
+    : [B(6, tr('Essenziale', 'Essential'), WARN), B(14, tr('Atletico', 'Athletic'), GOOD), B(18, tr('Fitness', 'Fitness'), GOOD), B(25, tr('Nella media', 'Average'), OKISH), B(Infinity, tr('Alto', 'High'), WARN)]
 const ffmiBands = (sex) => {
   const k = sex === 'F' ? 3 : 0
-  return [B(18 - k, 'Basso', NEUTRAL), B(20 - k, 'Nella media', OKISH), B(22 - k, 'Buono', GOOD), B(25 - k, 'Molto alto', GOOD), B(Infinity, 'Eccezionale', GOOD)]
+  return [B(18 - k, tr('Basso', 'Low'), NEUTRAL), B(20 - k, tr('Nella media', 'Average'), OKISH), B(22 - k, tr('Buono', 'Good'), GOOD), B(25 - k, tr('Molto alto', 'Very high'), GOOD), B(Infinity, tr('Eccezionale', 'Exceptional'), GOOD)]
 }
-const whrBands = [B(0.4, 'Molto basso', WARN), B(0.5, 'Sano', GOOD), B(0.6, 'Alto', WARN), B(Infinity, 'Molto alto', BAD)]
+const whrBands = [B(0.4, tr('Molto basso', 'Very low'), WARN), B(0.5, tr('Sano', 'Healthy'), GOOD), B(0.6, tr('Alto', 'High'), WARN), B(Infinity, tr('Molto alto', 'Very high'), BAD)]
 
 // Indicatori calcolati per ogni misurazione
 function buildMetrics(profile) {
@@ -118,23 +129,23 @@ function buildMetrics(profile) {
   const lean = (m) => (num(m.weight) && num(m.bodyFat) != null ? num(m.weight) * (1 - num(m.bodyFat) / 100) : null)
   return [
     {
-      id: 'weight', title: 'Peso', unit: 'kg', get: (m) => num(m.weight),
-      bands: hm ? bmiBands.map((b) => ({ ...b, to: b.to === Infinity ? b.to : round1(b.to * hm * hm) })) : null,
-      min: hm ? round1(15 * hm * hm) : 0, info: 'bmi', rangeUnit: 'kg',
+      id: 'weight', title: tr('Peso', 'Weight'), unit: wUnit(), get: (m) => toW(num(m.weight)),
+      bands: hm ? bmiBands.map((b) => ({ ...b, to: b.to === Infinity ? b.to : round1(toW(b.to * hm * hm)) })) : null,
+      min: hm ? round1(toW(15 * hm * hm)) : 0, info: 'bmi', rangeUnit: wUnit(),
     },
     {
-      id: 'bodyFat', title: 'Massa grassa', unit: '%', get: (m) => num(m.bodyFat),
-      sub: (m) => (num(m.weight) && num(m.bodyFat) != null ? fmt((num(m.weight) * num(m.bodyFat)) / 100) : null), subUnit: 'kg',
+      id: 'bodyFat', title: tr('Massa grassa', 'Body fat'), unit: '%', get: (m) => num(m.bodyFat),
+      sub: (m) => (num(m.weight) && num(m.bodyFat) != null ? fmt(toW((num(m.weight) * num(m.bodyFat)) / 100)) : null), subUnit: wUnit(),
       bands: fatBands(sex), min: sex === 'F' ? 10 : 2, rangeUnit: '%',
     },
-    { id: 'lean', title: 'Massa magra', unit: 'kg', get: lean },
+    { id: 'lean', title: tr('Massa magra', 'Lean mass'), unit: wUnit(), get: (m) => toW(lean(m)) },
     {
-      id: 'ffmi', title: 'FFMI', unit: '', get: (m) => (hm && lean(m) ? lean(m) / hm ** 2 + 6.1 * (1.8 - hm) : null),
+      id: 'ffmi', title: tr('FFMI', 'FFMI'), unit: '', get: (m) => (hm && lean(m) ? lean(m) / hm ** 2 + 6.1 * (1.8 - hm) : null),
       bands: ffmiBands(sex), min: 15, info: 'ffmi',
     },
-    { id: 'bmi', title: 'BMI', unit: '', get: (m) => (hm && num(m.weight) ? num(m.weight) / hm ** 2 : null), bands: bmiBands, min: 15, info: 'bmi' },
+    { id: 'bmi', title: tr('BMI', 'BMI'), unit: '', get: (m) => (hm && num(m.weight) ? num(m.weight) / hm ** 2 : null), bands: bmiBands, min: 15, info: 'bmi' },
     {
-      id: 'whr', title: 'Vita / altezza', unit: '', get: (m) => (h && num(m.waist) ? num(m.waist) / h : null),
+      id: 'whr', title: tr('Vita / altezza', 'Waist / height'), unit: '', get: (m) => (h && num(m.waist) ? num(m.waist) / h : null),
       bands: whrBands, min: 0.3, info: 'waistHeight', decimals: 2,
     },
   ]
@@ -165,7 +176,7 @@ function TrendChart({ pts, sel, onSel, decimals = 1 }) {
         <g key={i}>
           <line x1="0" x2={W - padR + 6} y1={y(t)} y2={y(t)} className="trend-grid" />
           <text x={W - 4} y={y(t) + 5} textAnchor="end" className="trend-tick">
-            {t.toLocaleString('it-IT', { maximumFractionDigits: decimals })}
+            {t.toLocaleString(locale(), { maximumFractionDigits: decimals })}
           </text>
         </g>
       ))}
@@ -208,7 +219,7 @@ function MetricDetail({ metric, list, onBack, onEdit }) {
     <>
       <SubHeader title={metric.title} onBack={onBack} />
       {pts.length === 0 ? (
-        <div className="empty-day">Nessun dato. Registra una misura per vedere l'andamento.</div>
+        <div className="empty-day">{tr('Nessun dato. Registra una misura per vedere l\'andamento.', 'No data. Log a measurement to see the trend.')}</div>
       ) : (
         <>
           <div className="trend-wrap">
@@ -236,13 +247,13 @@ function MetricDetail({ metric, list, onBack, onEdit }) {
             </div>
             {pts.length > 1 && (
               <span className="readout-minmax">
-                Minimo: {f(Math.min(...vals))} · Massimo: {f(Math.max(...vals))}
+                {tr('Minimo:', 'Min:')} {f(Math.min(...vals))} {tr('· Massimo:', '· Max:')} {f(Math.max(...vals))}
               </span>
             )}
           </div>
           <button className="card list-row" onClick={() => setShowAll(!showAll)}>
             <span className="list-icon"><List size={18} strokeWidth={2.2} aria-hidden /></span>
-            <strong>{showAll ? 'Nascondi i dati' : 'Visualizza tutti i dati'}</strong>
+            <strong>{showAll ? tr('Nascondi i dati', 'Hide data') : tr('Visualizza tutti i dati', 'Show all data')}</strong>
           </button>
           {showAll && (
             <div className="card">
@@ -266,7 +277,7 @@ function MetricDetail({ metric, list, onBack, onEdit }) {
 
       {metric.bands && (
         <div className="card bands-card">
-          <strong className="bands-title">Fasce di riferimento</strong>
+          <strong className="bands-title">{tr('Fasce di riferimento', 'Reference ranges')}</strong>
           {metric.bands
             .map((b, i) => ({ ...b, from: i === 0 ? null : metric.bands[i - 1].to }))
             .reverse()
@@ -282,13 +293,13 @@ function MetricDetail({ metric, list, onBack, onEdit }) {
                 </div>
               </div>
             ))}
-          {metric.id === 'weight' && <span className="muted small">Calcolate dal BMI con la tua altezza.</span>}
+          {metric.id === 'weight' && <span className="muted small">{tr('Calcolate dal BMI con la tua altezza.', 'Calculated from BMI using your height.')}</span>}
         </div>
       )}
 
       {info && (
         <section className="learn">
-          <h2 className="section-title">Scopri di più</h2>
+          <h2 className="section-title">{tr('Scopri di più', 'Learn more')}</h2>
           <p>{info.what}</p>
           <p className="muted">{info.how}</p>
           <p>{info.read}</p>
@@ -298,7 +309,7 @@ function MetricDetail({ metric, list, onBack, onEdit }) {
   )
 }
 
-export default function Profile({ data, setData }) {
+export default function Profile({ data, setData, go }) {
   const profile = data.profile || {}
   const list = [...(data.measurements || [])].sort((a, b) => (a.date < b.date ? 1 : -1))
   const [editing, setEditing] = useState(null)
@@ -311,13 +322,13 @@ export default function Profile({ data, setData }) {
     setEditing(null)
   }
   const deleteMeasure = (id) => {
-    if (!confirm('Eliminare queste misure?')) return
+    if (!confirm(tr('Eliminare queste misure?', 'Delete these measurements?'))) return
     setData((d) => ({ ...d, measurements: (d.measurements || []).filter((x) => x.id !== id) }))
     setEditing(null)
   }
 
   const metrics = buildMetrics(profile)
-  const circ = MEASURES.filter((d) => !d.main).map((d) => ({ id: d.id, title: d.label, unit: d.unit, get: (m) => num(m[d.id]) }))
+  const circ = MEASURES.filter((d) => !d.main).map((d) => ({ id: d.id, title: d.label, unit: d.unit, get: (m) => toL(num(m[d.id])) }))
   const age = ageFrom(profile.birthDate)
   const initial = (profile.name || '?').trim().charAt(0).toUpperCase()
   const photoInput = useRef(null)
@@ -328,7 +339,7 @@ export default function Profile({ data, setData }) {
     try {
       setProfile({ photo: await squarePhoto(file, 320) })
     } catch {
-      alert('Impossibile leggere questa immagine.')
+      alert(tr('Impossibile leggere questa immagine.', 'Unable to read this image.'))
     }
   }
   const newMeasure = () => setEditing({ m: { id: uid(), date: today() }, isNew: true })
@@ -364,24 +375,27 @@ export default function Profile({ data, setData }) {
 
   return (
     <>
-      <header className="page-header stacked">
-        <h1>Profilo</h1>
-        <div className="muted sub">Dati personali e misure corporee</div>
+      <header className="page-header stacked with-gear">
+        <h1>{tr('Profilo', 'Profile')}</h1>
+        <button className="sq-btn header-gear" onClick={() => go('settings')} aria-label={tr("Impostazioni", 'Settings')}>
+          <Gear size={21} strokeWidth={2.1} aria-hidden />
+        </button>
+        <div className="muted sub">{tr('Dati personali e misure corporee', 'Personal data and body measurements')}</div>
       </header>
 
       <div className="card profile-card">
         <div className="profile-top">
-          <button className={`avatar avatar-btn${!profile.photo && !profile.name?.trim() ? ' empty' : ''}`} onClick={() => photoInput.current.click()} aria-label="Cambia foto profilo">
+          <button className={`avatar avatar-btn${!profile.photo && !profile.name?.trim() ? ' empty' : ''}`} onClick={() => photoInput.current.click()} aria-label={tr("Cambia foto profilo", 'Change profile photo')}>
             {profile.photo ? <img src={profile.photo} alt="" /> : profile.name?.trim() ? initial : <AvatarSilhouette />}
             <span className="avatar-cam"><Camera size={13} strokeWidth={2.4} aria-hidden /></span>
           </button>
           <input ref={photoInput} type="file" accept="image/*" hidden onChange={pickPhoto} />
           <div className="profile-name">
-            <span className="pf-label">Nome</span>
+            <span className="pf-label">{tr('Nome', 'Name')}</span>
             <input
               className="name-input"
               value={profile.name || ''}
-              placeholder="Il tuo nome"
+              placeholder={tr("Il tuo nome", 'Your name')}
               name="gymbro-display-name"
               autoComplete="off"
               autoCorrect="off"
@@ -392,15 +406,15 @@ export default function Profile({ data, setData }) {
             />
             {profile.photo && (
               <button className="link-btn" onClick={() => setProfile({ photo: null })}>
-                Rimuovi foto
+                {tr('Rimuovi foto', 'Remove photo')}
               </button>
             )}
           </div>
         </div>
         <div className="segmented">
           {[
-            ['M', 'Uomo'],
-            ['F', 'Donna'],
+            ['M', tr('Uomo', 'Male')],
+            ['F', tr('Donna', 'Female')],
           ].map(([v, l]) => (
             <button key={v} className={profile.sex === v ? 'on' : ''} onClick={() => setProfile({ sex: v })}>
               {l}
@@ -409,31 +423,31 @@ export default function Profile({ data, setData }) {
         </div>
         <div className="profile-fields">
           <label className="pf-tile">
-            <span className="pf-label">Data di nascita</span>
+            <span className="pf-label">{tr('Data di nascita', 'Date of birth')}</span>
             <input className="pf-input pf-date" type="date" value={profile.birthDate || ''} onChange={(e) => setProfile({ birthDate: e.target.value })} />
-            <span className="pf-sub">{age != null ? `${age} anni` : 'Tocca per inserire'}</span>
+            <span className="pf-sub">{age != null ? tr('{0} anni', '{0} years', [age]) : tr('Tocca per inserire', 'Tap to enter')}</span>
           </label>
           <label className="pf-tile">
-            <span className="pf-label">Altezza</span>
+            <span className="pf-label">{tr('Altezza', 'Height')}</span>
             <span className="pf-value-row">
-              <input className="pf-input" style={{ width: `${Math.max(String(profile.height || '180').length, 2) * 0.4 + 0.1}em` }} type="number" inputMode="decimal" autoComplete="off" value={profile.height || ''} placeholder="180" onChange={(e) => setProfile({ height: e.target.value })} />
-              <span className="pf-unit">cm</span>
+              <UnitInput kind="l" className="pf-input" style={{ width: `${Math.max(String(inputL(profile.height) || '180').length, 2) * 0.4 + 0.1}em` }} autoComplete="off" value={profile.height || ''} placeholder={lUnit() === 'in' ? '71' : '180'} onValue={(v) => setProfile({ height: v })} />
+              <span className="pf-unit">{lUnit()}</span>
             </span>
-            <span className="pf-sub">{profile.height ? `${(profile.height / 100).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m` : 'Tocca per inserire'}</span>
+            <span className="pf-sub">{profile.height ? (lUnit() === 'in' ? feetInches(profile.height) : `${(profile.height / 100).toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m`) : tr('Tocca per inserire', 'Tap to enter')}</span>
           </label>
         </div>
       </div>
 
       <button className="btn primary block measure-btn" onClick={newMeasure}>
-        <Plus size={18} strokeWidth={2.4} aria-hidden /> {list.length ? 'Nuove misure' : 'Registra le prime misure'}
+        <Plus size={18} strokeWidth={2.4} aria-hidden /> {list.length ? tr('Nuove misure', 'New measurements') : tr('Registra le prime misure', 'Log your first measurements')}
       </button>
 
-      <h2 className="section-title">Composizione corporea</h2>
+      <h2 className="section-title">{tr('Composizione corporea', 'Body composition')}</h2>
       {list.length === 0 ? (
         <div className="empty-state locked">
           <span className="empty-ic"><Lock size={24} strokeWidth={1.9} aria-hidden /></span>
-          <strong>Disponibile dopo le prime misure</strong>
-          <p className="muted small">Registra peso e, se li conosci, massa grassa e circonferenze: qui vedrai BMI, massa magra, FFMI e il loro andamento.</p>
+          <strong>{tr('Disponibile dopo le prime misure', 'Available after your first measurements')}</strong>
+          <p className="muted small">{tr('Registra peso e, se li conosci, massa grassa e circonferenze: qui vedrai BMI, massa magra, FFMI e il loro andamento.', 'Log your weight and, if you know them, body fat and circumferences: here you\'ll see BMI, lean mass, FFMI and their trend.')}</p>
         </div>
       ) : (
       <div className="list">
@@ -460,7 +474,7 @@ export default function Profile({ data, setData }) {
 
       {circ.some((c) => latestEntry(c)) && (
         <>
-          <h2 className="section-title">Circonferenze</h2>
+          <h2 className="section-title">{tr('Circonferenze', 'Circumferences')}</h2>
           <div className="circ-grid">
             {circ
               .filter((c) => latestEntry(c))
@@ -473,7 +487,7 @@ export default function Profile({ data, setData }) {
                     <span className="circ-title">{c.title}</span>
                     <span className="metric-main">
                       <span className="metric-value circ-value">{fmt(last)}</span>
-                      <span className="metric-unit">cm</span>
+                      <span className="metric-unit">{lUnit()}</span>
                     </span>
                     <span className="row spread">
                       {diff != null && Math.abs(diff) > 1e-9 ? (
@@ -493,9 +507,9 @@ export default function Profile({ data, setData }) {
       )}
 
       <button className="link-btn" style={{ alignSelf: 'center' }} onClick={() => setInfo('measures')}>
-        Come prendere le misure correttamente?
+        {tr('Come prendere le misure correttamente?', 'How to take measurements correctly?')}
       </button>
-      <p className="muted small note">I dati del profilo restano solo su questo dispositivo e sono inclusi nel backup.</p>
+      <p className="muted small note">{tr('I dati del profilo restano solo su questo dispositivo e sono inclusi nel backup.', 'Profile data stays only on this device and is included in the backup.')}</p>
       {sheets}
     </>
   )

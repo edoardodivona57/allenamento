@@ -1,3 +1,5 @@
+import { inputW, inputL, saveW, saveL } from './i18n.js'
+import { tr } from './i18n.js'
 import { useState } from 'react'
 import { DatabaseBackup } from 'lucide-react'
 import { backupDue, exportBackup, daysSince, BACKUP_REMINDER_DAYS } from './store.js'
@@ -7,7 +9,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 export function SubHeader({ title, onBack, right }) {
   return (
     <header className="subheader">
-      <button className="sq-btn" onClick={onBack} aria-label="Indietro">
+      <button className="sq-btn" onClick={onBack} aria-label={tr("Indietro", 'Back')}>
         <ChevronLeft size={22} strokeWidth={2.2} aria-hidden />
       </button>
       <h2>{title}</h2>
@@ -87,16 +89,38 @@ export function BackupReminder({ data, setData }) {
     <div className="backup-reminder">
       <span className="backup-ic"><DatabaseBackup size={20} strokeWidth={2} aria-hidden /></span>
       <div className="br-body">
-        <strong>Backup consigliato</strong>
+        <strong>{tr('Backup consigliato', 'Backup recommended')}</strong>
         <p className="muted small">
-          {last ? `Ultimo backup ${daysSince(last)} giorni fa.` : `Nessun backup negli ultimi ${BACKUP_REMINDER_DAYS} giorni.`} I dati sono
-          salvati solo su questo dispositivo.
+          {last ? tr('Ultimo backup {0} giorni fa.', 'Last backup {0} days ago.', [daysSince(last)]) : tr('Nessun backup negli ultimi {0} giorni.', 'No backup in the last {0} days.', [BACKUP_REMINDER_DAYS])} {tr('I dati sono salvati solo su questo dispositivo.', 'Your data is stored only on this device.')}
         </p>
         <div className="br-actions">
-          <button className="btn small primary" onClick={() => exportBackup(data, setData)}>Esegui backup</button>
-          <button className="btn small ghost" onClick={snooze}>Più tardi</button>
+          <button className="btn small primary" onClick={() => exportBackup(data, setData)}>{tr('Esegui backup', 'Back up now')}</button>
+          <button className="btn small ghost" onClick={snooze}>{tr('Più tardi', 'Later')}</button>
         </div>
       </div>
     </div>
+  )
+}
+
+// Campo numerico per pesi (kind "w") o lunghezze (kind "l"): mostra e accetta il valore nell'unità scelta
+// nelle impostazioni, ma salva sempre kg o cm. Mentre scrivi tiene il testo così com'è.
+export function UnitInput({ value, onValue, kind = 'w', placeholder, ...props }) {
+  const disp = kind === 'w' ? inputW : inputL
+  const save = kind === 'w' ? saveW : saveL
+  const [text, setText] = useState(null)
+  return (
+    <input
+      type="number"
+      inputMode="decimal"
+      {...props}
+      value={text ?? disp(value)}
+      placeholder={placeholder === '' || placeholder == null || isNaN(Number(placeholder)) ? placeholder : disp(placeholder)}
+      onFocus={() => setText(disp(value))}
+      onBlur={() => setText(null)}
+      onChange={(e) => {
+        setText(e.target.value)
+        onValue(save(e.target.value))
+      }}
+    />
   )
 }

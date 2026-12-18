@@ -1,3 +1,5 @@
+import { exName } from '../exercises.js'
+import { tr } from '../i18n.js'
 import { ClipboardPaste, CloudDownload, FileUp, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { decodeProgram, extractCode, toProgram, validate, isStandalone } from '../share.js'
@@ -21,7 +23,7 @@ function readSheetText(textContent) {
         }
       })
       .filter(Boolean)
-    if (!choices.length) throw new Error('nessuna scheda')
+    if (!choices.length) throw new Error(tr('nessuna scheda', 'no program'))
     return { choices }
   }
   return { preview: validate(JSON.parse(textContent)) }
@@ -68,7 +70,7 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
         })
         .catch((e) => {
           if (!alive) return
-          setError(e.code ? driveLinkError(e.code) : 'Il file di Drive non contiene una scheda di Gym Bro.')
+          setError(e.code ? driveLinkError(e.code) : tr('Il file di Drive non contiene una scheda di Gym Bro.', 'The Drive file doesn\'t contain a Gym Bro program.'))
         })
         .finally(() => alive && setLoading(false))
       return () => {
@@ -77,14 +79,14 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
     }
     if (!code) {
       setPreview(null)
-      setError('Non riconosco questo link o codice.')
+      setError(tr('Non riconosco questo link o codice.', 'I don\'t recognise this link or code.'))
       return
     }
     if (code[0] === 'd') setLoading(true)
     decodeProgram(code)
       .finally(() => alive && setLoading(false))
       .then((p) => alive && (setPreview(p), setError('')))
-      .catch((e) => alive && (setPreview(null), setError(e.code ? driveLinkError(e.code) : 'Il link sembra incompleto o danneggiato.')))
+      .catch((e) => alive && (setPreview(null), setError(e.code ? driveLinkError(e.code) : tr('Il link sembra incompleto o danneggiato.', 'The link looks incomplete or damaged.'))))
     return () => {
       alive = false
     }
@@ -95,14 +97,14 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
     e.target.value = ''
     if (!file) return
     if (file.size > MAX_BACKUP_BYTES) {
-      setError('Il file è troppo grande per essere una scheda o un backup di Gym Bro.')
+      setError(tr('Il file è troppo grande per essere una scheda o un backup di Gym Bro.', 'The file is too large to be a Gym Bro program or backup.'))
       return
     }
     const textContent = await file.text()
     // Un backup completo NON sostituisce i dati da qui (si fa da Storico → Ripristina):
     // come per i link di Drive, si sceglie quale programma aggiungere.
     if (!parseBackup(textContent) && file.size > MAX_SHEET_BYTES) {
-      setError('Il file è troppo grande per essere una scheda di Gym Bro (massimo 1 MB).')
+      setError(tr('Il file è troppo grande per essere una scheda di Gym Bro (massimo 1 MB).', 'The file is too large to be a Gym Bro program (max 1 MB).'))
       return
     }
     try {
@@ -117,7 +119,7 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
         setChoices(r.choices)
       } else setPreview(r.choices ? r.choices[0] : r.preview)
     } catch {
-      setError('Il file non contiene una scheda valida.')
+      setError(tr('Il file non contiene una scheda valida.', 'The file doesn\'t contain a valid program.'))
     }
   }
 
@@ -144,22 +146,21 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
           <div className="grabber" />
           <div className="sheet-head">
             <h2 className="head-with-info">
-              Importa scheda <InfoBtn k="coachDrive" onInfo={setInfo} />
+              {tr('Importa scheda', 'Import program')} <InfoBtn k="coachDrive" onInfo={setInfo} />
             </h2>
-            <button className="icon-btn" onClick={onClose} aria-label="Chiudi">
+            <button className="icon-btn" onClick={onClose} aria-label={tr("Chiudi", 'Close')}>
               <X size={20} strokeWidth={2.2} aria-hidden />
             </button>
           </div>
 
           {fromLink && (
             <div className="card hint-card">
-              <strong>Usi l'app dalla schermata Home?</strong>
+              <strong>{tr('Usi l\'app dalla schermata Home?', 'Using the app from the Home Screen?')}</strong>
               <span className="small">
-                Safari e l'app sulla Home hanno archivi separati. Per avere la scheda nell'app: copia il link, apri l'app dalla Home, vai in Programmi → Importa
-                e incollalo.
+                {tr('Safari e l\'app sulla Home hanno archivi separati. Per avere la scheda nell\'app: copia il link, apri l\'app dalla Home, vai in Programmi → Importa e incollalo.', 'Safari and the Home Screen app have separate storage. To get the program in the app: copy the link, open the app from the Home Screen, go to Programs → Import and paste it.')}
               </span>
               <button className="btn small" onClick={copyLink}>
-                {copied ? 'Link copiato' : 'Copia link'}
+                {copied ? tr('Link copiato', 'Link copied') : tr('Copia link', 'Copy link')}
               </button>
             </div>
           )}
@@ -167,7 +168,7 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
           {!initialCode && (
             <>
               <label className="field">
-                <span>Incolla il link ricevuto: di Gym Bro o di un file su Google Drive</span>
+                <span>{tr('Incolla il link ricevuto: di Gym Bro o di un file su Google Drive', 'Paste the link you received: from Gym Bro or a Google Drive file')}</span>
                 <textarea rows={3} value={text} placeholder="https://drive.google.com/file/d/…" onChange={(e) => setText(e.target.value)} />
               </label>
               <div className="row">
@@ -182,11 +183,11 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
                       }
                     }}
                   >
-                    <ClipboardPaste size={16} strokeWidth={2.2} aria-hidden /> Incolla
+                    <ClipboardPaste size={16} strokeWidth={2.2} aria-hidden /> {tr('Incolla', 'Paste')}
                   </button>
                 )}
                 <button className="btn small" onClick={() => fileInput.current.click()}>
-                  <FileUp size={16} strokeWidth={2.2} aria-hidden /> Da file
+                  <FileUp size={16} strokeWidth={2.2} aria-hidden /> {tr('Da file', 'From file')}
                 </button>
                 <input ref={fileInput} type="file" hidden onChange={readFile} />
               </div>
@@ -195,7 +196,7 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
 
           {loading && (
             <p className="muted small drive-loading">
-              <CloudDownload size={16} strokeWidth={2.2} aria-hidden /> Scarico il file da Google Drive…
+              <CloudDownload size={16} strokeWidth={2.2} aria-hidden /> {tr('Scarico il file da Google Drive…', 'Downloading the file from Google Drive…')}
             </p>
           )}
 
@@ -203,13 +204,13 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
 
           {choices && !preview && (
             <div className="card import-preview">
-              <div className="eyebrow">Il file contiene {choices.length} programmi: scegline uno</div>
+              <div className="eyebrow">{tr('Il file contiene', 'The file contains')} {choices.length} {tr('programmi: scegline uno', 'programs: choose one')}</div>
               {choices.map((p, i) => (
                 <button key={i} className="import-choice" onClick={() => setPreview(p)}>
                   <b>{p.name}</b>
                   <span className="muted small">
-                    {p.days.length} giorni
-                    {p.meso ? ` · mesociclo di ${p.meso.weeks} settimane` : ''}
+                    {p.days.length} {tr('giorni', 'days')}
+                    {p.meso ? tr(' · mesociclo di {0} settimane', ' · {0}-week mesocycle', [p.meso.weeks]) : ''}
                   </span>
                 </button>
               ))}
@@ -219,22 +220,22 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
           {preview && (
             <div className="card import-preview">
               <div className="eyebrow">
-                Anteprima
+                {tr('Anteprima', 'Preview')}
                 {choices && (
                   <button className="link-btn" onClick={() => setPreview(null)}>
-                    Cambia
+                    {tr('Cambia', 'Change')}
                   </button>
                 )}
               </div>
               <strong className="import-name">{preview.name}</strong>
               <span className="muted small">
-                {preview.days.length} giorni · {exCount} esercizi
-                {preview.meso ? ` · mesociclo di ${preview.meso.weeks} settimane` : ''}
+                {preview.days.length} {tr('giorni ·', 'days ·')} {exCount} {tr('esercizi', 'exercises')}
+                {preview.meso ? tr(' · mesociclo di {0} settimane', ' · {0}-week mesocycle', [preview.meso.weeks]) : ''}
               </span>
               {preview.days.map((d, i) => (
                 <div key={i} className="import-day">
                   <b>{d.name}</b>
-                  <span className="muted small">{(d.exercises || []).map((e) => `${e.name} ${e.sets}×${e.reps}`).join(' · ')}</span>
+                  <span className="muted small">{(d.exercises || []).map((e) => `${exName(e.name)} ${e.sets}×${e.reps}`).join(' · ')}</span>
                 </div>
               ))}
             </div>
@@ -242,10 +243,10 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
 
           <div className="sheet-actions">
             <button className="btn primary" disabled={!preview} onClick={doImport}>
-              Aggiungi ai miei programmi
+              {tr('Aggiungi ai miei programmi', 'Add to my programs')}
             </button>
           </div>
-          <span className="muted small">La scheda viene aggiunta accanto alle tue: nessun dato esistente viene modificato.</span>
+          <span className="muted small">{tr('La scheda viene aggiunta accanto alle tue: nessun dato esistente viene modificato.', 'The program is added next to yours: no existing data is changed.')}</span>
         </div>
       </div>
       {info && <InfoSheet k={info} onClose={() => setInfo(null)} />}

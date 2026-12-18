@@ -1,7 +1,8 @@
+import { tr } from '../i18n.js'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, GripVertical, Layers, Link2, Pencil, Share, Timer, TrendingDown, Unlink2, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { uid, mesoWeek } from '../store.js'
-import { EXERCISE_LIBRARY, MUSCLES, musclesOf } from '../exercises.js'
+import { EXERCISE_LIBRARY, MUSCLES, musclesOf, exName, canonName } from '../exercises.js'
 import Analysis from './Analysis.jsx'
 import ShareSheet from './ShareSheet.jsx'
 import { SubHeader } from '../components.jsx'
@@ -167,11 +168,11 @@ export const RIR_QUICK = ['', '0', '1', '2', '3']
 export function Stepper({ value, onChange, min = 0, step = 1, format = (v) => v }) {
   return (
     <div className="stepper">
-      <button className="step-btn" onClick={() => onChange(Math.max(min, value - step))} aria-label="Meno">
+      <button className="step-btn" onClick={() => onChange(Math.max(min, value - step))} aria-label={tr("Meno", 'Less')}>
         −
       </button>
       <span className="val">{format(value)}</span>
-      <button className="step-btn" onClick={() => onChange(value + step)} aria-label="Più">
+      <button className="step-btn" onClick={() => onChange(value + step)} aria-label={tr("Più", 'More')}>
         +
       </button>
     </div>
@@ -182,28 +183,28 @@ export function Stepper({ value, onChange, min = 0, step = 1, format = (v) => v 
 export function TechniqueBox({ ex, set }) {
   return (
     <div className="stepper-box">
-      <span className="label">Tecnica</span>
+      <span className="label">{tr('Tecnica', 'Technique')}</span>
       <div className="segmented">
         <button className={!dropCount(ex) && !isBackoff(ex) ? 'on' : ''} onClick={() => set({ drops: 0, backoff: false })}>
-          Normali
+          {tr('Normali', 'Straight')}
         </button>
         <button
           className={isBackoff(ex) ? 'on' : ''}
           onClick={() => set({ drops: 0, backoff: true, backoffPct: ex.backoffPct || DEFAULT_BACKOFF_PCT, backoffReps: ex.backoffReps ?? '', sets: Math.max(2, Number(ex.sets) || 0) })}
         >
-          Backoff
+          {tr('Backoff', 'Backoff')}
         </button>
         <button
           className={dropCount(ex) ? 'on' : ''}
           onClick={() => set({ backoff: false, drops: dropCount(ex) || 2, dropOn: ex.dropOn || 'last', dropPct: ex.dropPct || DEFAULT_DROP_PCT })}
         >
-          Drop set
+          {tr('Drop set', 'Drop set')}
         </button>
       </div>
       {isBackoff(ex) && (
         <div className="drop-config">
           <div className="row spread">
-            <span>Peso backoff rispetto al top set</span>
+            <span>{tr('Peso backoff rispetto al top set', 'Backoff weight vs top set')}</span>
           </div>
           <div className="quick">
             {BACKOFF_PCT_OPTIONS.map((p) => (
@@ -213,25 +214,25 @@ export function TechniqueBox({ ex, set }) {
             ))}
           </div>
           <div className="row spread">
-            <span>Reps backoff</span>
+            <span>{tr('Reps backoff', 'Backoff reps')}</span>
             <div className="stepper">
               <input className="val" value={ex.backoffReps ?? ''} onChange={(e) => set({ backoffReps: e.target.value })} placeholder={String(ex.reps || '')} />
             </div>
           </div>
           <span className="muted small">
-            Serie 1 = top set ({ex.reps} reps, la più pesante). Poi {Math.max(0, (Number(ex.sets) || 1) - 1)} backoff con −{Number(ex.backoffPct) || DEFAULT_BACKOFF_PCT}% di peso
-            {String(ex.backoffReps ?? '').trim() ? ` per ${ex.backoffReps} reps` : ''}.
+            {tr('Serie 1 = top set (', 'Set 1 = top set (')}{ex.reps} {tr('reps, la più pesante). Poi', 'reps, the heaviest). Then')} {Math.max(0, (Number(ex.sets) || 1) - 1)} {tr('backoff con −', 'backoff at −')}{Number(ex.backoffPct) || DEFAULT_BACKOFF_PCT}{tr('% di peso', '% weight')}
+            {String(ex.backoffReps ?? '').trim() ? tr(' per {0} reps', ' for {0} reps', [ex.backoffReps]) : ''}.
           </span>
         </div>
       )}
       {dropCount(ex) > 0 && (
         <div className="drop-config">
           <div className="row spread">
-            <span>Riduzioni di peso</span>
+            <span>{tr('Riduzioni di peso', 'Weight drops')}</span>
             <Stepper value={dropCount(ex)} min={1} onChange={(v) => set({ drops: Math.min(5, v) })} />
           </div>
           <div className="row spread">
-            <span>Riduzione per drop</span>
+            <span>{tr('Riduzione per drop', 'Drop per step')}</span>
           </div>
           <div className="quick">
             {DROP_PCT_OPTIONS.map((p) => (
@@ -242,21 +243,21 @@ export function TechniqueBox({ ex, set }) {
           </div>
           <div className="segmented small-seg">
             <button className={(ex.dropOn || 'last') === 'last' ? 'on' : ''} onClick={() => set({ dropOn: 'last' })}>
-              Solo ultima
+              {tr('Solo ultima', 'Last only')}
             </button>
             <button
               className={ex.dropOn === 'from' ? 'on' : ''}
               onClick={() => set({ dropOn: 'from', dropFrom: Math.min(Number(ex.dropFrom) || 2, Math.max(1, Number(ex.sets) || 1)) })}
             >
-              Dalla serie…
+              {tr('Dalla serie…', 'From set…')}
             </button>
             <button className={ex.dropOn === 'all' ? 'on' : ''} onClick={() => set({ dropOn: 'all' })}>
-              Tutte
+              {tr('Tutte', 'All')}
             </button>
           </div>
           {ex.dropOn === 'from' && (
             <div className="row spread">
-              <span>Drop dalla serie</span>
+              <span>{tr('Drop dalla serie', 'Drops from set')}</span>
               <Stepper
                 value={Math.min(Number(ex.dropFrom) || 2, Number(ex.sets) || 1)}
                 min={1}
@@ -270,11 +271,11 @@ export function TechniqueBox({ ex, set }) {
                 {i + 1}
               </span>
             ))}
-            <span className="muted small">serie con drop</span>
+            <span className="muted small">{tr('serie con drop', 'sets with drops')}</span>
           </div>
           <span className="muted small">
-            La serie è a cedimento, poi scarichi il {Number(ex.dropPct) || DEFAULT_DROP_PCT}% e continui fino a cedimento, per{' '}
-            {dropCount(ex)} {dropCount(ex) === 1 ? 'volta' : 'volte'}, senza recupero. Ogni drop conta mezza serie nell'Analisi.
+            {tr('La serie è a cedimento, poi scarichi il', 'The set goes to failure, then you strip')} {Number(ex.dropPct) || DEFAULT_DROP_PCT}{tr('% e continui fino a cedimento, per', '% and continue to failure, for')}{' '}
+            {dropCount(ex)} {dropCount(ex) === 1 ? tr('volta', 'time') : tr('volte', 'times')}{tr(', senza recupero. Ogni drop conta mezza serie nell\'Analisi.', ', with no rest. Each drop counts as half a set in Analysis.')}
           </span>
         </div>
       )}
@@ -283,7 +284,7 @@ export function TechniqueBox({ ex, set }) {
 }
 
 function ExerciseSheet({ initial, isNew, canSuperset, knownNames, onSave, onDelete, onMove, onClose }) {
-  const [ex, setEx] = useState(initial)
+  const [ex, setEx] = useState(() => ({ ...initial, name: exName(initial.name) }))
   const set = (patch) => setEx((e) => ({ ...e, ...patch }))
 
   const suggestions = useMemo(() => {
@@ -308,25 +309,25 @@ function ExerciseSheet({ initial, isNew, canSuperset, knownNames, onSave, onDele
     set({ muscles: { primary, secondary } })
   }
 
-  const save = () => onSave({ ...ex, name: ex.name.trim() || 'Esercizio' })
+  const save = () => onSave({ ...ex, name: canonName(ex.name) || tr('Esercizio', 'Exercise') })
 
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
         <div className="grabber" />
         <div className="sheet-head">
-          <h2>{isNew ? 'Nuovo esercizio' : 'Modifica esercizio'}</h2>
-          <button className="icon-btn" onClick={onClose} aria-label="Chiudi">
+          <h2>{isNew ? tr('Nuovo esercizio', 'New exercise') : tr('Modifica esercizio', 'Edit exercise')}</h2>
+          <button className="icon-btn" onClick={onClose} aria-label={tr("Chiudi", 'Close')}>
             <X size={20} strokeWidth={2.2} aria-hidden />
           </button>
         </div>
 
         <label className="field">
-          <span>Nome</span>
+          <span>{tr('Nome', 'Name')}</span>
           <input
             value={ex.name}
             autoFocus={isNew}
-            placeholder="es. Panca piana"
+            placeholder={tr("es. Panca piana", 'e.g. Bench press')}
             onChange={(e) => set({ name: e.target.value })}
           />
         </label>
@@ -342,11 +343,11 @@ function ExerciseSheet({ initial, isNew, canSuperset, knownNames, onSave, onDele
 
         <div className="stepper-grid">
           <div className="stepper-box">
-            <span className="label">Serie</span>
+            <span className="label">{tr('Serie', 'Sets')}</span>
             <Stepper value={Number(ex.sets) || 1} min={1} onChange={(v) => set({ sets: v })} />
           </div>
           <div className="stepper-box">
-            <span className="label">Reps</span>
+            <span className="label">{tr('Reps', 'Reps')}</span>
             <div className="stepper">
               <input
                 className="val"
@@ -366,7 +367,7 @@ function ExerciseSheet({ initial, isNew, canSuperset, knownNames, onSave, onDele
         </div>
 
         <div className="stepper-box">
-          <span className="label">Recupero</span>
+          <span className="label">{tr('Recupero', 'Rest')}</span>
           <Stepper value={Number(ex.rest) || 0} step={15} onChange={(v) => set({ rest: v })} format={mmss} />
           <div className="quick">
             {REST_QUICK.map((r) => (
@@ -378,11 +379,11 @@ function ExerciseSheet({ initial, isNew, canSuperset, knownNames, onSave, onDele
         </div>
 
         <div className="stepper-box">
-          <span className="label">RIR target</span>
+          <span className="label">{tr('RIR target', 'Target RIR')}</span>
           <div className="quick">
             {RIR_QUICK.map((r) => (
               <button key={r} className={String(ex.rir ?? '') === r ? 'on' : ''} onClick={() => set({ rir: r })}>
-                {r === '' ? 'Nessuno' : r === '3' ? '3+' : r}
+                {r === '' ? tr('Nessuno', 'None') : r === '3' ? '3+' : r}
               </button>
             ))}
           </div>
@@ -393,19 +394,19 @@ function ExerciseSheet({ initial, isNew, canSuperset, knownNames, onSave, onDele
         {canSuperset && (
           <div className="row spread superset-toggle">
             <span className="ic-label">
-              <Link2 size={17} strokeWidth={2.2} aria-hidden /> In superserie con l'esercizio precedente
+              <Link2 size={17} strokeWidth={2.2} aria-hidden /> {tr('In superserie con l\'esercizio precedente', 'In superset with the previous exercise')}
             </span>
-            <button className={`switch ${ex.superset ? 'on' : ''}`} onClick={() => set({ superset: !ex.superset })} aria-label="Superserie">
+            <button className={`switch ${ex.superset ? 'on' : ''}`} onClick={() => set({ superset: !ex.superset })} aria-label={tr("Superserie", 'Superset')}>
               <span />
             </button>
           </div>
         )}
         {canSuperset && ex.superset && (
-          <span className="muted small">Nessun recupero tra gli esercizi della superserie: il recupero parte dopo l'ultimo esercizio del giro.</span>
+          <span className="muted small">{tr('Nessun recupero tra gli esercizi della superserie: il recupero parte dopo l\'ultimo esercizio del giro.', 'No rest between the exercises of the superset: rest starts after the last exercise of the round.')}</span>
         )}
 
         <div className="field">
-          <span>Muscoli · tocca: primario → secondario → nessuno</span>
+          <span>{tr('Muscoli · tocca: primario → secondario → nessuno', 'Muscles · tap: primary → secondary → none')}</span>
           <div className="muscle-chips">
             {MUSCLES.map((m) => {
               const role = muscles.primary.includes(m.id) ? 'primary' : muscles.secondary.includes(m.id) ? 'secondary' : ''
@@ -419,11 +420,11 @@ function ExerciseSheet({ initial, isNew, canSuperset, knownNames, onSave, onDele
         </div>
 
         <label className="field">
-          <span>Note</span>
+          <span>{tr('Note', 'Notes')}</span>
           <textarea
             rows={2}
             value={ex.notes}
-            placeholder="Tecnica, tempo, RPE, varianti..."
+            placeholder={tr("Tecnica, tempo, RPE, varianti...", 'Technique, tempo, RPE, variations...')}
             onChange={(e) => set({ notes: e.target.value })}
           />
         </label>
@@ -431,10 +432,10 @@ function ExerciseSheet({ initial, isNew, canSuperset, knownNames, onSave, onDele
         {!isNew && (
           <div className="row">
             <button className="btn small" onClick={() => onMove(-1)}>
-              <ArrowUp size={16} strokeWidth={2.2} aria-hidden /> Sposta su
+              <ArrowUp size={16} strokeWidth={2.2} aria-hidden /> {tr('Sposta su', 'Move up')}
             </button>
             <button className="btn small" onClick={() => onMove(1)}>
-              <ArrowDown size={16} strokeWidth={2.2} aria-hidden /> Sposta giù
+              <ArrowDown size={16} strokeWidth={2.2} aria-hidden /> {tr('Sposta giù', 'Move down')}
             </button>
           </div>
         )}
@@ -442,11 +443,11 @@ function ExerciseSheet({ initial, isNew, canSuperset, knownNames, onSave, onDele
         <div className="sheet-actions">
           {!isNew && (
             <button className="btn danger-text" onClick={onDelete}>
-              Elimina
+              {tr('Elimina', 'Delete')}
             </button>
           )}
           <button className="btn primary" onClick={save}>
-            {isNew ? 'Aggiungi' : 'Salva'}
+            {isNew ? tr('Aggiungi', 'Add') : tr('Salva', 'Save')}
           </button>
         </div>
       </div>
@@ -466,12 +467,12 @@ function MesoCard({ program, update }) {
   if (!m) {
     return (
       <div className="card meso-card">
-        <strong>Mesociclo</strong>
+        <strong>{tr('Mesociclo', 'Mesocycle')}</strong>
         <span className="muted small">
-          Organizza il programma in blocchi di settimane con una settimana di scarico (deload) alla fine.
+          {tr('Organizza il programma in blocchi di settimane con una settimana di scarico (deload) alla fine.', 'Organise the program in blocks of weeks with a deload week at the end.')}
         </span>
         <button className="btn" onClick={() => update((p) => ({ ...p, meso: { weeks: 5, deload: true, start: thisMonday() } }))}>
-          Attiva mesociclo
+          {tr('Attiva mesociclo', 'Enable mesocycle')}
         </button>
       </div>
     )
@@ -479,11 +480,11 @@ function MesoCard({ program, update }) {
   return (
     <div className="card meso-card">
       <div className="row spread">
-        <strong>Mesociclo</strong>
-        {mw && <span className="pill">{mw.deload ? 'Scarico' : `Sett. ${mw.week}/${mw.weeks}`}</span>}
+        <strong>{tr('Mesociclo', 'Mesocycle')}</strong>
+        {mw && <span className="pill">{mw.deload ? tr('Scarico', 'Deload') : tr('Sett. {0}/{1}', 'Wk {0}/{1}', [mw.week, mw.weeks])}</span>}
       </div>
       <div className="row spread">
-        <span>Durata</span>
+        <span>{tr('Durata', 'Length')}</span>
         <div className="stepper">
           <button className="step-btn" onClick={() => set({ weeks: Math.max(2, m.weeks - 1) })}>
             −
@@ -495,24 +496,24 @@ function MesoCard({ program, update }) {
         </div>
       </div>
       <div className="row spread">
-        <span>Ultima settimana di scarico</span>
-        <button className={`switch ${m.deload ? 'on' : ''}`} onClick={() => set({ deload: !m.deload })} aria-label="Deload">
+        <span>{tr('Ultima settimana di scarico', 'Last week is a deload')}</span>
+        <button className={`switch ${m.deload ? 'on' : ''}`} onClick={() => set({ deload: !m.deload })} aria-label={tr("Deload", 'Deload')}>
           <span />
         </button>
       </div>
       <label className="field">
-        <span>Inizio settimana 1</span>
+        <span>{tr('Inizio settimana 1', 'Week 1 start')}</span>
         <input type="date" value={m.start || ''} onChange={(e) => set({ start: e.target.value })} />
       </label>
       <span className="muted small">
-        Nella settimana di scarico l'allenamento parte con metà serie, RIR target 3 e carico consigliato −10%.
+        {tr('Nella settimana di scarico l\'allenamento parte con metà serie, RIR target 3 e carico consigliato −10%.', 'In the deload week the workout starts with half the sets, target RIR 3 and suggested load −10%.')}
       </span>
       <div className="row">
         <button className="btn small" onClick={() => set({ start: thisMonday() })}>
-          Ricomincia da questa settimana
+          {tr('Ricomincia da questa settimana', 'Restart from this week')}
         </button>
         <button className="btn small danger-text" onClick={() => update((p) => ({ ...p, meso: null }))}>
-          Disattiva
+          {tr('Disattiva', 'Turn off')}
         </button>
       </div>
     </div>
@@ -530,7 +531,7 @@ export default function ProgramEditor({ data, setData, go, programId }) {
 
   const knownNames = useMemo(() => {
     const used = data.programs.flatMap((p) => p.days.flatMap((d) => d.exercises.map((e) => e.name)))
-    return [...new Set([...used.filter(Boolean), ...EXERCISE_LIBRARY])]
+    return [...new Set([...used.filter(Boolean), ...EXERCISE_LIBRARY].map(exName))]
   }, [data.programs])
 
   const dropRef = useRef(null)
@@ -539,9 +540,9 @@ export default function ProgramEditor({ data, setData, go, programId }) {
   if (!program) {
     return (
       <div className="empty">
-        <p>Programma non trovato.</p>
+        <p>{tr('Programma non trovato.', 'Program not found.')}</p>
         <button className="btn" onClick={() => go('programs')}>
-          Torna ai programmi
+          {tr('Torna ai programmi', 'Back to programs')}
         </button>
       </div>
     )
@@ -556,12 +557,12 @@ export default function ProgramEditor({ data, setData, go, programId }) {
 
   const addDay = () => {
     const letter = String.fromCharCode(65 + program.days.length)
-    const nd = { id: uid(), name: `Giorno ${letter}`, exercises: [] }
+    const nd = { id: uid(), name: tr('Giorno {0}', 'Day {0}', [letter]), exercises: [] }
     update((p) => ({ ...p, days: [...p.days, nd] }))
     setDayId(nd.id)
   }
   const duplicateDay = () => {
-    const nd = { ...day, id: uid(), name: `${day.name} (copia)`, exercises: day.exercises.map((e) => ({ ...e, id: uid() })) }
+    const nd = { ...day, id: uid(), name: tr('{0} (copia)', '{0} (copy)', [day.name]), exercises: day.exercises.map((e) => ({ ...e, id: uid() })) }
     update((p) => ({ ...p, days: [...p.days.slice(0, dayIndex + 1), nd, ...p.days.slice(dayIndex + 1)] }))
     setDayId(nd.id)
   }
@@ -609,10 +610,10 @@ export default function ProgramEditor({ data, setData, go, programId }) {
   return (
     <>
       <SubHeader
-        title="Programma"
+        title={tr("Programma", 'Program')}
         onBack={() => go('programs')}
         right={
-          <button className="sq-btn" onClick={() => setSharing(true)} aria-label="Condividi">
+          <button className="sq-btn" onClick={() => setSharing(true)} aria-label={tr("Condividi", 'Share')}>
             <Share size={18} strokeWidth={2.2} aria-hidden />
           </button>
         }
@@ -624,23 +625,23 @@ export default function ProgramEditor({ data, setData, go, programId }) {
           className="title-input"
           value={program.name}
           maxLength={PROGRAM_NAME_MAX}
-          aria-label="Nome del programma"
+          aria-label={tr("Nome del programma", 'Program name')}
           onChange={(e) => update((p) => ({ ...p, name: e.target.value }))}
           onBlur={(e) => {
             const clean = e.target.value.trim().replace(/\s+/g, ' ')
             if (clean !== program.name) update((p) => ({ ...p, name: clean }))
           }}
-          placeholder="Nome del programma"
+          placeholder={tr("Nome del programma", 'Program name')}
         />
         <Pencil className="day-name-pencil" size={18} strokeWidth={2} aria-hidden />
       </label>
 
       <div className="segmented">
         <button className={tab === 'scheda' ? 'on' : ''} onClick={() => setTab('scheda')}>
-          Scheda
+          {tr('Scheda', 'Plan')}
         </button>
         <button className={tab === 'analisi' ? 'on' : ''} onClick={() => setTab('analisi')}>
-          Analisi
+          {tr('Analisi', 'Analysis')}
         </button>
       </div>
 
@@ -659,12 +660,12 @@ export default function ProgramEditor({ data, setData, go, programId }) {
       <div className="day-tabs">
         {program.days.map((d) => (
           <button key={d.id} className={d.id === day?.id ? 'day-tab active' : 'day-tab'} onClick={() => setDayId(d.id)}>
-            <span className="day-tab-name">{d.name || 'Senza nome'}</span>
+            <span className="day-tab-name">{d.name || tr('Senza nome', 'Untitled')}</span>
             <span className="count">{d.exercises.length}</span>
           </button>
         ))}
         <button className="day-tab add" onClick={addDay}>
-          + Giorno
+          {tr('+ Giorno', '+ Day')}
         </button>
       </div>
 
@@ -676,8 +677,8 @@ export default function ProgramEditor({ data, setData, go, programId }) {
                 className="day-name-input"
                 value={day.name}
                 maxLength={DAY_NAME_MAX}
-                placeholder="Nome del giorno"
-                aria-label="Nome del giorno"
+                placeholder={tr("Nome del giorno", 'Day name')}
+                aria-label={tr("Nome del giorno", 'Day name')}
                 onChange={(e) => updateDay(day.id, (d) => ({ ...d, name: e.target.value }))}
                 onBlur={(e) => {
                   const clean = e.target.value.trim().replace(/\s+/g, ' ')
@@ -687,12 +688,12 @@ export default function ProgramEditor({ data, setData, go, programId }) {
               <Pencil className="day-name-pencil" size={16} strokeWidth={2} aria-hidden />
             </label>
             <span className="muted small">
-              {day.exercises.length} esercizi · {totalSets} serie
+              {day.exercises.length} {tr('esercizi ·', 'exercises ·')} {totalSets} {tr('serie', 'sets')}
             </span>
           </div>
 
           {day.exercises.length === 0 && (
-            <div className="empty-day">Nessun esercizio. Aggiungi il primo qui sotto.</div>
+            <div className="empty-day">{tr('Nessun esercizio. Aggiungi il primo qui sotto.', 'No exercises. Add the first one below.')}</div>
           )}
 
           {day.exercises.map((ex, i) => {
@@ -709,19 +710,19 @@ export default function ProgramEditor({ data, setData, go, programId }) {
                   <button
                     className={`link-toggle ${ex.superset ? 'on' : ''}`}
                     onClick={() => toggleLink(i)}
-                    aria-label={ex.superset ? 'Separa dalla superserie' : 'Unisci in superserie'}
+                    aria-label={ex.superset ? tr('Separa dalla superserie', 'Split from the superset') : tr('Unisci in superserie', 'Join in superset')}
                   >
                     {ex.superset ? <Link2 size={14} strokeWidth={2.4} aria-hidden /> : <Unlink2 size={14} strokeWidth={2.2} aria-hidden />}
-                    <span>{ex.superset ? 'Superserie' : 'Unisci'}</span>
+                    <span>{ex.superset ? tr('Superserie', 'Superset') : tr('Unisci', 'Join')}</span>
                   </button>
                 )}
-                {inGroup && ss.pos === 0 && <div className="ss-label">Superserie {ss.letter} · senza recupero tra gli esercizi</div>}
+                {inGroup && ss.pos === 0 && <div className="ss-label">{tr('Superserie', 'Superset')} {ss.letter} {tr('· senza recupero tra gli esercizi', '· no rest between exercises')}</div>}
                 <SwipeRow
                   disabled={!!drag.view}
                   onDelete={() =>
                     setAsking({
-                      title: `Eliminare "${ex.name || 'Esercizio'}"?`,
-                      message: `Lo togli da ${day.name || 'questo giorno'}. Lo storico degli allenamenti resta.`,
+                      title: tr('Eliminare "{0}"?', 'Delete "{0}"?', [exName(ex.name) || tr('Esercizio', 'Exercise')]),
+                      message: tr('Lo togli da {0}. Lo storico degli allenamenti resta.', 'You remove it from {0}. The workout history stays.', [day.name || 'questo giorno']),
                       run: () => deleteExercise(ex.id),
                     })
                   }
@@ -737,7 +738,7 @@ export default function ProgramEditor({ data, setData, go, programId }) {
                 >
                   <span className="num">{inGroup ? `${ss.letter}${ss.pos + 1}` : i + 1}</span>
                   <div className="info">
-                    <span className="name ellipsis">{ex.name || 'Esercizio'}</span>
+                    <span className="name ellipsis">{exName(ex.name) || tr('Esercizio', 'Exercise')}</span>
                     <div className="meta">
                       {isBackoff(ex) ? (
                         <span>
@@ -751,16 +752,16 @@ export default function ProgramEditor({ data, setData, go, programId }) {
                       {Number(ex.rest) > 0 && (!inGroup || ss.pos === ss.size - 1) && (
                         <span><Timer size={13} strokeWidth={2.2} aria-hidden /> {mmss(Number(ex.rest))}</span>
                       )}
-                      {ex.rir !== undefined && ex.rir !== '' && <span>RIR {ex.rir}</span>}
+                      {ex.rir !== undefined && ex.rir !== '' && <span>{tr('RIR', 'RIR')} {ex.rir}</span>}
                       {isBackoff(ex) && (
                         <span className="tech-tag">
-                          <Layers size={13} strokeWidth={2.4} aria-hidden /> Backoff −{Number(ex.backoffPct) || DEFAULT_BACKOFF_PCT}%
+                          <Layers size={13} strokeWidth={2.4} aria-hidden /> {tr('Backoff −', 'Backoff −')}{Number(ex.backoffPct) || DEFAULT_BACKOFF_PCT}%
                         </span>
                       )}
                       {dropCount(ex) > 0 && (
                         <span className="tech-tag">
-                          <TrendingDown size={13} strokeWidth={2.4} aria-hidden /> Drop ×{dropCount(ex)}
-                          {ex.dropOn === 'all' ? ' ogni serie' : ex.dropOn === 'from' ? ` dalla ${Math.min(Number(ex.dropFrom) || 2, Number(ex.sets) || 1)}ª` : ''}
+                          <TrendingDown size={13} strokeWidth={2.4} aria-hidden /> {tr('Drop ×', 'Drop ×')}{dropCount(ex)}
+                          {ex.dropOn === 'all' ? tr(' ogni serie', ' every set') : ex.dropOn === 'from' ? tr(' dalla {0}ª', ' from set {0}', [Math.min(Number(ex.dropFrom) || 2, Number(ex.sets) || 1)]) : ''}
                         </span>
                       )}
                     </div>
@@ -775,7 +776,7 @@ export default function ProgramEditor({ data, setData, go, programId }) {
 
           {day.exercises.length > 1 && (
             <p className="drag-hint">
-              <GripVertical size={14} strokeWidth={2.2} aria-hidden /> Tieni premuto per spostare · scorri a sinistra per eliminare
+              <GripVertical size={14} strokeWidth={2.2} aria-hidden /> {tr('Tieni premuto per spostare · scorri a sinistra per eliminare', 'Hold to move · swipe left to delete')}
             </p>
           )}
 
@@ -788,7 +789,7 @@ export default function ProgramEditor({ data, setData, go, programId }) {
               })
             }
           >
-            + Aggiungi esercizio
+            {tr('+ Aggiungi esercizio', '+ Add exercise')}
           </button>
 
           <div className="day-menu">
@@ -797,34 +798,34 @@ export default function ProgramEditor({ data, setData, go, programId }) {
               onClick={() => update((p) => ({ ...p, days: move(p.days, dayIndex, -1) }))}
               disabled={dayIndex === 0}
             >
-              <ArrowLeft size={16} strokeWidth={2.2} aria-hidden /> Sposta
+              <ArrowLeft size={16} strokeWidth={2.2} aria-hidden /> {tr('Sposta', 'Move')}
             </button>
             <button
               className="btn small ghost"
               onClick={() => update((p) => ({ ...p, days: move(p.days, dayIndex, 1) }))}
               disabled={dayIndex === program.days.length - 1}
             >
-              Sposta <ArrowRight size={16} strokeWidth={2.2} aria-hidden />
+              {tr('Sposta', 'Move')} <ArrowRight size={16} strokeWidth={2.2} aria-hidden />
             </button>
             <button className="btn small ghost" onClick={duplicateDay}>
-              ⧉ Duplica giorno
+              {tr('⧉ Duplica giorno', '⧉ Duplicate day')}
             </button>
             <button
               className="btn small danger-text"
               onClick={() =>
                 setAsking({
-                  title: `Eliminare "${day.name || 'Senza nome'}"?`,
-                  message: `Il giorno e i suoi ${day.exercises.length} esercizi vengono tolti dal programma. Lo storico degli allenamenti resta.`,
+                  title: tr('Eliminare "{0}"?', 'Delete "{0}"?', [day.name || tr('Senza nome', 'Untitled')]),
+                  message: tr('Il giorno e i suoi {0} esercizi vengono tolti dal programma. Lo storico degli allenamenti resta.', 'The day and its {0} exercises are removed from the program. The workout history stays.', [day.exercises.length]),
                   run: removeDay,
                 })
               }
             >
-              Elimina giorno
+              {tr('Elimina giorno', 'Delete day')}
             </button>
           </div>
         </div>
       ) : (
-        <div className="empty-day">Aggiungi un giorno per iniziare.</div>
+        <div className="empty-day">{tr('Aggiungi un giorno per iniziare.', 'Add a day to get started.')}</div>
       )}
 
       <MesoCard program={program} update={update} />
@@ -834,13 +835,13 @@ export default function ProgramEditor({ data, setData, go, programId }) {
         style={{ marginTop: 24 }}
         onClick={() =>
           setAsking({
-            title: `Eliminare "${program.name || 'Programma'}"?`,
-            message: 'Il programma viene tolto. Lo storico degli allenamenti resta.',
+            title: tr('Eliminare "{0}"?', 'Delete "{0}"?', [program.name || tr('Programma', 'Program')]),
+            message: tr('Il programma viene tolto. Lo storico degli allenamenti resta.', 'The program is removed. The workout history stays.'),
             run: removeProgram,
           })
         }
       >
-        Elimina programma
+        {tr('Elimina programma', 'Delete program')}
       </button>
       </>
       )}
@@ -855,8 +856,8 @@ export default function ProgramEditor({ data, setData, go, programId }) {
           canSuperset={editing.isNew ? day.exercises.length > 0 : day.exercises.findIndex((e) => e.id === editing.exercise.id) > 0}
           onDelete={() =>
             setAsking({
-              title: `Eliminare "${editing.exercise.name || 'Esercizio'}"?`,
-              message: `Lo togli da ${day.name || 'questo giorno'}. Lo storico degli allenamenti resta.`,
+              title: tr('Eliminare "{0}"?', 'Delete "{0}"?', [exName(editing.exercise.name) || tr('Esercizio', 'Exercise')]),
+              message: tr('Lo togli da {0}. Lo storico degli allenamenti resta.', 'You remove it from {0}. The workout history stays.', [day.name || 'questo giorno']),
               run: () => deleteExercise(editing.exercise.id),
             })
           }

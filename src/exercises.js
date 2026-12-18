@@ -1,24 +1,26 @@
+import { tr, lang } from './i18n.js'
+import { EN_NAMES } from './exerciseNames.js'
 // Gruppi muscolari e valori di riferimento (serie settimanali).
 // MEV / MAV / MRV: valori indicativi tratti dalle linee guida di Renaissance Periodization
 // (Israetel et al.). Non sono soglie scientifiche universali: vanno adattati alla persona.
 export const MUSCLES = [
-  { id: 'petto', label: 'Petto', mev: 8, mav: [12, 20], mrv: 22 },
-  { id: 'dorso', label: 'Dorso', mev: 10, mav: [14, 22], mrv: 25 },
-  { id: 'trapezi', label: 'Trapezi', mev: 0, mav: [12, 20], mrv: 26 },
-  { id: 'spalle_ant', label: 'Deltoide anteriore', mev: 0, mav: [6, 8], mrv: 12 },
-  { id: 'spalle_lat', label: 'Deltoide laterale', mev: 8, mav: [16, 22], mrv: 26 },
-  { id: 'spalle_post', label: 'Deltoide posteriore', mev: 6, mav: [12, 18], mrv: 26 },
-  { id: 'bicipiti', label: 'Bicipiti', mev: 8, mav: [14, 20], mrv: 26 },
-  { id: 'tricipiti', label: 'Tricipiti', mev: 6, mav: [10, 14], mrv: 18 },
-  { id: 'quadricipiti', label: 'Quadricipiti', mev: 8, mav: [12, 18], mrv: 20 },
-  { id: 'femorali', label: 'Femorali', mev: 6, mav: [10, 16], mrv: 20 },
-  { id: 'glutei', label: 'Glutei', mev: 0, mav: [4, 12], mrv: 16 },
-  { id: 'polpacci', label: 'Polpacci', mev: 8, mav: [12, 16], mrv: 20 },
-  { id: 'addome', label: 'Addome', mev: 0, mav: [16, 20], mrv: 25 },
+  { id: 'petto', label: tr('Petto', 'Chest'), mev: 8, mav: [12, 20], mrv: 22 },
+  { id: 'dorso', label: tr('Dorso', 'Back'), mev: 10, mav: [14, 22], mrv: 25 },
+  { id: 'trapezi', label: tr('Trapezi', 'Traps'), mev: 0, mav: [12, 20], mrv: 26 },
+  { id: 'spalle_ant', label: tr('Deltoide anteriore', 'Front delts'), mev: 0, mav: [6, 8], mrv: 12 },
+  { id: 'spalle_lat', label: tr('Deltoide laterale', 'Side delts'), mev: 8, mav: [16, 22], mrv: 26 },
+  { id: 'spalle_post', label: tr('Deltoide posteriore', 'Rear delts'), mev: 6, mav: [12, 18], mrv: 26 },
+  { id: 'bicipiti', label: tr('Bicipiti', 'Biceps'), mev: 8, mav: [14, 20], mrv: 26 },
+  { id: 'tricipiti', label: tr('Tricipiti', 'Triceps'), mev: 6, mav: [10, 14], mrv: 18 },
+  { id: 'quadricipiti', label: tr('Quadricipiti', 'Quads'), mev: 8, mav: [12, 18], mrv: 20 },
+  { id: 'femorali', label: tr('Femorali', 'Hamstrings'), mev: 6, mav: [10, 16], mrv: 20 },
+  { id: 'glutei', label: tr('Glutei', 'Glutes'), mev: 0, mav: [4, 12], mrv: 16 },
+  { id: 'polpacci', label: tr('Polpacci', 'Calves'), mev: 8, mav: [12, 16], mrv: 20 },
+  { id: 'addome', label: tr('Addome', 'Abs'), mev: 0, mav: [16, 20], mrv: 25 },
   // Gruppi aggiunti per la libreria estesa: RP non dà valori per adduttori e collo, quelli sono prudenziali
-  { id: 'avambracci', label: 'Avambracci', mev: 0, mav: [10, 20], mrv: 25 },
-  { id: 'adduttori', label: 'Adduttori', mev: 0, mav: [4, 12], mrv: 16 },
-  { id: 'collo', label: 'Collo', mev: 0, mav: [6, 12], mrv: 18 },
+  { id: 'avambracci', label: tr('Avambracci', 'Forearms'), mev: 0, mav: [10, 20], mrv: 25 },
+  { id: 'adduttori', label: tr('Adduttori', 'Adductors'), mev: 0, mav: [4, 12], mrv: 16 },
+  { id: 'collo', label: tr('Collo', 'Neck'), mev: 0, mav: [6, 12], mrv: 18 },
 ]
 export const muscleById = Object.fromEntries(MUSCLES.map((m) => [m.id, m]))
 
@@ -428,4 +430,13 @@ const knownIds = (list) => (Array.isArray(list) ? list.filter((id) => Object.has
 export const musclesOf = (ex) => {
   const own = ex.muscles && { primary: knownIds(ex.muscles.primary), secondary: knownIds(ex.muscles.secondary) }
   return own && (own.primary.length || own.secondary.length) ? own : libraryMuscles(ex.name) || { primary: [], secondary: [] }
+}
+
+// Nome da mostrare: italiano in italiano, nome internazionale (inglese) nelle altre lingue
+const IT_BY_EN = Object.fromEntries(Object.entries(EN_NAMES).map(([it, en]) => [en.toLowerCase(), it]))
+export const exName = (name) => (lang() === 'it' || !name ? name : EN_NAMES[name] || name)
+// Nome da salvare: se è il nome internazionale di un esercizio della libreria, torna quello italiano
+export const canonName = (name) => {
+  const t = (name || '').trim()
+  return IT_BY_EN[t.toLowerCase()] || t
 }

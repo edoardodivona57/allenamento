@@ -1,6 +1,7 @@
+import { tr, locale, toW, wUnit, showW, isLb, fmtDate } from '../i18n.js'
 import { X } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { MUSCLES, muscleById, musclesOf } from '../exercises.js'
+import { MUSCLES, muscleById, musclesOf, exName } from '../exercises.js'
 import { RIR_OPTIONS } from '../store.js'
 import { INFO } from '../info.js'
 import { DROP_SET_WEIGHT, isBackoff, backoffReps, dropCount, dropSetsPlanned, effectiveSets, setTonnage, doneDrops, groupsOf } from '../techniques.js'
@@ -15,7 +16,7 @@ const repsValue = (r) => {
   return n.reduce((a, b) => a + b, 0) / n.length
 }
 const round1 = (x) => Math.round(x * 10) / 10
-const fmt = (x) => (Number.isInteger(round1(x)) ? String(round1(x)) : round1(x).toLocaleString('it-IT'))
+const fmt = (x) => (Number.isInteger(round1(x)) ? String(round1(x)) : round1(x).toLocaleString(locale()))
 const epley = (w, r) => w * (1 + r / 30)
 const weekStart = (iso) => {
   const d = new Date(iso)
@@ -23,6 +24,8 @@ const weekStart = (iso) => {
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
   return d
 }
+// Asse del tonnellaggio: tonnellate in kg, migliaia di libbre in lb
+const tonsLabel = (kg) => (isLb() ? `${Math.round(toW(kg) / 100) / 10}k` : `${Math.round(kg / 100) / 10}t`)
 const WORK_SECONDS_PER_SET = 40 // stima del tempo di esecuzione di una serie
 const DROP_SECONDS = 25 // scarico del peso + ripetizioni di un drop
 
@@ -80,7 +83,7 @@ export function analyzePlan(program) {
         rirZeroSets += nDropSets + (hasRir && Number(ex.rir) === 0 ? normal : 0)
       }
       const m = musclesOf(ex)
-      if (!m.primary.length && !m.secondary.length) unmapped.push(ex.name || 'Esercizio senza nome')
+      if (!m.primary.length && !m.secondary.length) unmapped.push(exName(ex.name) || tr('Esercizio senza nome', 'Untitled exercise'))
       for (const id of m.primary) dayMuscle[id] = { ...(dayMuscle[id] || { d: 0, i: 0 }), d: (dayMuscle[id]?.d || 0) + n }
       for (const id of m.secondary) dayMuscle[id] = { ...(dayMuscle[id] || { d: 0, i: 0 }), i: (dayMuscle[id]?.i || 0) + n }
     })
@@ -156,7 +159,7 @@ function analyzeHistory(program, history) {
         if (s.done && wt > 0 && r > 0 && r <= 12) best = Math.max(best, epley(wt, r))
       }
       if (best > 0) {
-        const key = e.name.trim()
+        const key = exName(e.name.trim())
         e1rm.set(key, [...(e1rm.get(key) || []), { date: w.startedAt, v: best }])
       }
     }
@@ -180,11 +183,11 @@ function analyzeHistory(program, history) {
 // ---------- Componenti grafici ----------
 
 export function zoneOf(m, v) {
-  if (v < m.mev) return { id: 'low', label: 'Sotto MEV', icon: '▽' }
-  if (v < m.mav[0]) return { id: 'mev', label: 'Tra MEV e MAV', icon: '○' }
-  if (v <= m.mav[1]) return { id: 'mav', label: 'In MAV', icon: '●' }
-  if (v <= m.mrv) return { id: 'high', label: 'Vicino a MRV', icon: '△' }
-  return { id: 'over', label: 'Oltre MRV', icon: '▲' }
+  if (v < m.mev) return { id: 'low', label: tr('Sotto MEV', 'Below MEV'), icon: '▽' }
+  if (v < m.mav[0]) return { id: 'mev', label: tr('Tra MEV e MAV', 'Between MEV and MAV'), icon: '○' }
+  if (v <= m.mav[1]) return { id: 'mav', label: tr('In MAV', 'In MAV'), icon: '●' }
+  if (v <= m.mrv) return { id: 'high', label: tr('Vicino a MRV', 'Near MRV'), icon: '△' }
+  return { id: 'over', label: tr('Oltre MRV', 'Above MRV'), icon: '▲' }
 }
 
 function MuscleBar({ m, data, selected, onSelect, onInfo }) {
@@ -197,7 +200,7 @@ function MuscleBar({ m, data, selected, onSelect, onInfo }) {
       <div className="mb-head">
         <span className="mb-name">{m.label}</span>
         <span className="mb-val">
-          <b>{fmt(total)}</b> serie
+          <b>{fmt(total)}</b> {tr('serie', 'sets')}
         </span>
         <span className={`zone-tag z-${zone.id}`}>
           {zone.icon} {zone.label}
@@ -215,19 +218,19 @@ function MuscleBar({ m, data, selected, onSelect, onInfo }) {
       {selected && (
         <div className="mb-detail">
           <span>
-            Dirette <b>{fmt(data.direct)}</b>
+            {tr('Dirette', 'Direct')} <b>{fmt(data.direct)}</b>
           </span>
           <span>
-            Indirette <b>{fmt(data.indirect)}</b> (contano ×0,5)
+            {tr('Indirette', 'Indirect')} <b>{fmt(data.indirect)}</b> {tr('(contano ×0,5)', '(count ×0.5)')}
           </span>
           <span>
-            Frequenza <b>{fmt(data.days)}×</b>/sett. <InfoBtn k="frequency" onInfo={onInfo} />
+            {tr('Frequenza', 'Frequency')} <b>{fmt(data.days)}×</b>{tr('/sett.', '/wk')} <InfoBtn k="frequency" onInfo={onInfo} />
           </span>
           <span>
-            Max per seduta <b>{fmt(data.maxSession)}</b>
+            {tr('Max per seduta', 'Max per session')} <b>{fmt(data.maxSession)}</b>
           </span>
           <span className="muted">
-            Riferimento: MEV {m.mev} · MAV {m.mav[0]}–{m.mav[1]} · MRV {m.mrv}
+            {tr('Riferimento: MEV', 'Reference: MEV')} {m.mev} {tr('· MAV', '· MAV')} {m.mav[0]}–{m.mav[1]} {tr('· MRV', '· MRV')} {m.mrv}
           </span>
         </div>
       )}
@@ -299,25 +302,25 @@ function WeeklyBars({ weekly }) {
     <div className="wbars">
       <div className="segmented mini-seg">
         <button className={metric === 'tvl' ? 'on' : ''} onClick={() => setMetric('tvl')}>
-          Tonnellaggio
+          {tr('Tonnellaggio', 'Tonnage')}
         </button>
         <button className={metric === 'sets' ? 'on' : ''} onClick={() => setMetric('sets')}>
-          Serie
+          {tr('Serie', 'Sets')}
         </button>
       </div>
       <div className="wbars-readout">
         <span className="muted small">
-          Sett. del {cur.start.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}
+          {tr('Sett. del', 'Week of')} {fmtDate(cur.start, { day: 'numeric', month: 'short' })}
         </span>
-        <b>{metric === 'tvl' ? `${Math.round(cur.tvl).toLocaleString('it-IT')} kg` : `${fmt(cur.sets)} serie`}</b>
+        <b>{metric === 'tvl' ? `${Math.round(toW(cur.tvl)).toLocaleString(locale())} ${wUnit()}` : tr('{0} serie', '{0} sets', [fmt(cur.sets)])}</b>
         <span className="muted small">
-          {cur.sessions} sedute{cur.deload ? ' · scarico' : ''}
+          {cur.sessions} {tr('sedute', 'sessions')}{cur.deload ? tr(' · scarico', ' · deload') : ''}
         </span>
       </div>
       <div className="wbars-plot">
         {[0.5, 1].map((t) => (
           <div key={t} className="wgrid" style={{ bottom: `${t * 100}%` }}>
-            <span>{metric === 'tvl' ? `${Math.round((max * t) / 100) / 10}t` : Math.round(max * t)}</span>
+            <span>{metric === 'tvl' ? tonsLabel(max * t) : Math.round(max * t)}</span>
           </div>
         ))}
         {(() => {
@@ -326,7 +329,7 @@ function WeeklyBars({ weekly }) {
           const avg = act.reduce((a, w) => a + val(w), 0) / act.length
           return (
             <div className="wavg" style={{ bottom: `${(avg / max) * 100}%` }}>
-              <span>{metric === 'tvl' ? `${Math.round(avg / 100) / 10}t` : Math.round(avg)}</span>
+              <span>{metric === 'tvl' ? tonsLabel(avg) : Math.round(avg)}</span>
             </div>
           )
         })()}
@@ -335,20 +338,20 @@ function WeeklyBars({ weekly }) {
             key={i}
             className={`wbar ${i === sel ? 'sel' : ''} ${w.deload ? 'dl' : ''}`}
             onClick={() => setSel(i)}
-            aria-label={metric === 'tvl' ? `${Math.round(w.tvl)} kg` : `${fmt(w.sets)} serie`}
+            aria-label={metric === 'tvl' ? `${Math.round(toW(w.tvl))} ${wUnit()}` : tr('{0} serie', '{0} sets', [fmt(w.sets)])}
           >
             <span className="wbar-fill" style={{ height: `${Math.max((val(w) / max) * 100, val(w) ? 3 : 0)}%` }} />
           </button>
         ))}
       </div>
       <div className="wbars-axis muted">
-        <span>8 sett. fa · tratteggio = media</span>
+        <span>{tr('8 sett. fa · tratteggio = media', '8 wk ago · dashed = average')}</span>
         {weekly.some((w) => w.deload) && (
           <span>
-            <i className="lg" style={{ background: '#60a5fa' }} /> scarico
+            <i className="lg" style={{ background: '#60a5fa' }} /> {tr('scarico', 'deload')}
           </span>
         )}
-        <span>questa sett.</span>
+        <span>{tr('questa sett.', 'this wk')}</span>
       </div>
     </div>
   )
@@ -367,7 +370,7 @@ export function Kpi({ value, label, hint, info, onInfo }) {
 
 export function InfoBtn({ k, onInfo }) {
   return (
-    <button className="info-btn" onClick={(e) => (e.stopPropagation(), onInfo(k))} aria-label="Spiegazione">
+    <button className="info-btn" onClick={(e) => (e.stopPropagation(), onInfo(k))} aria-label={tr("Spiegazione", 'Explanation')}>
       i
     </button>
   )
@@ -391,24 +394,24 @@ export function InfoSheet({ k, onClose }) {
         <div className="grabber" />
         <div className="sheet-head">
           <h2>{info.title}</h2>
-          <button className="icon-btn" onClick={onClose} aria-label="Chiudi">
+          <button className="icon-btn" onClick={onClose} aria-label={tr("Chiudi", 'Close')}>
             <X size={20} strokeWidth={2.2} aria-hidden />
           </button>
         </div>
         <section>
-          <h4>{info.labels?.[0] || "Cos'è"}</h4>
+          <h4>{info.labels?.[0] || tr("Cos'è", 'What it is')}</h4>
           <p>{info.what}</p>
         </section>
         <section>
-          <h4>{info.labels?.[1] || 'Come si calcola'}</h4>
+          <h4>{info.labels?.[1] || tr('Come si calcola', 'How it\'s calculated')}</h4>
           <p>{info.how}</p>
         </section>
         <section>
-          <h4>{info.labels?.[2] || 'Come leggerlo'}</h4>
+          <h4>{info.labels?.[2] || tr('Come leggerlo', 'How to read it')}</h4>
           <p>{info.read}</p>
         </section>
         <button className="btn primary wide" onClick={onClose}>
-          Ho capito
+          {tr('Ho capito', 'Got it')}
         </button>
       </div>
     </div>
@@ -431,23 +434,23 @@ export default function Analysis({ program, history, update, bodyWeight }) {
   for (const m of trained) {
     const d = plan.muscle[m.id]
     const total = d.direct + d.indirect * 0.5
-    if (total < m.mev) warnings.push(`${m.label}: ${fmt(total)} serie, sotto il volume minimo indicativo (${m.mev}).`)
-    if (total > m.mrv) warnings.push(`${m.label}: ${fmt(total)} serie, oltre il volume massimo recuperabile indicativo (${m.mrv}).`)
-    if (d.maxSession > 10) warnings.push(`${m.label}: ${fmt(d.maxSession)} serie in una sola seduta. Valuta di distribuirle su più giorni.`)
+    if (total < m.mev) warnings.push(tr('{0}: {1} serie, sotto il volume minimo indicativo ({2}).', '{0}: {1} sets, below the indicative minimum volume ({2}).', [m.label, fmt(total), m.mev]))
+    if (total > m.mrv) warnings.push(tr('{0}: {1} serie, oltre il volume massimo recuperabile indicativo ({2}).', '{0}: {1} sets, above the indicative maximum recoverable volume ({2}).', [m.label, fmt(total), m.mrv]))
+    if (d.maxSession > 10) warnings.push(tr('{0}: {1} serie in una sola seduta. Valuta di distribuirle su più giorni.', '{0}: {1} sets in a single session. Consider spreading them over more days.', [m.label, fmt(d.maxSession)]))
   }
-  for (const m of untrained) if (m.mev > 0) warnings.push(`${m.label}: nessuna serie nella scheda.`)
-  if (plan.unmapped.length) warnings.push(`Esercizi senza muscoli assegnati (esclusi dal calcolo): ${plan.unmapped.join(', ')}.`)
+  for (const m of untrained) if (m.mev > 0) warnings.push(tr('{0}: nessuna serie nella scheda.', '{0}: no sets in the plan.', [m.label]))
+  if (plan.unmapped.length) warnings.push(tr('Esercizi senza muscoli assegnati (esclusi dal calcolo): {0}.', 'Exercises with no muscles assigned (excluded from the calculation): {0}.', [plan.unmapped.join(', ')]))
 
   return (
     <div className="analysis">
       <div className="card spw">
         <div>
           <div className="card-title">
-            <strong>Allenamenti a settimana</strong>
+            <strong>{tr('Allenamenti a settimana', 'Workouts per week')}</strong>
             <InfoBtn k="spw" onInfo={setInfo} />
           </div>
           <div className="muted small">
-            I {program.days.length} giorni si ripetono a rotazione{plan.mult !== 1 ? ` (ognuno ${fmt(plan.mult)}× a settimana)` : ''}
+            {tr('I', 'The')} {program.days.length} {tr('giorni si ripetono a rotazione', 'days repeat in rotation')}{plan.mult !== 1 ? tr(' (ognuno {0}× a settimana)', ' (each {0}× per week)', [fmt(plan.mult)]) : ''}
           </div>
         </div>
         <div className="stepper">
@@ -461,49 +464,49 @@ export default function Analysis({ program, history, update, bodyWeight }) {
         </div>
       </div>
 
-      <h2 className="section-title">Dalla scheda · settimana tipo</h2>
+      <h2 className="section-title">{tr('Dalla scheda · settimana tipo', 'From the plan · typical week')}</h2>
       <div className="kpis">
-        <Kpi value={fmt(plan.weeklySets)} info="weeklySets" onInfo={setInfo} label="serie / sett." />
-        <Kpi value={Math.round(plan.weeklyReps).toLocaleString('it-IT')} info="weeklyReps" onInfo={setInfo} label="reps / sett." />
-        <Kpi value={plan.avgRest ? `${Math.round(plan.avgRest)}s` : '—'} info="avgRest" onInfo={setInfo} label="recupero medio" />
-        <Kpi value={`~${Math.round(plan.avgMinutes)}′`} info="duration" onInfo={setInfo} label="durata seduta" hint="stima" />
+        <Kpi value={fmt(plan.weeklySets)} info="weeklySets" onInfo={setInfo} label={tr("serie / sett.", 'sets / wk')} />
+        <Kpi value={Math.round(plan.weeklyReps).toLocaleString(locale())} info="weeklyReps" onInfo={setInfo} label={tr("reps / sett.", 'reps / wk')} />
+        <Kpi value={plan.avgRest ? `${Math.round(plan.avgRest)}s` : '—'} info="avgRest" onInfo={setInfo} label={tr("recupero medio", 'average rest')} />
+        <Kpi value={`~${Math.round(plan.avgMinutes)}′`} info="duration" onInfo={setInfo} label={tr("durata seduta", 'session length')} hint={tr('stima', 'estimate')} />
         <Kpi
           value={plan.avgRir != null ? fmt(plan.avgRir) : '—'}
-          info="rirTarget" onInfo={setInfo} label="RIR target medio"
-          hint={plan.avgRir == null ? 'non impostato' : plan.rirCoverage < 1 ? `su ${Math.round(plan.rirCoverage * 100)}% serie` : null}
+          info="rirTarget" onInfo={setInfo} label={tr("RIR target medio", 'average target RIR')}
+          hint={plan.avgRir == null ? tr('non impostato', 'not set') : plan.rirCoverage < 1 ? tr('su {0}% serie', 'on {0}% of sets', [Math.round(plan.rirCoverage * 100)]) : null}
         />
         <Kpi
           value={plan.failurePlanned != null ? `${Math.round(plan.failurePlanned * 100)}%` : '—'}
-          info="failurePlanned" onInfo={setInfo} label="serie a cedimento"
-          hint="pianificate"
+          info="failurePlanned" onInfo={setInfo} label={tr("serie a cedimento", 'sets to failure')}
+          hint={tr('pianificate', 'planned')}
         />
       </div>
 
       {(plan.tech.supersets > 0 || plan.tech.dropSets > 0 || plan.tech.topSets > 0) && (
         <div className="card">
           <Title k="techniques" onInfo={setInfo}>
-            Tecniche di intensità
+            {tr('Tecniche di intensità', 'Intensity techniques')}
           </Title>
           <div className="tech-grid">
             {plan.tech.supersets > 0 && (
               <div>
                 <b>{plan.tech.supersets}</b>
-                <span>superserie</span>
-                <span className="muted small">{plan.tech.supersetExercises} esercizi</span>
+                <span>{tr('superserie', 'supersets')}</span>
+                <span className="muted small">{plan.tech.supersetExercises} {tr('esercizi', 'exercises')}</span>
               </div>
             )}
             {plan.tech.dropSets > 0 && (
               <div>
                 <b>{fmt(plan.tech.dropSets)}</b>
-                <span>drop set / sett.</span>
-                <span className="muted small">{fmt(plan.tech.drops)} drop = +{fmt(plan.tech.drops * DROP_SET_WEIGHT)} serie</span>
+                <span>{tr('drop set / sett.', 'drop sets / wk')}</span>
+                <span className="muted small">{fmt(plan.tech.drops)} {tr('drop = +', 'drops = +')}{fmt(plan.tech.drops * DROP_SET_WEIGHT)} {tr('serie', 'sets')}</span>
               </div>
             )}
             {plan.tech.topSets > 0 && (
               <div>
                 <b>{fmt(plan.tech.topSets)} + {fmt(plan.tech.backoffSets)}</b>
-                <span>top + backoff / sett.</span>
-                <span className="muted small">serie normali</span>
+                <span>{tr('top + backoff / sett.', 'top + backoff / wk')}</span>
+                <span className="muted small">{tr('serie normali', 'straight sets')}</span>
               </div>
             )}
           </div>
@@ -512,26 +515,26 @@ export default function Analysis({ program, history, update, bodyWeight }) {
 
       <div className="card">
         <Title k="muscleSets" onInfo={setInfo}>
-          Serie settimanali per muscolo
+          {tr('Serie settimanali per muscolo', 'Weekly sets per muscle')}
         </Title>
         <div className="legend small">
           <span>
-            <i className="lg direct" /> Dirette
+            <i className="lg direct" /> {tr('Dirette', 'Direct')}
           </span>
           <span>
-            <i className="lg indirect" /> Indirette ×0,5
+            <i className="lg indirect" /> {tr('Indirette ×0,5', 'Indirect ×0.5')}
           </span>
           <span>
-            <i className="lg band" /> Fascia MAV
+            <i className="lg band" /> {tr('Fascia MAV', 'MAV band')}
           </span>
           <span>
-            <i className="lg tick" /> MEV / MRV
+            <i className="lg tick" /> {tr('MEV / MRV', 'MEV / MRV')}
           </span>
           <button className="link-btn" onClick={() => setInfo('landmarks')}>
-            Cosa sono MEV, MAV, MRV?
+            {tr('Cosa sono MEV, MAV, MRV?', 'What are MEV, MAV, MRV?')}
           </button>
         </div>
-        {trained.length === 0 && <p className="muted small">Aggiungi esercizi alla scheda per vedere il volume.</p>}
+        {trained.length === 0 && <p className="muted small">{tr('Aggiungi esercizi alla scheda per vedere il volume.', 'Add exercises to the plan to see the volume.')}</p>}
         {trained.map((m) => (
           <MuscleBar
             key={m.id}
@@ -543,14 +546,13 @@ export default function Analysis({ program, history, update, bodyWeight }) {
           />
         ))}
         <p className="muted small note">
-          Tocca un muscolo per il dettaglio. MEV, MAV e MRV sono valori indicativi (Renaissance Periodization), non soglie
-          universali: variano con esperienza, esercizi e recupero.
+          {tr('Tocca un muscolo per il dettaglio. MEV, MAV e MRV sono valori indicativi (Renaissance Periodization), non soglie universali: variano con esperienza, esercizi e recupero.', 'Tap a muscle for details. MEV, MAV and MRV are indicative values (Renaissance Periodization), not universal thresholds: they vary with experience, exercises and recovery.')}
         </p>
       </div>
 
       <div className="card">
         <Title k="distribution" onInfo={setInfo}>
-          Distribuzione per seduta
+          {tr('Distribuzione per seduta', 'Distribution per session')}
         </Title>
         {plan.perDay.map((d) => (
           <div key={d.id} className="dist-row">
@@ -559,7 +561,7 @@ export default function Analysis({ program, history, update, bodyWeight }) {
               <div className="dist-fill" style={{ width: `${(d.sets / maxDaySets) * 100}%` }} />
             </div>
             <span className="dist-val">
-              {fmt(d.sets)} serie · ~{d.minutes}′
+              {fmt(d.sets)} {tr('serie · ~', 'sets · ~')}{d.minutes}′
             </span>
           </div>
         ))}
@@ -567,7 +569,7 @@ export default function Analysis({ program, history, update, bodyWeight }) {
 
       {warnings.length > 0 && (
         <div className="card warn-card">
-          <strong>Da controllare</strong>
+          <strong>{tr('Da controllare', 'To check')}</strong>
           <ul>
             {warnings.map((w, i) => (
               <li key={i}>{w}</li>
@@ -576,40 +578,40 @@ export default function Analysis({ program, history, update, bodyWeight }) {
         </div>
       )}
 
-      <h2 className="section-title">Dagli allenamenti registrati</h2>
+      <h2 className="section-title">{tr('Dagli allenamenti registrati', 'From logged workouts')}</h2>
       {!hist ? (
         <div className="empty-day">
-          Registra qualche allenamento con questo programma per vedere tonnellaggio, RIR reale e progressione della forza.
+          {tr('Registra qualche allenamento con questo programma per vedere tonnellaggio, RIR reale e progressione della forza.', 'Log a few workouts with this program to see tonnage, actual RIR and strength progression.')}
         </div>
       ) : (
         <>
           <div className="kpis">
-            <Kpi value={hist.count} info="sessions" onInfo={setInfo} label="sedute" />
-            <Kpi value={fmt(hist.sessionsPerWeek)} info="sessions" onInfo={setInfo} label="sedute / sett." hint="ultime 4 sett." />
-            <Kpi value={fmt(hist.totalSets)} info="doneSets" onInfo={setInfo} label="serie fatte" />
-            <Kpi value={hist.avgRir != null ? fmt(hist.avgRir) : '—'} info="avgRir" onInfo={setInfo} label="RIR medio reale" hint={hist.avgRir == null ? 'segna il RIR' : null} />
+            <Kpi value={hist.count} info="sessions" onInfo={setInfo} label={tr('sedute', 'sessions')} />
+            <Kpi value={fmt(hist.sessionsPerWeek)} info="sessions" onInfo={setInfo} label={tr("sedute / sett.", 'sessions / wk')} hint={tr("ultime 4 sett.", 'last 4 wk')} />
+            <Kpi value={fmt(hist.totalSets)} info="doneSets" onInfo={setInfo} label={tr("serie fatte", 'sets done')} />
+            <Kpi value={hist.avgRir != null ? fmt(hist.avgRir) : '—'} info="avgRir" onInfo={setInfo} label={tr("RIR medio reale", 'actual average RIR')} hint={hist.avgRir == null ? tr('segna il RIR', 'log your RIR') : null} />
             <Kpi
               value={hist.failureRate != null ? `${Math.round(hist.failureRate * 100)}%` : '—'}
-              info="failureRate" onInfo={setInfo} label="a cedimento"
-              hint="RIR 0"
+              info="failureRate" onInfo={setInfo} label={tr("a cedimento", 'to failure')}
+              hint={tr("RIR 0", 'RIR 0')}
             />
-            <Kpi value={hist.withRir ? fmt(hist.nearFailure) : '—'} info="effectiveSets" onInfo={setInfo} label="serie efficaci" hint="stima: RIR ≤ 2" />
+            <Kpi value={hist.withRir ? fmt(hist.nearFailure) : '—'} info="effectiveSets" onInfo={setInfo} label={tr("serie efficaci", 'effective sets')} hint={tr("stima: RIR ≤ 2", 'estimate: RIR ≤ 2')} />
           </div>
 
           <div className="card">
             <Title k="tonnage" onInfo={setInfo}>
-              Volume settimana per settimana
+              {tr('Volume settimana per settimana', 'Volume week by week')}
             </Title>
-            <span className="muted small">Tonnellaggio (peso × reps) o serie fatte. Tocca una barra.</span>
+            <span className="muted small">{tr('Tonnellaggio (peso × reps) o serie fatte. Tocca una barra.', 'Tonnage (weight × reps) or sets done. Tap a bar.')}</span>
             <WeeklyBars weekly={hist.weekly} />
           </div>
 
           {hist.withRir > 0 && (
             <div className="card">
               <Title k="rirDist" onInfo={setInfo}>
-                Distribuzione del RIR
+                {tr('Distribuzione del RIR', 'RIR distribution')}
               </Title>
-              <span className="muted small">Su {hist.withRir} serie in cui hai segnato il RIR</span>
+              <span className="muted small">{tr('Su', 'Out of')} {hist.withRir} {tr('serie in cui hai segnato il RIR', 'sets where you logged RIR')}</span>
               <div className="rir-stack">
                 {hist.rirDist
                   .filter((o) => o.n > 0)
@@ -620,7 +622,7 @@ export default function Analysis({ program, history, update, bodyWeight }) {
               <div className="rir-legend">
                 {hist.rirDist.map((o) => (
                   <span key={o.v}>
-                    <i style={{ background: o.color }} /> RIR {o.label}{' '}
+                    <i style={{ background: o.color }} /> {tr('RIR', 'RIR')} {o.label}{' '}
                     <b>{Math.round((o.n / hist.withRir) * 100)}%</b>
                   </span>
                 ))}
@@ -630,17 +632,17 @@ export default function Analysis({ program, history, update, bodyWeight }) {
 
           <div className="card">
             <Title k="e1rm" onInfo={setInfo}>
-              Forza stimata (e1RM)
+              {tr('Forza stimata (e1RM)', 'Estimated strength (e1RM)')}
             </Title>
             {bodyWeight ? (
               <button className="link-btn" style={{ alignSelf: 'flex-start' }} onClick={() => setInfo('relStrength')}>
-                Forza relativa al peso corporeo ({fmt(bodyWeight)} kg): cos'è?
+                {tr('Forza relativa al peso corporeo ({0}): cos\'è?', 'Strength relative to body weight ({0}): what is it?', [`${showW(bodyWeight, 1)} ${wUnit()}`])}
               </button>
             ) : (
-              <span className="muted small">Inserisci il peso nel Profilo per vedere la forza relativa.</span>
+              <span className="muted small">{tr('Inserisci il peso nel Profilo per vedere la forza relativa.', 'Enter your weight in Profile to see relative strength.')}</span>
             )}
-            <span className="muted small">Formula di Epley sulla serie migliore di ogni seduta, solo serie fino a 12 reps.</span>
-            {hist.e1rm.length === 0 && <p className="muted small">Inserisci peso e reps per vedere la progressione.</p>}
+            <span className="muted small">{tr('Formula di Epley sulla serie migliore di ogni seduta, solo serie fino a 12 reps.', 'Epley formula on the best set of each session, only sets up to 12 reps.')}</span>
+            {hist.e1rm.length === 0 && <p className="muted small">{tr('Inserisci peso e reps per vedere la progressione.', 'Enter weight and reps to see the progression.')}</p>}
             {hist.e1rm.map(({ name, pts }) => {
               const lastV = pts[pts.length - 1].v
               const diff = pts.length > 1 ? (lastV / pts[0].v - 1) * 100 : null
@@ -649,7 +651,7 @@ export default function Analysis({ program, history, update, bodyWeight }) {
                   <div className="e1rm-info">
                     <span className="ellipsis">{name}</span>
                     <span className="muted small">
-                      {pts.length} sedute
+                      {pts.length} {tr('sedute', 'sessions')}
                       {diff != null && (
                         <span className={diff >= 0 ? 'up' : 'down'}>
                           {' '}
@@ -660,8 +662,8 @@ export default function Analysis({ program, history, update, bodyWeight }) {
                   </div>
                   <Sparkline pts={pts} />
                   <div className="e1rm-vals">
-                    <b className="e1rm-val">{fmt(lastV)} kg</b>
-                    {bodyWeight && <span className="muted small">{fmt(lastV / bodyWeight).replace('.', ',')}× peso</span>}
+                    <b className="e1rm-val">{showW(lastV, 1)} {wUnit()}</b>
+                    {bodyWeight && <span className="muted small">{fmt(lastV / bodyWeight)}{tr('× peso', '× body weight')}</span>}
                   </div>
                 </div>
               )
@@ -673,8 +675,7 @@ export default function Analysis({ program, history, update, bodyWeight }) {
       {info && <InfoSheet k={info} onClose={() => setInfo(null)} />}
 
       <p className="muted small note">
-        Non calcolati perché non ricavabili in modo attendibile da questi dati: fatica effettiva, rapporto stimolo/fatica,
-        MEV/MAV/MRV personali, tensione meccanica.
+        {tr('Non calcolati perché non ricavabili in modo attendibile da questi dati: fatica effettiva, rapporto stimolo/fatica, MEV/MAV/MRV personali, tensione meccanica.', 'Not calculated because they can\'t be reliably derived from this data: actual fatigue, stimulus-to-fatigue ratio, personal MEV/MAV/MRV, mechanical tension.')}
       </p>
     </div>
   )

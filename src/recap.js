@@ -1,11 +1,15 @@
+import { tr, locale, monthFirst } from './i18n.js'
 // Recap settimanale / mensile: giorni allenati, muscoli allenati, recupero muscolare.
 import { MUSCLES, musclesOf } from './exercises.js'
 import { effectiveSets } from './techniques.js'
 
 const DAY = 86400000
-export const WEEKDAYS = ['L', 'M', 'M', 'G', 'V', 'S', 'D']
-export const WEEKDAYS_LONG = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom']
-const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']
+// Nomi di giorni e mesi nella lingua scelta (il 1° gennaio 2024 è un lunedì)
+const wd = (style) => Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(locale(), { weekday: style }).replace('.', ''))
+export const WEEKDAYS = wd('narrow')
+export const WEEKDAYS_LONG = wd('short').map((s) => s.charAt(0).toUpperCase() + s.slice(1))
+const MONTHS = Array.from({ length: 12 }, (_, i) => new Date(2024, i, 1).toLocaleDateString(locale(), { month: 'long' }))
+const MONTHS_SHORT = Array.from({ length: 12 }, (_, i) => new Date(2024, i, 1).toLocaleDateString(locale(), { month: 'short' }).replace('.', ''))
 
 export const dayStart = (d) => {
   const x = new Date(d)
@@ -50,9 +54,10 @@ export function periodLabel(p) {
   if (p.kind === 'month') return `${MONTHS[p.from.getMonth()]} ${p.from.getFullYear()}`.replace(/^./, (c) => c.toUpperCase())
   const last = addDays(p.to, -1)
   const sameMonth = last.getMonth() === p.from.getMonth()
-  return sameMonth
-    ? `${p.from.getDate()}–${last.getDate()} ${MONTHS[last.getMonth()].slice(0, 3)}`
-    : `${p.from.getDate()} ${MONTHS[p.from.getMonth()].slice(0, 3)} – ${last.getDate()} ${MONTHS[last.getMonth()].slice(0, 3)}`
+  const m1 = MONTHS_SHORT[p.from.getMonth()]
+  const m2 = MONTHS_SHORT[last.getMonth()]
+  if (monthFirst()) return sameMonth ? `${m2} ${p.from.getDate()}–${last.getDate()}` : `${m1} ${p.from.getDate()} – ${m2} ${last.getDate()}`
+  return sameMonth ? `${p.from.getDate()}–${last.getDate()} ${m2}` : `${p.from.getDate()} ${m1} – ${last.getDate()} ${m2}`
 }
 
 // Serie per muscolo di un allenamento: dirette (muscolo primario) e indirette (secondario), drop compresi.
