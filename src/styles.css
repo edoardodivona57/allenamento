@@ -1186,3 +1186,9 @@ input:-webkit-autofill-strong-password, input:-webkit-autofill-and-obscured { ba
 .mt-legend i.good { background: var(--ok); }
 .mt-legend i.long { background: var(--muted); }
 .rec-label { width: 100%; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 2px; }
+/* Giorni già svolti questa settimana: leggermente rientrati e attenuati */
+.day-card.done-week { margin-left: 16px; width: calc(100% - 16px); background: rgba(255, 255, 255, 0.025); border-color: rgba(52, 211, 153, 0.18); }
+.day-card.done-week strong { color: rgba(243, 244, 247, 0.55); }
+.day-card.done-week .muted { opacity: 0.7; }
+.day-card.done-week .go { background: var(--surface-2); color: var(--muted); box-shadow: none; }
+.done-tag { display: flex; width: fit-content; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--ok); margin-bottom: 2px; }

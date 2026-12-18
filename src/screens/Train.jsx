@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { BackupReminder } from '../components.jsx'
 import { ConfirmSheet } from '../swipe.jsx'
 import { WeekCard } from './Recap.jsx'
+import { weekStart, WEEKDAYS_LONG, weekdayIndex } from '../recap.js'
 import { newWorkout, formatDate, mesoWeek } from '../store.js'
 
 export default function Train({ data, setData, go }) {
@@ -126,18 +127,24 @@ export default function Train({ data, setData, go }) {
           <div className="list">
             {program.days.map((day) => {
               const last = lastDone(day)
+              const doneWeek = last && new Date(last.startedAt) >= weekStart(new Date())
               return (
                 <button
                   key={day.id}
-                  className="card day-card"
+                  className={`card day-card ${doneWeek ? 'done-week' : ''}`}
                   onClick={() => setPending(day)}
                   disabled={day.exercises.length === 0}
                 >
                   <div>
+                    {doneWeek && (
+                      <span className="done-tag">
+                        <Check size={13} strokeWidth={3} aria-hidden /> Fatto {WEEKDAYS_LONG[weekdayIndex(last.startedAt)].toLowerCase()} {new Date(last.startedAt).getDate()}
+                      </span>
+                    )}
                     <strong>{day.name}</strong>
                     <div className="muted small">
                       {day.exercises.length} esercizi
-                      {last && ` · ultima volta ${formatDate(last.startedAt)}`}
+                      {last && !doneWeek && ` · ultima volta ${formatDate(last.startedAt)}`}
                     </div>
                     <div className="muted small ellipsis">{day.exercises.map((e) => e.name).join(', ')}</div>
                   </div>
