@@ -1227,3 +1227,4 @@ input:-webkit-autofill-strong-password, input:-webkit-autofill-and-obscured { ba
 .mo-day { border: 0; color: inherit; }
 .mo-day:disabled { opacity: 1; }
 .mo-day.on:active { transform: scale(0.95); }
+.once-badge { white-space: nowrap; }

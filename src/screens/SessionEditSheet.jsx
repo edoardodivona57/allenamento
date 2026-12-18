@@ -1,14 +1,26 @@
-import { RotateCcw, X } from 'lucide-react'
+import { Link2, RotateCcw, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { EXERCISE_LIBRARY } from '../exercises.js'
-import { addSet, removeSet } from '../techniques.js'
-import { Stepper, norm, mmss, REPS_QUICK, REST_QUICK, RIR_QUICK } from './ProgramEditor.jsx'
+import { addSet, removeSet, dropCount, dropStart, dropPct, isBackoff, backoffPct } from '../techniques.js'
+import { Stepper, TechniqueBox, norm, mmss, REPS_QUICK, REST_QUICK, RIR_QUICK } from './ProgramEditor.jsx'
 
 // Modifica di un esercizio SOLO per l'allenamento in corso (eccezione): il programma non cambia.
 // La prima volta salviamo in ex.original come era da programma, così si può ripristinare
 // e lo storico mostra cosa è stato cambiato.
 
-const FIELDS = ['name', 'sets', 'reps', 'rest', 'rirTarget', 'notes', 'muscles']
+const TECH = ['drops', 'dropOn', 'dropFrom', 'dropPct', 'backoff', 'backoffPct', 'backoffReps', 'superset']
+const FIELDS = ['name', 'sets', 'reps', 'rest', 'rirTarget', 'notes', 'muscles', ...TECH]
+
+// Tecnica in breve, per confrontare programma e oggi
+export function techLabel(ex) {
+  if (isBackoff(ex)) return `Backoff −${backoffPct(ex)}%`
+  const n = dropCount(ex)
+  if (n) {
+    const on = ex.dropOn === 'all' ? ' su tutte' : ex.dropOn === 'from' ? ` dalla ${Number(ex.dropFrom) || 2}ª` : ''
+    return `Drop ×${n} −${dropPct(ex)}%${on}`
+  }
+  return 'Serie normali'
+}
 
 export const originalOf = (ex) => ex.original || Object.fromEntries(FIELDS.map((k) => [k, ex[k]]))
 
@@ -22,6 +34,9 @@ export function changesOf(ex) {
   if (String(o.reps ?? '') !== String(ex.reps ?? '')) out.push({ k: 'reps', text: `Reps ${o.reps || '–'}\u00a0→\u00a0${ex.reps || '–'}` })
   if (Number(o.rest) !== Number(ex.rest)) out.push({ k: 'rest', text: `Recupero ${mmss(Number(o.rest) || 0)}\u00a0→\u00a0${mmss(Number(ex.rest) || 0)}` })
   if (String(o.rirTarget ?? '') !== String(ex.rirTarget ?? '')) out.push({ k: 'rir', text: `RIR ${o.rirTarget || '–'}\u00a0→\u00a0${ex.rirTarget || '–'}` })
+  // (gli allenamenti modificati prima di questa versione non hanno salvato la tecnica originale)
+  if ('drops' in o && techLabel(o) !== techLabel(ex)) out.push({ k: 'tech', text: `${techLabel(o)}\u00a0→\u00a0${techLabel(ex)}` })
+  if ('superset' in o && !!o.superset !== !!ex.superset) out.push({ k: 'ss', text: ex.superset ? 'In superserie' : 'Fuori dalla superserie' })
   if ((o.notes || '') !== (ex.notes || '')) out.push({ k: 'notes', text: 'Note cambiate' })
   return out
 }
@@ -34,10 +49,26 @@ function resize(ex, n) {
   return cur.setsLog
 }
 
+// Drop sulle serie non ancora fatte secondo la tecnica scelta (quelle fatte restano com'erano)
+function fitDrops(ex, setsLog) {
+  const n = dropCount(ex)
+  const start = dropStart(ex, setsLog.length)
+  return setsLog.map((s, i) => {
+    if (s.done) return s
+    const { drops, ...rest } = s
+    if (!n || isBackoff(ex) || i < start) return rest
+    if (drops?.length === n) return s
+    return { ...rest, drops: Array.from({ length: n }, (_, k) => drops?.[k] || { weight: '', reps: '', done: false }) }
+  })
+}
+
+const techOf = (e) => Object.fromEntries(TECH.map((k) => [k, e[k]]))
+
 export function applyEdit(ex, edit) {
   const original = originalOf(ex)
   const renamed = edit.name !== ex.name
-  let setsLog = resize(ex, edit.sets)
+  const tech = { ...ex, ...techOf(edit), drops: isBackoff(edit) ? 0 : dropCount(edit), superset: !!edit.superset }
+  let setsLog = fitDrops(tech, resize(tech, edit.sets))
   // Esercizio sostituito: i pesi scritti (non ancora fatti) erano per l'altro esercizio
   if (renamed) setsLog = setsLog.map((s) => (s.done ? s : { ...s, weight: '' }))
   const next = {
@@ -48,6 +79,7 @@ export function applyEdit(ex, edit) {
     rest: edit.rest,
     rirTarget: edit.rirTarget,
     notes: edit.notes,
+    ...techOf(tech),
     // con un esercizio diverso i muscoli vengono dalla libreria (se c'è)
     muscles: edit.name === original.name ? original.muscles : undefined,
     setsLog,
@@ -62,12 +94,12 @@ export function restore(ex) {
   const back = { ...ex, ...o, original: undefined }
   delete back.original
   const renamed = o.name !== ex.name
-  let setsLog = resize(ex, Number(o.sets) || 1)
+  let setsLog = fitDrops(back, resize(back, Number(o.sets) || 1))
   if (renamed) setsLog = setsLog.map((s) => (s.done ? s : { ...s, weight: '' }))
   return { ...back, setsLog }
 }
 
-export default function SessionEditSheet({ ex, knownNames, onSave, onClose }) {
+export default function SessionEditSheet({ ex, canSuperset, knownNames, onSave, onClose }) {
   const [ed, setEd] = useState({
     name: ex.name,
     sets: ex.setsLog.length,
@@ -75,6 +107,7 @@ export default function SessionEditSheet({ ex, knownNames, onSave, onClose }) {
     rest: Number(ex.rest) || 0,
     rirTarget: ex.rirTarget ?? '',
     notes: ex.notes || '',
+    ...techOf(ex),
   })
   const set = (patch) => setEd((e) => ({ ...e, ...patch }))
   const minSets = Math.max(1, ex.setsLog.filter((s) => s.done).length)
@@ -166,6 +199,19 @@ export default function SessionEditSheet({ ex, knownNames, onSave, onClose }) {
             ))}
           </div>
         </div>
+
+        <TechniqueBox ex={ed} set={set} />
+
+        {canSuperset && (
+          <div className="row spread superset-toggle">
+            <span className="ic-label">
+              <Link2 size={17} strokeWidth={2.2} aria-hidden /> In superserie con l'esercizio precedente
+            </span>
+            <button className={`switch ${ed.superset ? 'on' : ''}`} onClick={() => set({ superset: !ed.superset })} aria-label="Superserie">
+              <span />
+            </button>
+          </div>
+        )}
 
         <label className="field">
           <span>Note di oggi</span>

@@ -611,6 +611,7 @@ export default function Session({ data, setData, go }) {
       {editing != null && w.exercises[editing] && (
         <SessionEditSheet
           ex={w.exercises[editing]}
+          canSuperset={editing > 0}
           knownNames={knownNames}
           onSave={(next) => {
             updateExercise(editing, next)
