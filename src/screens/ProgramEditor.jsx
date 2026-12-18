@@ -710,10 +710,10 @@ export default function ProgramEditor({ data, setData, go, programId }) {
                   <button
                     className={`link-toggle ${ex.superset ? 'on' : ''}`}
                     onClick={() => toggleLink(i)}
-                    aria-label={ex.superset ? tr('Separa dalla superserie', 'Split from the superset') : tr('Unisci in superserie', 'Join in superset')}
+                    aria-label={ex.superset ? tr('Separa dalla superserie', 'Split from the superset') : tr('Unisci in superset', 'Join in superset')}
                   >
                     {ex.superset ? <Link2 size={14} strokeWidth={2.4} aria-hidden /> : <Unlink2 size={14} strokeWidth={2.2} aria-hidden />}
-                    <span>{ex.superset ? tr('Superserie', 'Superset') : tr('Unisci in superserie', 'Join in superset')}</span>
+                    <span>{ex.superset ? tr('Superserie', 'Superset') : tr('Unisci in superset', 'Join in superset')}</span>
                   </button>
                 )}
                 {inGroup && ss.pos === 0 && <div className="ss-label">{tr('Superserie', 'Superset')} {ss.letter} {tr('· senza recupero tra gli esercizi', '· no rest between exercises')}</div>}
