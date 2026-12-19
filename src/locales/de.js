@@ -822,4 +822,7 @@ export default {
   "Suono quando finisce il timer": "Ton, wenn der Timer endet",
   "Prova il suono": "Ton testen",
   "Su iPhone l'avviso è solo sonoro: le app web non possono far vibrare il telefono. Il suono non si sente se il tasto silenzioso è attivo o se lo schermo è bloccato.": "Auf dem iPhone gibt es nur einen Ton: Web-Apps können das Handy nicht vibrieren lassen. Bei aktivem Stummschalter oder gesperrtem Bildschirm ist der Ton nicht zu hören.",
+  "Anche in silenzioso": "Auch im Stumm-Modus",
+  "Suona anche con il tasto silenzioso attivo. La musica di altre app può fermarsi un attimo.": "Ertönt auch bei aktivem Stummschalter. Musik aus anderen Apps kann kurz pausieren.",
+  "Su iPhone l'avviso è solo sonoro: le app web non possono far vibrare il telefono. A schermo bloccato il suono non si sente.": "Auf dem iPhone gibt es nur einen Ton: Web-Apps können das Handy nicht vibrieren lassen. Bei gesperrtem Bildschirm ist der Ton nicht zu hören.",
 }
