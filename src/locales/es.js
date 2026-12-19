@@ -738,7 +738,6 @@ export default {
   "Andamento · ultime 8 settimane": "Tendencia · últimas 8 semanas",
   "Mostra meno": "Mostrar menos",
   "Mostra tutti ({0})": "Mostrar todos ({0})",
-  "Tonnellaggio": "Tonelaje",
   "Previsione dalla scheda · settimana tipo": "Previsión de la rutina · semana tipo",
   "Quello che hai fatto davvero": "Lo que has hecho de verdad",
   "Serie fatte per muscolo, recupero, RIR reale, tonnellaggio e forza stimata sono nello Storico, nella vista Analisi.": "Series hechas por músculo, recuperación, RIR real, tonelaje y fuerza estimada están en el Historial, en la vista Análisis.",

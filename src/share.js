@@ -68,6 +68,7 @@ export async function decodeProgram(code) {
 // così un file malformato non può mettere valori strani nell'app.
 export const LIMITS = { name: 40, dayName: 30, days: 14, exPerDay: 30, exName: 80, sets: 20, reps: 20, rest: 1800, notes: 500, rir: 10, drops: 5, mesoWeeks: 16 }
 
+// eslint-disable-next-line no-control-regex -- toglie di proposito i caratteri di controllo dai testi importati
 const str = (v, max) => (typeof v === 'string' || typeof v === 'number' ? String(v).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '')
 const int = (v, min, max, fb) => {
   const n = Math.round(Number(v))
