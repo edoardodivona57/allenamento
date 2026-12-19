@@ -17,40 +17,81 @@ import { UnitInput } from '../components.jsx'
 import { wUnit } from '../i18n.js'
 import SessionEditSheet, { changesOf } from './SessionEditSheet.jsx'
 import { unlockRestSound, playRestSound, restSoundOn, restSoundLoud } from '../restSound.js'
+import { restPushOn, scheduleRestPush, cancelRestPush, saveRestInfo } from '../restPush.js'
 import { addSet, removeSet, dropCount, dropPct, dropWeight, doneDrops, supersetInfo, nextInSuperset, isBackoff, backoffPct, backoffReps, backoffWeight } from '../techniques.js'
 
-function useRestTimer(soundOn, loud) {
-  const [endsAt, setEndsAt] = useState(null)
-  const [total, setTotal] = useState(0)
+// Il recupero è salvato come orario di fine (anche sul telefono): se iPhone sospende o chiude l'app,
+// al ritorno il tempo è giusto. Con la notifica attiva il server avvisa all'orario di fine.
+const REST_KEY = 'gymbro-rest-timer'
+const loadRest = () => {
+  try {
+    const r = JSON.parse(localStorage.getItem(REST_KEY))
+    return r && r.endsAt > Date.now() ? r : null
+  } catch {
+    return null
+  }
+}
+const saveRest = (r) => {
+  try {
+    if (r) localStorage.setItem(REST_KEY, JSON.stringify(r))
+    else localStorage.removeItem(REST_KEY)
+  } catch {
+    /* memoria piena */
+  }
+}
+
+function useRestTimer(soundOn, loud, pushOn) {
+  const [endsAt, setEndsAtState] = useState(() => loadRest()?.endsAt || null)
+  const [total, setTotal] = useState(() => loadRest()?.total || 0)
   const [now, setNow] = useState(Date.now())
+  const setEndsAt = (e, tot) => {
+    setEndsAtState(e)
+    saveRest(e ? { endsAt: e, total: tot } : null)
+    if (!pushOn) return
+    if (e) scheduleRestPush(e)
+    else cancelRestPush()
+  }
   useEffect(() => {
     if (!endsAt) return
-    const t = setInterval(() => {
+    const tick = () => {
       const n = Date.now()
       setNow(n)
       if (n >= endsAt) {
-        if (soundOn) playRestSound(loud)
-        setEndsAt(null)
+        // suona solo se l'app era davanti alla fine; se torni dopo, l'avviso è già arrivato (o è tardi)
+        if (soundOn && n - endsAt < 3000) playRestSound(loud)
+        setEndsAtState(null)
+        saveRest(null)
       }
-    }, 250)
-    return () => clearInterval(t)
+    }
+    tick()
+    const t = setInterval(tick, 250)
+    document.addEventListener('visibilitychange', tick)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', tick)
+    }
   }, [endsAt, soundOn, loud])
   const left = endsAt ? Math.max(0, Math.ceil((endsAt - now) / 1000)) : 0
   return {
     left,
     total,
+    endsAt,
     running: !!endsAt,
     start: (sec) => {
       if (sec > 0) {
         if (soundOn) unlockRestSound()
+        const e = Date.now() + sec * 1000
         setNow(Date.now())
         setTotal(sec)
-        setEndsAt(Date.now() + sec * 1000)
+        setEndsAt(e, sec)
       }
     },
     add: (sec) => {
-      setEndsAt((e) => (e ? Math.max(Date.now() + 1000, e + sec * 1000) : e))
-      setTotal((t) => Math.max(1, t + sec))
+      if (!endsAt) return
+      const e = Math.max(Date.now() + 1000, endsAt + sec * 1000)
+      const tot = Math.max(1, total + sec)
+      setTotal(tot)
+      setEndsAt(e, tot)
     },
     stop: () => setEndsAt(null),
   }
@@ -466,7 +507,7 @@ export default function Session({ data, setData, go }) {
   const scroller = useRef(null)
   const [page, setPage] = useState(0)
   const [editing, setEditing] = useState(null)
-  const timer = useRestTimer(restSoundOn(data), restSoundLoud(data))
+  const timer = useRestTimer(restSoundOn(data), restSoundLoud(data), restPushOn(data))
   const autoRest = data.settings?.autoRest !== false // attivo di default
   const total = w.exercises.length
   const ssInfo = supersetInfo(w.exercises)
@@ -476,6 +517,28 @@ export default function Session({ data, setData, go }) {
     return Number(w.exercises[g[g.length - 1]]?.rest) || 0
   }
   const cur = Math.min(page, total - 1)
+
+  // Testo della notifica di fine recupero: resta sul telefono, lo mostra il service worker
+  const pushOn = restPushOn(data)
+  useEffect(() => {
+    if (!pushOn) return
+    if (!timer.endsAt) {
+      saveRestInfo({ cancelled: true })
+      return
+    }
+    const g0 = (ssInfo[cur]?.group || [cur])[0]
+    const order = [...w.exercises.keys()].filter((j) => j >= g0).concat([...w.exercises.keys()].filter((j) => j < g0))
+    const j = order.find((k) => w.exercises[k].setsLog.some((x) => !x.done))
+    const e = j != null ? w.exercises[j] : null
+    const k = e ? e.setsLog.findIndex((x) => !x.done) : -1
+    saveRestInfo({
+      at: timer.endsAt,
+      title: tr('Recupero finito', 'Rest is over'),
+      body: e
+        ? tr('Prossima: {0} · serie {1} di {2}', 'Next: {0} · set {1} of {2}', [exName(e.name), k + 1, e.setsLog.length])
+        : tr('Serie finite: salva e termina l\'allenamento', 'All sets done: save and finish the workout'),
+    })
+  }, [pushOn, timer.endsAt, w.exercises, cur])
   const ssNext = page < total ? nextInSuperset(w.exercises, page) : null
 
   const onScroll = () => {
@@ -502,6 +565,7 @@ export default function Session({ data, setData, go }) {
     }))
 
   const finish = () => {
+    if (timer.running) timer.stop()
     const finishedAt = new Date().toISOString()
     // dallo stato più recente, così l'ultima modifica (es. un peso appena scritto) non va persa
     setData((d) => (d.active ? { ...d, active: null, history: [{ ...d.active, finishedAt }, ...d.history] } : d))
@@ -509,6 +573,7 @@ export default function Session({ data, setData, go }) {
   }
   const discard = () => {
     if (!confirm(tr('Annullare questo allenamento? I dati inseriti andranno persi.', 'Cancel this workout? The data you entered will be lost.'))) return
+    if (timer.running) timer.stop()
     setData((d) => ({ ...d, active: null }))
     go('train')
   }

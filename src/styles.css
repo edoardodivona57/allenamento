@@ -1372,3 +1372,6 @@ a.btn { text-decoration: none; color: inherit; }
 a.btn.primary { color: #fff; }
 .settings-row > .switch { flex-shrink: 0; margin-left: auto; }
 .settings-test { align-self: flex-start; margin: 0 0 14px; }
+.push-status { margin: 0 0 12px; line-height: 1.45; }
+.push-status.ok { color: var(--ok, #7dd87d); }
+.push-row { border-top: 1px solid var(--hairline); }

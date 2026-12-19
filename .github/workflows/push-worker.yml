@@ -1,0 +1,43 @@
+name: Pubblica il server delle notifiche
+
+# Il server (cartella worker/) si pubblica su Cloudflare quando cambia, oppure a mano da Actions.
+# Servono i secret CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID nelle impostazioni del repo.
+on:
+  push:
+    branches: [main]
+    paths: ['worker/**', '.github/workflows/push-worker.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: push-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: worker
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+      - name: Controlla i secret
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning::Mancano i secret Cloudflare: server non pubblicato"
+            echo "SKIP=1" >> "$GITHUB_ENV"
+          fi
+      - if: env.SKIP != '1'
+        run: npm ci
+      - if: env.SKIP != '1'
+        run: npx wrangler deploy
