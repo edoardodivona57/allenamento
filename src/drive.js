@@ -75,7 +75,8 @@ export function startAuth(intent, { silent = false } = {}) {
     include_granted_scopes: 'true',
     prompt: silent ? 'none' : 'select_account',
   })
-  if (silent && state.email) p.set('login_hint', state.email)
+  // per il backup propongo subito l'account del backup (per approvare una scheda invece si sceglie liberamente)
+  if (state.email && intent.type !== 'approve') p.set('login_hint', state.email)
   window.location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + p)
 }
 
@@ -126,7 +127,7 @@ async function api(path, { method = 'GET', body, headers = {}, raw = false, uplo
   return raw ? res.text() : res.json()
 }
 const q = (s) => s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")
-const list = (query, fields = 'files(id,name,parents,modifiedTime)') =>
+const list = (query, fields = 'files(id,name,parents,modifiedTime,version)') =>
   api(`files?${new URLSearchParams({ q: query, fields, orderBy: 'modifiedTime desc', pageSize: '10', spaces: 'drive' })}`).then((r) => r.files || [])
 
 async function ensureFolder(name) {
@@ -158,7 +159,7 @@ export async function linkFolder(folderName) {
   const folderId = await ensureFolder(name)
   const existing = await findBackupIn(folderId)
   const email = state.email || (await getEmail())
-  setState({ folderId, folderName: name, fileId: existing?.id || null, email, status: 'pending', error: null, syncedHash: null })
+  setState({ folderId, folderName: name, fileId: existing?.id || null, email, status: 'pending', error: null, syncedHash: null, remoteVersion: existing?.version || null, lastSyncAt: existing?.modifiedTime || null })
   return existing
 }
 
@@ -193,18 +194,77 @@ export function hashOf(json) {
 }
 
 // Carica il backup (crea il file la prima volta, poi lo sovrascrive)
+// Account dell'accesso attuale (in cache nel token): il backup si salva solo con l'account del backup
+async function tokenEmail() {
+  const t = read(TOKEN_KEY, null)
+  if (!t) return ''
+  if (t.email) return t.email
+  const email = await getEmail()
+  if (email) write(TOKEN_KEY, { ...t, email })
+  return email
+}
+
+// Drive tiene al massimo 100 versioni e il backup si salva a ogni modifica: fisso la prima versione
+// di ogni giorno ("conserva per sempre"), così si può tornare indietro di giorni, non solo di ore. Ne tengo 30.
+const KEEP_DAYS = 30
+async function keepDaily(revId) {
+  const day = new Date().toISOString().slice(0, 10)
+  if (!revId || state.keptDay === day) return
+  setState({ keptDay: day })
+  try {
+    await api(`files/${state.fileId}/revisions/${revId}?fields=id`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ keepForever: true }) })
+    const kept = [...(state.kept || []), revId]
+    while (kept.length > KEEP_DAYS) {
+      const old = kept.shift()
+      api(`files/${state.fileId}/revisions/${old}?fields=id`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ keepForever: false }) }).catch(() => {})
+    }
+    setState({ kept })
+  } catch {
+    /* non essenziale */
+  }
+}
+
 export async function uploadBackup(json, hash) {
   if (!state.folderId) return
   setState({ status: 'syncing' })
   try {
+    // 1) accesso fatto con un altro account Google (es. per approvare una scheda): non tocco il backup
+    if (state.email) {
+      const who = await tokenEmail()
+      if (who && who.toLowerCase() !== state.email.toLowerCase()) {
+        setState({ status: 'otherAccount', otherEmail: who })
+        return
+      }
+    }
+    // 2) il backup su Drive è stato cambiato da un altro dispositivo (o da Safari, che su iPhone ha una memoria separata):
+    //    non lo sovrascrivo con dati che potrebbero essere più vecchi, chiedo cosa fare
+    if (state.fileId && !state.force) {
+      let remote = null
+      try {
+        remote = await api(`files/${state.fileId}?fields=version,modifiedTime,trashed`)
+      } catch (e) {
+        if (e.code !== 404) throw e
+      }
+      if (remote && !remote.trashed) {
+        const changed = state.remoteVersion
+          ? String(remote.version) !== String(state.remoteVersion)
+          : !state.lastSyncAt || new Date(remote.modifiedTime) - new Date(state.lastSyncAt) > 60000
+        if (changed) {
+          setState({ status: 'conflict', remoteModified: remote.modifiedTime })
+          return
+        }
+      }
+    }
     if (state.fileId) {
       try {
-        await api(`files/${state.fileId}?uploadType=media&fields=id`, {
+        const r = await api(`files/${state.fileId}?uploadType=media&fields=id,version,headRevisionId`, {
           method: 'PATCH',
           upload: true,
           headers: { 'Content-Type': 'application/json' },
           body: json,
         })
+        setState({ remoteVersion: r.version || null })
+        keepDaily(r.headRevisionId)
       } catch (e) {
         if (e.code !== 404) throw e
         setState({ fileId: null }) // il file è stato cancellato su Drive: lo ricreo
@@ -214,15 +274,15 @@ export async function uploadBackup(json, hash) {
       const boundary = 'gymbro' + Math.random().toString(36).slice(2)
       const meta = JSON.stringify({ name: FILE_NAME, parents: [state.folderId], mimeType: 'application/json' })
       const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${json}\r\n--${boundary}--`
-      const f = await api('files?uploadType=multipart&fields=id', {
+      const f = await api('files?uploadType=multipart&fields=id,version', {
         method: 'POST',
         upload: true,
         headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
         body,
       })
-      setState({ fileId: f.id })
+      setState({ fileId: f.id, remoteVersion: f.version || null })
     }
-    setState({ status: 'ok', lastSyncAt: new Date().toISOString(), syncedHash: hash, error: null })
+    setState({ status: 'ok', lastSyncAt: new Date().toISOString(), syncedHash: hash, error: null, force: false, remoteModified: null, otherEmail: null })
   } catch (e) {
     if (e.code === 401) setState({ status: 'pending' })
     else if (e.code === 404) setState({ status: 'error', error: tr('Cartella non trovata su Drive. Scegli di nuovo la cartella.', 'Folder not found on Drive. Choose the folder again.') })
@@ -231,6 +291,14 @@ export async function uploadBackup(json, hash) {
 }
 
 export const setDriveStatus = (patch) => setState(patch)
+
+// Versioni precedenti del backup: Drive le tiene per 30 giorni (fino a 100). Le più recenti prima.
+export async function listRevisions() {
+  if (!state.fileId) return []
+  const r = await api(`files/${state.fileId}/revisions?${new URLSearchParams({ fields: 'revisions(id,modifiedTime,size)', pageSize: '200' })}`)
+  return (r.revisions || []).reverse()
+}
+export const downloadRevision = (revId) => api(`files/${state.fileId}/revisions/${revId}?alt=media`, { raw: true })
 
 // Collega il backup trovato su Drive (es. dopo un ripristino su un telefono nuovo)
 export async function adoptBackup(file) {
@@ -242,7 +310,7 @@ export async function adoptBackup(file) {
     /* cartella non leggibile: tengo il nome predefinito */
   }
   const email = state.email || (await getEmail())
-  setState({ folderId, folderName, fileId: file.id, email, status: 'ok', error: null, syncedHash: null })
+  setState({ folderId, folderName, fileId: file.id, email, status: 'ok', error: null, syncedHash: null, remoteVersion: file.version || null, lastSyncAt: file.modifiedTime || null, force: false })
 }
 
 // Rinnovo silenzioso: al massimo una volta ogni 10 minuti, per non entrare in un ciclo

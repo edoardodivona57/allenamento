@@ -14,7 +14,7 @@ import Compare from './screens/Compare.jsx'
 import ImportSheet from './screens/ImportSheet.jsx'
 import { watchUpdates, reloadApp } from './updates.js'
 import WelcomeRestore from './screens/WelcomeRestore.jsx'
-import { takeInitialIntent, driveConnected } from './drive.js'
+import { takeInitialIntent, driveConnected, useDrive } from './drive.js'
 import { useDriveSync, runDriveIntent } from './driveSync.js'
 
 const TABS = [
@@ -54,6 +54,19 @@ export default function App() {
   // Nuova versione pubblicata mentre l'app è in uso
   const [updateReady, setUpdateReady] = useState(false)
   useEffect(() => watchUpdates(() => setUpdateReady(true)), [])
+  // Backup su Drive cambiato da un altro dispositivo: avviso ovunque, la scelta si fa in Impostazioni
+  const ds = useDrive()
+  const driveBar = (ds.status === 'conflict' || ds.status === 'otherAccount') && view.name !== 'settings' && (
+    <div className="update-bar">
+      <span className="small">
+        <strong>{tr('Backup su Drive in pausa.', 'Drive backup paused.')}</strong>{' '}
+        {ds.status === 'conflict' ? tr('Su Drive c\'è una versione salvata da un altro dispositivo.', 'There\'s a version on Drive saved from another device.') : tr('Sei collegato con un altro account Google.', 'You\'re signed in with another Google account.')}
+      </span>
+      <button className="btn small primary" onClick={() => go('settings')}>
+        {tr('Scegli', 'Choose')}
+      </button>
+    </div>
+  )
   const updateBar = updateReady && (
     <div className="update-bar">
       <span className="small">
@@ -257,7 +270,7 @@ export default function App() {
       </nav>
       {importSheet}
       {toast}
-      {updateBar}
+      {updateBar || driveBar}
       {welcome}
       {backupToast}
     </div>
