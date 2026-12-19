@@ -23,7 +23,8 @@ function effortStats(sessions) {
   const rirDist = RIR_OPTIONS.map((o) => ({ ...o, n: withRir.filter((s) => s.rir === o.v).length }))
   const tech = { supersets: 0, dropSets: 0, drops: 0, topSets: 0, backoffSets: 0 }
   for (const w of sessions) {
-    for (const g of groupsOf(w.exercises)) if (g.length > 1 && g.some((e) => e.setsLog.some((s) => s.done))) tech.supersets++
+    // groupsOf restituisce gli indici degli esercizi, non gli esercizi
+    for (const g of groupsOf(w.exercises)) if (g.length > 1 && g.some((i) => w.exercises[i].setsLog.some((s) => s.done))) tech.supersets++
     for (const e of w.exercises) {
       for (const s of e.setsLog) {
         const d = doneDrops(s).length

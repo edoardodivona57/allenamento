@@ -59,7 +59,7 @@ const ends = (vals) => {
 function restsOf(w) {
   const out = []
   const inSuperset = new Set()
-  for (const g of groupsOf(w.exercises)) if (g.length > 1) g.forEach((e) => inSuperset.add(e))
+  for (const g of groupsOf(w.exercises)) if (g.length > 1) g.forEach((i) => inSuperset.add(w.exercises[i]))
   for (const e of w.exercises) {
     const sets = e.setsLog.filter((s) => s.done && s.doneAt).map((s) => ({ start: new Date(s.doneAt), end: new Date(doneDrops(s).map((d) => d.doneAt).filter(Boolean).sort().pop() || s.doneAt) }))
     sets.sort((a, b) => a.start - b.start)
