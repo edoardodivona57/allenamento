@@ -1368,3 +1368,5 @@ input:-webkit-autofill-strong-password, input:-webkit-autofill-and-obscured { ba
 .ex-file span { display: flex; flex-direction: column; min-width: 0; }
 .ex-file b { color: var(--text); }
 .ex-file small { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+a.btn { text-decoration: none; color: inherit; }
+a.btn.primary { color: #fff; }
