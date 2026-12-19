@@ -1,10 +1,11 @@
 import { tr, fmtDate } from '../i18n.js'
 import { useMemo, useState } from 'react'
-import { ChartLine, ChevronDown, Search, X, Dumbbell } from 'lucide-react'
+import { ChartLine, ChevronDown, Search, X, Dumbbell, FileDown } from 'lucide-react'
 import { formatDuration } from '../store.js'
 import { exName } from '../exercises.js'
 import { BackupReminder } from '../components.jsx'
 import HistoryAnalysis from './HistoryAnalysis.jsx'
+import ExportSheet from './ExportSheet.jsx'
 
 const monthKey = (iso) => {
   const d = new Date(iso)
@@ -20,6 +21,7 @@ export default function History({ data, setData, go, initial = {} }) {
   const [searching, setSearching] = useState(false)
   // mesi aperti a mano (il mese più recente è aperto da solo)
   const [open, setOpen] = useState({})
+  const [exporting, setExporting] = useState(false)
 
   const history = data.history
   const programs = useMemo(() => {
@@ -63,7 +65,12 @@ export default function History({ data, setData, go, initial = {} }) {
     <>
       <header className="page-header hist-header">
         <h1>{tr('Storico', 'History')}</h1>
-        {history.length > 0 && tab === 'list' && (
+        {history.length > 0 && (
+          <span className="hist-actions">
+        <button className="sq-btn" onClick={() => setExporting(true)} aria-label={tr('Esporta in PDF', 'Export to PDF')}>
+          <FileDown size={20} strokeWidth={2.2} aria-hidden />
+        </button>
+        {tab === 'list' && (
           <button
             className={`sq-btn${searching || q ? ' on' : ''}`}
             onClick={() => (searching ? (setSearching(false), setQuery('')) : setSearching(true))}
@@ -72,7 +79,11 @@ export default function History({ data, setData, go, initial = {} }) {
             <Search size={20} strokeWidth={2.2} aria-hidden />
           </button>
         )}
+          </span>
+        )}
       </header>
+
+      {exporting && <ExportSheet data={data} programs={programs} initialProg={prog} onClose={() => setExporting(false)} />}
 
       <BackupReminder data={data} setData={setData} />
 
