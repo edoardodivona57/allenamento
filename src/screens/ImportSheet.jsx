@@ -77,6 +77,8 @@ export default function ImportSheet({ data, setData, initialCode, afterAuth, onC
         })
         .catch((e) => {
           if (!alive) return
+          // file non pubblico: forse è condiviso solo con questo account (scheda privata), provo con l'accesso Google
+          if (e.code === 'private' && drive.id && driveAvailable()) return openPrivate(drive.id)
           setError(e.code ? driveLinkError(e.code) : tr('Il file di Drive non contiene una scheda di Gym Bro.', 'The Drive file doesn\'t contain a Gym Bro program.'))
         })
         .finally(() => alive && setLoading(false))
