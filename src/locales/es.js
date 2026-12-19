@@ -822,4 +822,17 @@ export default {
   "Anche in silenzioso": "También en silencio",
   "Suona anche con il tasto silenzioso attivo. La musica di altre app può fermarsi un attimo.": "Suena aunque el modo silencio esté activado. La música de otras apps puede pausarse un momento.",
   "Su iPhone l'avviso è solo sonoro: le app web non possono far vibrare il telefono. A schermo bloccato il suono non si sente.": "En iPhone el aviso es solo sonoro: las apps web no pueden hacer vibrar el teléfono. Con la pantalla bloqueada no se oye.",
+  // Notifica di fine recupero
+  "Recupero finito": "Descanso terminado",
+  "Prossima: {0} · serie {1} di {2}": "Siguiente: {0} · serie {1} de {2}",
+  "Serie finite: salva e termina l'allenamento": "Series terminadas: guarda y termina el entrenamiento",
+  "Prova riuscita: la notifica funziona.": "Prueba superada: la notificación funciona.",
+  "Disponibile aprendo Gym Bro dall'icona sulla Home (iPhone con iOS 16.4 o successivo).": "Disponible al abrir Gym Bro desde su icono en la pantalla de inicio (iPhone con iOS 16.4 o posterior).",
+  "Notifiche bloccate: attivale in Impostazioni iPhone > Notifiche > Gym Bro.": "Notificaciones bloqueadas: actívalas en Ajustes del iPhone > Notificaciones > Gym Bro.",
+  "Attivazione non riuscita. Controlla la connessione e riprova.": "No se pudo activar. Revisa la conexión e inténtalo de nuevo.",
+  "La notifica arriva tra 10 secondi: blocca lo schermo o passa a un'altra app.": "La notificación llega en 10 segundos: bloquea la pantalla o cambia a otra app.",
+  "Notifiche attive su questo dispositivo.": "Notificaciones activadas en este dispositivo.",
+  "Notifica fuori dall'app": "Notificación fuera de la app",
+  "Ti avvisa anche se usi altre app o lo schermo è bloccato. Al server arriva solo l'orario di fine, nessun dato di allenamento.": "Te avisa aunque uses otras apps o la pantalla esté bloqueada. El servidor solo recibe la hora de fin, ningún dato de entrenamiento.",
+  "Prova la notifica": "Probar la notificación",
 }

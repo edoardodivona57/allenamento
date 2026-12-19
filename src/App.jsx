@@ -15,6 +15,7 @@ import ImportSheet from './screens/ImportSheet.jsx'
 import { watchUpdates, reloadApp } from './updates.js'
 import { useRestTimer, useRestTimerTicker } from './restTimer.js'
 import { restSoundOn, restSoundLoud } from './restSound.js'
+import { restPushOn } from './restPush.js'
 import { Timer } from 'lucide-react'
 import WelcomeRestore from './screens/WelcomeRestore.jsx'
 import { takeInitialIntent, driveConnected, useDrive } from './drive.js'
@@ -29,7 +30,7 @@ const TABS = [
 
 export default function App() {
   const [data, setData] = useData()
-  useRestTimerTicker({ soundOn: restSoundOn(data), loud: restSoundLoud(data), active: !!data.active })
+  useRestTimerTicker({ soundOn: restSoundOn(data), loud: restSoundLoud(data), active: !!data.active, push: restPushOn(data) })
   const rest = useRestTimer()
   // view: { name, ...params }
   // Dopo un aggiornamento riapro la stessa schermata (salvata da reloadApp)

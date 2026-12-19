@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { PUSH_URL } from './src/pushConfig.js'
 
 // Identificativo della build: l'app lo confronta con version.json per capire se è uscita una versione nuova
 const BUILD_ID = new Date().toISOString()
@@ -22,7 +23,8 @@ const CSP = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://ssl.gstatic.com https://www.gstatic.com",
   "font-src 'self' data:",
-  "connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://content.googleapis.com",
+  // PUSH_URL: server delle notifiche di fine recupero (worker/, Cloudflare)
+  `connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://content.googleapis.com${PUSH_URL ? ' ' + new URL(PUSH_URL).origin : ''}`,
   "frame-src https://docs.google.com https://drive.google.com",
   "manifest-src 'self'",
   "worker-src 'self'",

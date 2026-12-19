@@ -815,4 +815,17 @@ export default {
   "Anche in silenzioso": "Même en mode silencieux",
   "Suona anche con il tasto silenzioso attivo. La musica di altre app può fermarsi un attimo.": "Sonne même si le mode silencieux est activé. La musique d’autres applis peut s’interrompre un instant.",
   "Su iPhone l'avviso è solo sonoro: le app web non possono far vibrare il telefono. A schermo bloccato il suono non si sente.": "Sur iPhone, l’alerte est uniquement sonore : les applis web ne peuvent pas faire vibrer le téléphone. Écran verrouillé, le son ne s’entend pas.",
+  // Notifica di fine recupero
+  "Recupero finito": "Récupération terminée",
+  "Prossima: {0} · serie {1} di {2}": "Suivant : {0} · série {1} sur {2}",
+  "Serie finite: salva e termina l'allenamento": "Séries terminées : enregistre et termine la séance",
+  "Prova riuscita: la notifica funziona.": "Test réussi : la notification fonctionne.",
+  "Disponibile aprendo Gym Bro dall'icona sulla Home (iPhone con iOS 16.4 o successivo).": "Disponible en ouvrant Gym Bro depuis son icône sur l'écran d'accueil (iPhone avec iOS 16.4 ou ultérieur).",
+  "Notifiche bloccate: attivale in Impostazioni iPhone > Notifiche > Gym Bro.": "Notifications bloquées : active-les dans Réglages iPhone > Notifications > Gym Bro.",
+  "Attivazione non riuscita. Controlla la connessione e riprova.": "Activation impossible. Vérifie la connexion et réessaie.",
+  "La notifica arriva tra 10 secondi: blocca lo schermo o passa a un'altra app.": "La notification arrive dans 10 secondes : verrouille l'écran ou passe à une autre app.",
+  "Notifiche attive su questo dispositivo.": "Notifications activées sur cet appareil.",
+  "Notifica fuori dall'app": "Notification hors de l'app",
+  "Ti avvisa anche se usi altre app o lo schermo è bloccato. Al server arriva solo l'orario di fine, nessun dato di allenamento.": "Te prévient même si tu utilises d'autres apps ou si l'écran est verrouillé. Le serveur reçoit seulement l'heure de fin, aucune donnée d'entraînement.",
+  "Prova la notifica": "Tester la notification",
 }

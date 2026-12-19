@@ -2,6 +2,8 @@ import { Check } from 'lucide-react'
 import { SubHeader } from '../components.jsx'
 import BackupSection from './BackupSection.jsx'
 import { restSoundOn, restSoundLoud, hasAudioSession, canVibrate, unlockRestSound, playRestSound } from '../restSound.js'
+import { pushAvailable, pushSupported, restPushOn, permission, enablePush, disablePush, saveRestInfo, scheduleRestPush } from '../restPush.js'
+import { useState } from 'react'
 import { LANGS, prefs, applyPrefs, tr, fmtNum, toW, toL, fmtDate, locale } from '../i18n.js'
 
 // Nome di ogni lingua nella lingua attuale (sotto al nome nella lingua stessa)
@@ -23,6 +25,78 @@ function Seg({ value, options, onChange }) {
         </button>
       ))}
     </div>
+  )
+}
+
+// Notifica di fine recupero anche fuori dall'app (Web Push tramite il server in worker/)
+function PushRow({ data, setData }) {
+  const on = restPushOn(data)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState(null)
+  const supported = pushSupported()
+  const denied = permission() === 'denied'
+  const set = (v) => setData((d) => ({ ...d, settings: { ...(d.settings || {}), restPush: v } }))
+  const toggle = async () => {
+    if (busy) return
+    setBusy(true)
+    setMsg(null)
+    try {
+      if (on) {
+        await disablePush()
+        set(false)
+      } else if (await enablePush()) set(true)
+      else setMsg(permission() === 'denied' ? 'denied' : 'error')
+    } catch {
+      setMsg('error')
+    }
+    setBusy(false)
+  }
+  const test = async () => {
+    const at = Date.now() + 10000
+    await saveRestInfo({ at, title: tr('Recupero finito', 'Rest is over'), body: tr('Prova riuscita: la notifica funziona.', 'Test passed: notifications work.') })
+    await scheduleRestPush(at)
+    setMsg('test')
+  }
+  let status = null
+  let ok = false
+  if (!supported) status = tr("Disponibile aprendo Gym Bro dall'icona sulla Home (iPhone con iOS 16.4 o successivo).", 'Available when you open Gym Bro from its Home Screen icon (iPhone with iOS 16.4 or later).')
+  else if (denied || msg === 'denied') status = tr('Notifiche bloccate: attivale in Impostazioni iPhone > Notifiche > Gym Bro.', 'Notifications are blocked: turn them on in iPhone Settings > Notifications > Gym Bro.')
+  else if (msg === 'error') status = tr('Attivazione non riuscita. Controlla la connessione e riprova.', "Couldn't turn it on. Check your connection and try again.")
+  else if (msg === 'test') status = tr('La notifica arriva tra 10 secondi: blocca lo schermo o passa a un\'altra app.', 'The notification arrives in 10 seconds: lock the screen or switch to another app.')
+  else if (on) {
+    status = tr('Notifiche attive su questo dispositivo.', 'Notifications are on for this device.')
+    ok = true
+  }
+  return (
+    <>
+      <div className="settings-row static push-row">
+        <span className="settings-text">
+          <strong>{tr("Notifica fuori dall'app", 'Notify outside the app')}</strong>
+          <span className="muted small">
+            {tr(
+              "Ti avvisa anche se usi altre app o lo schermo è bloccato. Al server arriva solo l'orario di fine, nessun dato di allenamento.",
+              'Alerts you even when you use other apps or the screen is locked. The server only gets the end time, no workout data.'
+            )}
+          </span>
+        </span>
+        <button
+          className={`switch ${on ? 'on' : ''}`}
+          onClick={toggle}
+          disabled={!supported || busy}
+          role="switch"
+          aria-checked={on}
+          aria-label={tr("Notifica fuori dall'app", 'Notify outside the app')}
+        >
+          <span />
+        </button>
+      </div>
+      {status && <p className={`muted small push-status${ok ? ' ok' : ''}`}>{status}</p>}
+      {ok && (
+        <button className="btn small settings-test" onClick={test}>
+          {tr('Prova la notifica', 'Test the notification')}
+        </button>
+      )}
+    </>
   )
 }
 
@@ -168,6 +242,7 @@ export default function Settings({ data, setData, onBack }) {
             {tr('Prova il suono', 'Test the sound')}
           </button>
         )}
+        {pushAvailable() && <PushRow data={data} setData={setData} />}
       </div>
       {!vib && (
         <p className="muted small note">

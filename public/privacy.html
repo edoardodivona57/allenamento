@@ -28,14 +28,15 @@
     <img src="icon-192.png" alt="">
     <h1>Gym Bro · Privacy policy</h1>
   </header>
-  <p class="muted">Ultimo aggiornamento: 18 dicembre 2026</p>
+  <p class="muted">Ultimo aggiornamento: 19 dicembre 2026</p>
 
   <div class="card">
     <h2>In breve</h2>
     <ul>
-      <li>Gym Bro non ha un server e non ha account: i tuoi dati restano sul tuo dispositivo.</li>
+      <li>Gym Bro non ha account: i tuoi dati di allenamento restano sul tuo dispositivo.</li>
       <li>Non raccogliamo, vendiamo o condividiamo dati personali. Niente pubblicità, niente statistiche di utilizzo, niente tracciamento.</li>
       <li>Google Drive è facoltativo: se lo colleghi, l'app accede solo ai file che crea lei stessa.</li>
+      <li>La notifica di fine recupero è facoltativa: se la attivi, al nostro piccolo server arrivano solo l'orario di fine e l'indirizzo anonimo per le notifiche, mai dati di allenamento.</li>
     </ul>
   </div>
 
@@ -52,8 +53,11 @@
   </ul>
   <p>L'uso e il trasferimento ad altre app delle informazioni ricevute dalle API di Google rispetta le <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, compresi i requisiti di Limited Use. I dati di Google non vengono usati per pubblicità, non vengono venduti e non vengono usati per addestrare modelli di intelligenza artificiale.</p>
 
+  <h2>Notifica di fine recupero (facoltativa)</h2>
+  <p>Se attivi "Notifica fuori dall'app" nelle Impostazioni, quando parte un recupero l'app invia a un server su Cloudflare Workers solo tre cose: un codice casuale del dispositivo, l'indirizzo per le notifiche fornito dal browser (per esempio da Apple) e l'orario di fine. A quell'ora il server manda una notifica vuota; il testo che vedi (per esempio il prossimo esercizio) lo scrive il telefono stesso. Il server cancella i dati appena manda la notifica o quando fermi il timer. Puoi disattivare la funzione in qualsiasi momento dalle Impostazioni.</p>
+
   <h2>Servizi di terze parti</h2>
-  <p>Il sito dell'app è ospitato da GitHub Pages, che può registrare dati tecnici delle richieste (per esempio l'indirizzo IP) secondo la <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">privacy policy di GitHub</a>. Le uniche altre connessioni sono verso le API di Google, e solo se usi le funzioni Drive.</p>
+  <p>Il sito dell'app è ospitato da GitHub Pages, che può registrare dati tecnici delle richieste (per esempio l'indirizzo IP) secondo la <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">privacy policy di GitHub</a>. Le uniche altre connessioni sono verso le API di Google, solo se usi le funzioni Drive, e verso il server delle notifiche su Cloudflare, solo se attivi la notifica di fine recupero.</p>
 
   <h2>Conservazione e cancellazione</h2>
   <p>I dati restano sul dispositivo finché non li cancelli. Puoi eliminarli disinstallando l'app o cancellando i dati del sito dal browser. I file su Google Drive restano nel tuo account finché non li elimini da Drive.</p>
@@ -70,11 +74,13 @@
   <hr>
 
   <h1 style="font-size:22px">Privacy policy (English)</h1>
-  <p class="muted">Last updated: December 18, 2026</p>
-  <p>Gym Bro has no server and no accounts. Your workout programs, history, settings and optional profile data are stored only on your device (localStorage and IndexedDB) and are never sent to us. We do not collect, sell or share personal data, and there are no ads, analytics or tracking.</p>
+  <p class="muted">Last updated: December 19, 2026</p>
+  <p>Gym Bro has no accounts. Your workout programs, history, settings and optional profile data are stored only on your device (localStorage and IndexedDB) and are never sent to us. We do not collect, sell or share personal data, and there are no ads, analytics or tracking.</p>
   <h3>Google Drive (optional)</h3>
   <p>If you connect Google Drive, the app requests the <code>drive.file</code> scope, which only gives access to files created by Gym Bro. The app creates a folder (default "Gym Bro") to store backups and the programs you choose to share. Sharing a program makes that single file readable by anyone with the link; it contains only the program, not your history or profile. Data travels directly between your device and Google; the access token stays on your device. You can disconnect at any time in the app or at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</p>
   <p>Gym Bro's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. Google user data is not used for advertising, is not sold, and is not used to train AI models.</p>
+  <h3>End of rest notification (optional)</h3>
+  <p>If you turn on "Notify outside the app" in Settings, when a rest timer starts the app sends a server on Cloudflare Workers only a random device code, the push address provided by the browser (for example by Apple) and the end time. At that time the server sends an empty push; the text you see (for example the next exercise) is written by your phone. The server deletes this data as soon as it sends the notification or when you stop the timer. You can turn the feature off at any time in Settings.</p>
   <h3>Third parties, retention, contact</h3>
   <p>The site is hosted on GitHub Pages, which may log technical request data under GitHub's privacy statement. Data stays on your device until you delete it (uninstall the app or clear site data); Drive files stay in your account until you delete them. Gym Bro is not directed at children under 13. Questions: open an issue on <a href="https://github.com/edoardodivona57/allenamento/issues">GitHub</a>.</p>
 

@@ -18,6 +18,7 @@ import { wUnit } from '../i18n.js'
 import SessionEditSheet, { changesOf } from './SessionEditSheet.jsx'
 import { restSoundOn } from '../restSound.js'
 import { useRestTimer } from '../restTimer.js'
+import { restPushOn, saveRestInfo } from '../restPush.js'
 import { addSet, removeSet, dropCount, dropPct, dropWeight, doneDrops, supersetInfo, nextInSuperset, isBackoff, backoffPct, backoffReps, backoffWeight } from '../techniques.js'
 
 const groupsOfDots = (info) => [...new Set(info.map((x) => x.group))]
@@ -442,6 +443,28 @@ export default function Session({ data, setData, go }) {
     return Number(w.exercises[g[g.length - 1]]?.rest) || 0
   }
   const cur = Math.min(page, total - 1)
+
+  // Testo della notifica di fine recupero: resta sul telefono, lo mostra il service worker
+  const pushOn = restPushOn(data)
+  useEffect(() => {
+    if (!pushOn) return
+    if (!timer.endsAt) {
+      saveRestInfo({ cancelled: true })
+      return
+    }
+    const g0 = (ssInfo[cur]?.group || [cur])[0]
+    const order = [...w.exercises.keys()].filter((j) => j >= g0).concat([...w.exercises.keys()].filter((j) => j < g0))
+    const j = order.find((k) => w.exercises[k].setsLog.some((x) => !x.done))
+    const e = j != null ? w.exercises[j] : null
+    const k = e ? e.setsLog.findIndex((x) => !x.done) : -1
+    saveRestInfo({
+      at: timer.endsAt,
+      title: tr('Recupero finito', 'Rest is over'),
+      body: e
+        ? tr('Prossima: {0} · serie {1} di {2}', 'Next: {0} · set {1} of {2}', [exName(e.name), k + 1, e.setsLog.length])
+        : tr('Serie finite: salva e termina l\'allenamento', 'All sets done: save and finish the workout'),
+    })
+  }, [pushOn, timer.endsAt, w.exercises, cur])
   const ssNext = page < total ? nextInSuperset(w.exercises, page) : null
 
   const onScroll = () => {

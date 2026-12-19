@@ -1,0 +1,14 @@
+# Server delle notifiche di fine recupero (Cloudflare Workers, piano gratuito).
+# Si pubblica da solo con .github/workflows/push-worker.yml a ogni modifica di questa cartella.
+name = "gym-bro-push"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[durable_objects.bindings]]
+name = "TIMERS"
+class_name = "RestTimer"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RestTimer"]

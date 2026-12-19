@@ -825,4 +825,17 @@ export default {
   "Anche in silenzioso": "Auch im Stumm-Modus",
   "Suona anche con il tasto silenzioso attivo. La musica di altre app può fermarsi un attimo.": "Ertönt auch bei aktivem Stummschalter. Musik aus anderen Apps kann kurz pausieren.",
   "Su iPhone l'avviso è solo sonoro: le app web non possono far vibrare il telefono. A schermo bloccato il suono non si sente.": "Auf dem iPhone gibt es nur einen Ton: Web-Apps können das Handy nicht vibrieren lassen. Bei gesperrtem Bildschirm ist der Ton nicht zu hören.",
+  // Notifica di fine recupero
+  "Recupero finito": "Pause beendet",
+  "Prossima: {0} · serie {1} di {2}": "Als Nächstes: {0} · Satz {1} von {2}",
+  "Serie finite: salva e termina l'allenamento": "Alle Sätze erledigt: Training speichern und beenden",
+  "Prova riuscita: la notifica funziona.": "Test erfolgreich: Benachrichtigungen funktionieren.",
+  "Disponibile aprendo Gym Bro dall'icona sulla Home (iPhone con iOS 16.4 o successivo).": "Verfügbar, wenn du Gym Bro über das Symbol auf dem Home-Bildschirm öffnest (iPhone mit iOS 16.4 oder neuer).",
+  "Notifiche bloccate: attivale in Impostazioni iPhone > Notifiche > Gym Bro.": "Benachrichtigungen blockiert: Aktiviere sie unter iPhone-Einstellungen > Mitteilungen > Gym Bro.",
+  "Attivazione non riuscita. Controlla la connessione e riprova.": "Aktivierung fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+  "La notifica arriva tra 10 secondi: blocca lo schermo o passa a un'altra app.": "Die Benachrichtigung kommt in 10 Sekunden: Sperre den Bildschirm oder wechsle zu einer anderen App.",
+  "Notifiche attive su questo dispositivo.": "Benachrichtigungen auf diesem Gerät aktiv.",
+  "Notifica fuori dall'app": "Benachrichtigung außerhalb der App",
+  "Ti avvisa anche se usi altre app o lo schermo è bloccato. Al server arriva solo l'orario di fine, nessun dato di allenamento.": "Benachrichtigt dich auch, wenn du andere Apps nutzt oder der Bildschirm gesperrt ist. Der Server erhält nur die Endzeit, keine Trainingsdaten.",
+  "Prova la notifica": "Benachrichtigung testen",
 }
