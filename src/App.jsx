@@ -13,6 +13,10 @@ import Settings from './screens/Settings.jsx'
 import Compare from './screens/Compare.jsx'
 import ImportSheet from './screens/ImportSheet.jsx'
 import { watchUpdates, reloadApp } from './updates.js'
+import { useRestTimer, useRestTimerTicker } from './restTimer.js'
+import { restSoundOn, restSoundLoud } from './restSound.js'
+import { restPushOn } from './restPush.js'
+import { Timer } from 'lucide-react'
 import WelcomeRestore from './screens/WelcomeRestore.jsx'
 import { takeInitialIntent, driveConnected, useDrive } from './drive.js'
 import { useDriveSync, runDriveIntent } from './driveSync.js'
@@ -26,6 +30,8 @@ const TABS = [
 
 export default function App() {
   const [data, setData] = useData()
+  useRestTimerTicker({ soundOn: restSoundOn(data), loud: restSoundLoud(data), active: !!data.active, push: restPushOn(data) })
+  const rest = useRestTimer()
   // view: { name, ...params }
   // Dopo un aggiornamento riapro la stessa schermata (salvata da reloadApp)
   const [view, setView] = useState(() => {
@@ -268,6 +274,13 @@ export default function App() {
           </button>
         ))}
       </nav>
+      {rest.running && data.active && (
+        <button className="rest-pill" onClick={() => go('session')}>
+          <Timer size={16} strokeWidth={2.4} aria-hidden />
+          <span>{tr('Recupero', 'Rest')}</span>
+          <b>{Math.floor(rest.left / 60)}:{String(rest.left % 60).padStart(2, '0')}</b>
+        </button>
+      )}
       {importSheet}
       {toast}
       {updateBar || driveBar}

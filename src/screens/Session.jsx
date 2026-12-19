@@ -16,86 +16,10 @@ import { suggestProgression, warmupSets, roundTo, fmtKg, kgLabel } from '../prog
 import { UnitInput } from '../components.jsx'
 import { wUnit } from '../i18n.js'
 import SessionEditSheet, { changesOf } from './SessionEditSheet.jsx'
-import { unlockRestSound, playRestSound, restSoundOn, restSoundLoud } from '../restSound.js'
-import { restPushOn, scheduleRestPush, cancelRestPush, saveRestInfo } from '../restPush.js'
+import { restSoundOn } from '../restSound.js'
+import { useRestTimer } from '../restTimer.js'
+import { restPushOn, saveRestInfo } from '../restPush.js'
 import { addSet, removeSet, dropCount, dropPct, dropWeight, doneDrops, supersetInfo, nextInSuperset, isBackoff, backoffPct, backoffReps, backoffWeight } from '../techniques.js'
-
-// Il recupero è salvato come orario di fine (anche sul telefono): se iPhone sospende o chiude l'app,
-// al ritorno il tempo è giusto. Con la notifica attiva il server avvisa all'orario di fine.
-const REST_KEY = 'gymbro-rest-timer'
-const loadRest = () => {
-  try {
-    const r = JSON.parse(localStorage.getItem(REST_KEY))
-    return r && r.endsAt > Date.now() ? r : null
-  } catch {
-    return null
-  }
-}
-const saveRest = (r) => {
-  try {
-    if (r) localStorage.setItem(REST_KEY, JSON.stringify(r))
-    else localStorage.removeItem(REST_KEY)
-  } catch {
-    /* memoria piena */
-  }
-}
-
-function useRestTimer(soundOn, loud, pushOn) {
-  const [endsAt, setEndsAtState] = useState(() => loadRest()?.endsAt || null)
-  const [total, setTotal] = useState(() => loadRest()?.total || 0)
-  const [now, setNow] = useState(Date.now())
-  const setEndsAt = (e, tot) => {
-    setEndsAtState(e)
-    saveRest(e ? { endsAt: e, total: tot } : null)
-    if (!pushOn) return
-    if (e) scheduleRestPush(e)
-    else cancelRestPush()
-  }
-  useEffect(() => {
-    if (!endsAt) return
-    const tick = () => {
-      const n = Date.now()
-      setNow(n)
-      if (n >= endsAt) {
-        // suona solo se l'app era davanti alla fine; se torni dopo, l'avviso è già arrivato (o è tardi)
-        if (soundOn && n - endsAt < 3000) playRestSound(loud)
-        setEndsAtState(null)
-        saveRest(null)
-      }
-    }
-    tick()
-    const t = setInterval(tick, 250)
-    document.addEventListener('visibilitychange', tick)
-    return () => {
-      clearInterval(t)
-      document.removeEventListener('visibilitychange', tick)
-    }
-  }, [endsAt, soundOn, loud])
-  const left = endsAt ? Math.max(0, Math.ceil((endsAt - now) / 1000)) : 0
-  return {
-    left,
-    total,
-    endsAt,
-    running: !!endsAt,
-    start: (sec) => {
-      if (sec > 0) {
-        if (soundOn) unlockRestSound()
-        const e = Date.now() + sec * 1000
-        setNow(Date.now())
-        setTotal(sec)
-        setEndsAt(e, sec)
-      }
-    },
-    add: (sec) => {
-      if (!endsAt) return
-      const e = Math.max(Date.now() + 1000, endsAt + sec * 1000)
-      const tot = Math.max(1, total + sec)
-      setTotal(tot)
-      setEndsAt(e, tot)
-    },
-    stop: () => setEndsAt(null),
-  }
-}
 
 const groupsOfDots = (info) => [...new Set(info.map((x) => x.group))]
 
@@ -507,7 +431,9 @@ export default function Session({ data, setData, go }) {
   const scroller = useRef(null)
   const [page, setPage] = useState(0)
   const [editing, setEditing] = useState(null)
-  const timer = useRestTimer(restSoundOn(data), restSoundLoud(data), restPushOn(data))
+  const rt = useRestTimer()
+  const soundOn = restSoundOn(data)
+  const timer = { ...rt, start: (sec) => rt.start(sec, soundOn) }
   const autoRest = data.settings?.autoRest !== false // attivo di default
   const total = w.exercises.length
   const ssInfo = supersetInfo(w.exercises)
@@ -565,7 +491,6 @@ export default function Session({ data, setData, go }) {
     }))
 
   const finish = () => {
-    if (timer.running) timer.stop()
     const finishedAt = new Date().toISOString()
     // dallo stato più recente, così l'ultima modifica (es. un peso appena scritto) non va persa
     setData((d) => (d.active ? { ...d, active: null, history: [{ ...d.active, finishedAt }, ...d.history] } : d))
@@ -573,7 +498,6 @@ export default function Session({ data, setData, go }) {
   }
   const discard = () => {
     if (!confirm(tr('Annullare questo allenamento? I dati inseriti andranno persi.', 'Cancel this workout? The data you entered will be lost.'))) return
-    if (timer.running) timer.stop()
     setData((d) => ({ ...d, active: null }))
     go('train')
   }
