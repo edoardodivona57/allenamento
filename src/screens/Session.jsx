@@ -16,45 +16,9 @@ import { suggestProgression, warmupSets, roundTo, fmtKg, kgLabel } from '../prog
 import { UnitInput } from '../components.jsx'
 import { wUnit } from '../i18n.js'
 import SessionEditSheet, { changesOf } from './SessionEditSheet.jsx'
-import { unlockRestSound, playRestSound, restSoundOn, restSoundLoud } from '../restSound.js'
+import { restSoundOn } from '../restSound.js'
+import { useRestTimer } from '../restTimer.js'
 import { addSet, removeSet, dropCount, dropPct, dropWeight, doneDrops, supersetInfo, nextInSuperset, isBackoff, backoffPct, backoffReps, backoffWeight } from '../techniques.js'
-
-function useRestTimer(soundOn, loud) {
-  const [endsAt, setEndsAt] = useState(null)
-  const [total, setTotal] = useState(0)
-  const [now, setNow] = useState(Date.now())
-  useEffect(() => {
-    if (!endsAt) return
-    const t = setInterval(() => {
-      const n = Date.now()
-      setNow(n)
-      if (n >= endsAt) {
-        if (soundOn) playRestSound(loud)
-        setEndsAt(null)
-      }
-    }, 250)
-    return () => clearInterval(t)
-  }, [endsAt, soundOn, loud])
-  const left = endsAt ? Math.max(0, Math.ceil((endsAt - now) / 1000)) : 0
-  return {
-    left,
-    total,
-    running: !!endsAt,
-    start: (sec) => {
-      if (sec > 0) {
-        if (soundOn) unlockRestSound()
-        setNow(Date.now())
-        setTotal(sec)
-        setEndsAt(Date.now() + sec * 1000)
-      }
-    },
-    add: (sec) => {
-      setEndsAt((e) => (e ? Math.max(Date.now() + 1000, e + sec * 1000) : e))
-      setTotal((t) => Math.max(1, t + sec))
-    },
-    stop: () => setEndsAt(null),
-  }
-}
 
 const groupsOfDots = (info) => [...new Set(info.map((x) => x.group))]
 
@@ -466,7 +430,9 @@ export default function Session({ data, setData, go }) {
   const scroller = useRef(null)
   const [page, setPage] = useState(0)
   const [editing, setEditing] = useState(null)
-  const timer = useRestTimer(restSoundOn(data), restSoundLoud(data))
+  const rt = useRestTimer()
+  const soundOn = restSoundOn(data)
+  const timer = { ...rt, start: (sec) => rt.start(sec, soundOn) }
   const autoRest = data.settings?.autoRest !== false // attivo di default
   const total = w.exercises.length
   const ssInfo = supersetInfo(w.exercises)
