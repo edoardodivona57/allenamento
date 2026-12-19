@@ -1,10 +1,12 @@
 import { exName } from '../exercises.js'
 import { tr } from '../i18n.js'
-import { ClipboardPaste, CloudDownload, FileUp, X } from 'lucide-react'
+import { ClipboardPaste, CloudDownload, FileUp, Lock, ShieldCheck, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { decodeProgram, extractCode, toProgram, validate, isStandalone } from '../share.js'
 import { parseBackup } from '../store.js'
 import { parseDriveLink, fetchDriveFile, driveLinkError, MAX_SHEET_BYTES } from '../driveLink.js'
+import { driveAvailable, tokenValid, startAuth, fetchApprovedFile } from '../drive.js'
+import { approveFile } from '../picker.js'
 
 const MAX_BACKUP_BYTES = 20 * 1024 * 1024
 import { InfoBtn, InfoSheet } from './Analysis.jsx'
@@ -30,7 +32,7 @@ function readSheetText(textContent) {
 }
 
 // Pannello per importare una scheda: da link, codice incollato o file
-export default function ImportSheet({ data, setData, initialCode, onClose, onImported }) {
+export default function ImportSheet({ data, setData, initialCode, afterAuth, onClose, onImported }) {
   const [text, setText] = useState(initialCode ? `#import=${initialCode}` : '')
   const [preview, setPreview] = useState(null)
   const [choices, setChoices] = useState(null) // schede contenute in un backup scaricato da Drive
@@ -38,6 +40,9 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
   const [loading, setLoading] = useState(false)
   const [info, setInfo] = useState(null)
   const [copied, setCopied] = useState(false)
+  // Scheda privata: { id, step: 'login' | 'approve' | 'working', owner }
+  const [priv, setPriv] = useState(null)
+  const autoPick = useRef(!!afterAuth)
   const fileInput = useRef(null)
   const fromFile = useRef(false) // svuoto il campo dopo aver letto un file: l'anteprima del file deve restare
   const fromLink = !!initialCode && !isStandalone() && /iPhone|iPad/.test(navigator.userAgent)
@@ -50,6 +55,8 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
       return
     }
     setChoices(null)
+    setPriv(null)
+    setFrom('')
     if (!text.trim()) {
       setPreview(null)
       setError('')
@@ -82,15 +89,80 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
       setError(tr('Non riconosco questo link o codice.', 'I don\'t recognise this link or code.'))
       return
     }
+    if (code[0] === 'p') {
+      setPreview(null)
+      setError('')
+      openPrivate(code.slice(1))
+      return
+    }
     if (code[0] === 'd') setLoading(true)
     decodeProgram(code)
       .finally(() => alive && setLoading(false))
       .then((p) => alive && (setPreview(p), setError('')))
-      .catch((e) => alive && (setPreview(null), setError(e.code ? driveLinkError(e.code) : tr('Il link sembra incompleto o danneggiato.', 'The link looks incomplete or damaged.'))))
+      .catch((e) => {
+        if (!alive) return
+        setPreview(null)
+        // link corto di un file non pubblico: forse è condiviso solo con questo account, provo la via privata
+        if (e.code === 'private' && code[0] === 'd' && driveAvailable()) return openPrivate(code.slice(1))
+        setError(e.code ? driveLinkError(e.code) : tr('Il link sembra incompleto o danneggiato.', 'The link looks incomplete or damaged.'))
+      })
     return () => {
       alive = false
     }
   }, [text])
+
+  // Scheda privata: la leggo con l'accesso Google dell'atleta; se non l'ha ancora approvata apro la finestra di Google
+  const showSheet = (content, owner) => {
+    const r = readSheetText(content)
+    setPriv(null)
+    setFrom(owner)
+    if (r.choices?.length === 1) setPreview(r.choices[0])
+    else if (r.choices) setChoices(r.choices)
+    else setPreview(r.preview)
+  }
+  const privError = (e, id) => {
+    if (e.code === 401) return setPriv({ id, step: 'login' })
+    setPriv({ id, step: 'approve' })
+    setError(
+      e.code === 'format' || e.code === 'tooBig' || e.code === 'network'
+        ? driveLinkError(e.code)
+        : e instanceof SyntaxError || e.message === tr('nessuna scheda', 'no program')
+          ? tr('Il file di Drive non contiene una scheda di Gym Bro.', 'The Drive file doesn\'t contain a Gym Bro program.')
+          : e.code === 'picker'
+            ? tr('Non riesco ad aprire la finestra di Google. Riprova tra poco.', 'I can\'t open the Google window. Try again shortly.')
+            : tr('Non riesco ad aprire la scheda. Controlla di aver scelto l\'account Google a cui l\'ha mandata il tuo allenatore.', 'I can\'t open the program. Check you chose the Google account your coach sent it to.'),
+    )
+  }
+  async function openPrivate(id) {
+    if (!driveAvailable()) return setError(driveLinkError('unavailable'))
+    if (!tokenValid()) return setPriv({ id, step: 'login' })
+    setPriv({ id, step: 'working' })
+    try {
+      const { text: content, owner } = await fetchApprovedFile(id, MAX_SHEET_BYTES)
+      showSheet(content, owner)
+    } catch (e) {
+      if (e.code !== 403 && e.code !== 404) return privError(e, id)
+      setPriv({ id, step: 'approve' })
+      if (autoPick.current) {
+        autoPick.current = false
+        approve(id)
+      }
+    }
+  }
+  async function approve(id) {
+    setError('')
+    setPriv({ id, step: 'working' })
+    try {
+      const picked = await approveFile(id)
+      if (!picked) return setPriv({ id, step: 'approve' })
+      const { text: content, owner } = await fetchApprovedFile(picked, MAX_SHEET_BYTES)
+      showSheet(content, owner)
+    } catch (e) {
+      privError(e, id)
+    }
+  }
+  const login = () => startAuth({ type: 'approve', code: 'p' + priv.id })
+  const [from, setFrom] = useState('')
 
   const readFile = async (e) => {
     const file = e.target.files[0]
@@ -200,6 +272,28 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
             </p>
           )}
 
+          {priv && (
+            <div className="card hint-card">
+              <strong>
+                <Lock size={16} strokeWidth={2.4} aria-hidden /> {tr('Scheda privata', 'Private program')}
+              </strong>
+              <span className="small">
+                {priv.step === 'login'
+                  ? tr('Questa scheda è condivisa solo con un account Google. Accedi con l\'account a cui l\'ha mandata il tuo allenatore e approvala: serve una volta sola.', 'This program is shared with one Google account only. Sign in with the account your coach sent it to and approve it: you only need to do this once.')
+                  : tr('Tocca "Approva" e scegli la scheda nella finestra di Google: Gym Bro potrà leggere solo quel file.', 'Tap "Approve" and pick the program in the Google window: Gym Bro will only be able to read that file.')}
+              </span>
+              <button className="btn primary" disabled={priv.step === 'working'} onClick={() => (priv.step === 'login' ? login() : approve(priv.id))}>
+                <ShieldCheck size={16} strokeWidth={2.2} aria-hidden />{' '}
+                {priv.step === 'working' ? tr('Apro la scheda…', 'Opening the program…') : priv.step === 'login' ? tr('Accedi con Google e approva', 'Sign in with Google and approve') : tr('Approva la scheda', 'Approve the program')}
+              </button>
+              {priv.step !== 'login' && (
+                <button className="link-btn small" onClick={() => startAuth({ type: 'approve', code: 'p' + priv.id })}>
+                  {tr('Usa un altro account Google', 'Use another Google account')}
+                </button>
+              )}
+            </div>
+          )}
+
           {error && <p className="error-text">{error}</p>}
 
           {choices && !preview && (
@@ -221,6 +315,7 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
             <div className="card import-preview">
               <div className="eyebrow">
                 {tr('Anteprima', 'Preview')}
+                {from ? ` · ${tr('da', 'from')} ${from}` : ''}
                 {choices && (
                   <button className="link-btn" onClick={() => setPreview(null)}>
                     {tr('Cambia', 'Change')}
@@ -246,7 +341,11 @@ export default function ImportSheet({ data, setData, initialCode, onClose, onImp
               {tr('Aggiungi ai miei programmi', 'Add to my programs')}
             </button>
           </div>
-          <span className="muted small">{tr('La scheda viene aggiunta accanto alle tue: nessun dato esistente viene modificato.', 'The program is added next to yours: no existing data is changed.')}</span>
+          <span className="muted small">
+            {priv
+              ? tr('Gym Bro vede solo i file che approvi tu, non il resto del tuo Drive.', 'Gym Bro only sees the files you approve, not the rest of your Drive.')
+              : tr('La scheda viene aggiunta accanto alle tue: nessun dato esistente viene modificato.', 'The program is added next to yours: no existing data is changed.')}
+          </span>
         </div>
       </div>
       {info && <InfoSheet k={info} onClose={() => setInfo(null)} />}

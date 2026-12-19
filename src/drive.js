@@ -177,6 +177,9 @@ export async function changeFolder(folderName) {
 }
 
 export function disconnect() {
+  // Revoco l'accesso anche presso Google, non solo sul telefono (best practice OAuth)
+  const t = read(TOKEN_KEY, null)?.value
+  if (t) fetch('https://oauth2.googleapis.com/revoke', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'token=' + encodeURIComponent(t) }).catch(() => {})
   write(TOKEN_KEY, null)
   state = {}
   write(STATE_KEY, null)
@@ -284,3 +287,54 @@ export async function uploadSharedFile(file) {
   })
   return { id: f.id, name: f.name, folderName: state.folderName, url: f.webViewLink || `https://drive.google.com/file/d/${f.id}/view?usp=sharing` }
 }
+
+// ---- Condivisione privata: la scheda la vede solo l'account Google indicato ----
+// Il file sta nella cartella Gym Bro dell'allenatore (creato dall'app, quindi basta drive.file)
+// e viene condiviso con permissions type "user". Aggiornare la scheda riscrive lo stesso file:
+// l'atleta, che lo ha già approvato una volta, non deve approvarlo di nuovo.
+function multipart(meta, text) {
+  const boundary = 'gymbro' + Math.random().toString(36).slice(2)
+  return {
+    headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+    body: `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${text}\r\n--${boundary}--`,
+  }
+}
+
+// Crea il file e lo condivide con l'email; Google manda all'atleta una mail con il messaggio (che contiene il link di Gym Bro)
+export async function sharePrivately({ text, name, email, message }) {
+  if (!state.folderId) throw Object.assign(new Error('noDrive'), { code: 'noDrive' })
+  const f = await api('files?uploadType=multipart&fields=id', { method: 'POST', upload: true, ...multipart({ name, parents: [state.folderId], mimeType: 'application/json' }, text) })
+  try {
+    await api(`files/${f.id}/permissions?${new URLSearchParams({ sendNotificationEmail: 'true', emailMessage: message(f.id) })}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'reader', type: 'user', emailAddress: email }),
+    })
+  } catch (e) {
+    api(`files/${f.id}`, { method: 'DELETE', raw: true }).catch(() => {})
+    if (e.code === 400) e.code = 'badEmail'
+    throw e
+  }
+  return f.id
+}
+
+// Riscrive il contenuto del file già condiviso (stesso id, stessi permessi)
+export const updateSharedFile = (fileId, text) =>
+  api(`files/${fileId}?uploadType=media&fields=id`, { method: 'PATCH', upload: true, headers: { 'Content-Type': 'application/json' }, body: text })
+
+// Toglie la condivisione: cancella il file (lo ha creato l'app), così l'atleta non lo vede più
+export const deleteSharedFile = (fileId) =>
+  api(`files/${fileId}`, { method: 'DELETE', raw: true }).catch((e) => {
+    if (e.code !== 404) throw e
+  })
+
+// Atleta: legge un file privato che ha già approvato (o che ha creato lui). 404/403 = non ancora approvato
+export async function fetchApprovedFile(fileId, maxBytes) {
+  const meta = await api(`files/${fileId}?fields=name,mimeType,size,owners(emailAddress,displayName)`)
+  if (String(meta.mimeType || '').startsWith('application/vnd.google-apps') || !/\.json$/i.test(meta.name || '')) throw Object.assign(new Error('format'), { code: 'format' })
+  if (Number(meta.size) > maxBytes) throw Object.assign(new Error('tooBig'), { code: 'tooBig' })
+  const text = await api(`files/${fileId}?alt=media`, { raw: true })
+  if (text.length > maxBytes) throw Object.assign(new Error('tooBig'), { code: 'tooBig' })
+  return { text, owner: meta.owners?.[0]?.emailAddress || '' }
+}
+export const currentToken = () => token()

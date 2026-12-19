@@ -51,6 +51,8 @@ export async function encodeProgram(program) {
 export async function decodeProgram(code) {
   const raw = code.trim()
   // "d" + id: link corto, la scheda è un file pubblico su Google Drive
+  // "p" + id: scheda privata, condivisa solo con un account Google (la gestisce ImportSheet)
+  if (raw[0] === 'p') throw Object.assign(new Error('privateFile'), { code: 'privateFile' })
   if (raw[0] === 'd') {
     const { fetchDriveFile } = await import('./driveLink.js')
     return validate(JSON.parse(await fetchDriveFile({ kind: 'file', id: raw.slice(1) })))
@@ -132,10 +134,10 @@ export function validate(data) {
 // Da un link, un codice o un testo che li contiene, ricava il codice
 export function extractCode(text) {
   if (String(text).length > 200000) return null
-  const m = String(text).match(/import=([zjd][A-Za-z0-9_-]+)/)
+  const m = String(text).match(/import=([zjdp][A-Za-z0-9_-]+)/)
   if (m) return m[1]
   const t = String(text).trim()
-  return /^[zjd][A-Za-z0-9_-]+$/.test(t) ? t : null
+  return /^[zjdp][A-Za-z0-9_-]+$/.test(t) ? t : null
 }
 
 export function shareUrl(code) {
