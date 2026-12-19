@@ -44,7 +44,9 @@ export default function App() {
   useDriveSync(data)
   useEffect(() => {
     const intent = takeInitialIntent()
-    if (intent) setTimeout(() => runDriveIntent(intent, data, setData), 300)
+    // ritorno dall'accesso Google per approvare una scheda privata: riapro l'import
+    if (intent?.type === 'approve') setImporting({ code: intent.code, afterAuth: true })
+    else if (intent) setTimeout(() => runDriveIntent(intent, data, setData), 300)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   // Orologio: ogni 30 s ridisegna i tempi e controlla l'inattività
   const [, setTick] = useState(0)
@@ -155,12 +157,12 @@ export default function App() {
 
   // Import da link: #import=<codice>, oppure apertura manuale da Programmi
   const [importing, setImporting] = useState(() => {
-    const m = window.location.hash.match(/import=([zjd][A-Za-z0-9_-]+)/)
+    const m = window.location.hash.match(/import=([zjdp][A-Za-z0-9_-]+)/)
     return m ? { code: m[1] } : null
   })
   useEffect(() => {
     const onHash = () => {
-      const m = window.location.hash.match(/import=([zjd][A-Za-z0-9_-]+)/)
+      const m = window.location.hash.match(/import=([zjdp][A-Za-z0-9_-]+)/)
       if (m) setImporting({ code: m[1] })
     }
     window.addEventListener('hashchange', onHash)
@@ -175,6 +177,7 @@ export default function App() {
       data={data}
       setData={setData}
       initialCode={importing.code}
+      afterAuth={importing.afterAuth}
       onClose={closeImport}
       onImported={(p) => {
         closeImport()

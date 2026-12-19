@@ -1332,6 +1332,13 @@ input:-webkit-autofill-strong-password, input:-webkit-autofill-and-obscured { ba
 .link-card > span { display: flex; flex-direction: column; gap: 4px; }
 .link-card svg { color: var(--muted); flex-shrink: 0; }
 
+/* Condivisione privata: elenco atleti */
+.private-shares { gap: 10px; }
+.private-share { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.private-share + .private-share { border-top: 1px solid var(--surface-3); padding-top: 10px; }
+.private-share > span { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
+.segmented button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+
 /* Storico › Esporta in PDF */
 .hist-actions { display: flex; gap: 8px; }
 .export-sheet { gap: 16px; }

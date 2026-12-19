@@ -13,14 +13,17 @@ const versionFile = () => ({
 
 // Content Security Policy: la pagina può eseguire solo il codice dell'app e collegarsi solo a sé stessa
 // e alle API Google (Drive). Il login Google è una navigazione verso accounts.google.com, non serve elencarlo.
+// Google Picker (approvazione delle schede private): script da apis.google.com, finestra in un frame di docs.google.com.
+// oauth2.googleapis.com serve a revocare l'accesso quando si scollega Drive.
 // Solo nella build: in sviluppo Vite usa script inline che la regola bloccherebbe.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self'",
+  "script-src 'self' https://apis.google.com",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://ssl.gstatic.com https://www.gstatic.com",
   "font-src 'self' data:",
-  "connect-src 'self' https://www.googleapis.com",
+  "connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://content.googleapis.com",
+  "frame-src https://docs.google.com https://drive.google.com",
   "manifest-src 'self'",
   "worker-src 'self'",
   "object-src 'none'",

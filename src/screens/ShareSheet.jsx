@@ -1,9 +1,10 @@
 import { tr } from '../i18n.js'
-import { Link2, Lock, Share, X } from 'lucide-react'
+import { Check, Link2, Lock, Mail, RefreshCw, Share, ShieldCheck, UserCheck, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { encodeProgram, shareUrl, programFile } from '../share.js'
 import { InfoBtn, InfoSheet } from './Analysis.jsx'
-import { useDrive, driveAvailable, uploadSharedFile, startAuth, hashOf } from '../drive.js'
+import { useDrive, driveAvailable, uploadSharedFile, startAuth, hashOf, sharePrivately, updateSharedFile, deleteSharedFile, DEFAULT_FOLDER } from '../drive.js'
+import { fmtDate } from '../i18n.js'
 
 // Link corti già creati: { [programId]: { id, hash } }, così non ricarico la stessa scheda su Drive a ogni condivisione
 const LINKS_KEY = 'gym-bro-share-links'
@@ -15,6 +16,17 @@ const readLinks = () => {
   }
 }
 
+// Condivisioni private: { [programId]: [{ email, fileId, hash, at }] }. Un file per atleta, riscritto con "Aggiorna"
+const PRIVATE_KEY = 'gym-bro-private-shares'
+const readPrivate = () => {
+  try {
+    return JSON.parse(localStorage.getItem(PRIVATE_KEY)) || {}
+  } catch {
+    return {}
+  }
+}
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 export default function ShareSheet({ program, onClose }) {
   const ds = useDrive()
   const useShort = driveAvailable() && !!ds.folderId
@@ -22,6 +34,91 @@ export default function ShareSheet({ program, onClose }) {
   const [short, setShort] = useState({ state: 'idle' }) // idle | making | ready | auth | error
   const [status, setStatus] = useState('')
   const [info, setInfo] = useState(null)
+  const [mode, setMode] = useState(driveAvailable() ? 'private' : 'public')
+  const [email, setEmail] = useState('')
+  const [shares, setShares] = useState(() => readPrivate()[program.id] || [])
+  const [priv, setPriv] = useState({ state: 'idle' }) // idle | working | done | auth | error
+  const [busyEmail, setBusyEmail] = useState('')
+  const [hash, setHash] = useState('')
+  useEffect(() => {
+    programFile(program)
+      .text()
+      .then((t) => setHash(hashOf(t)))
+  }, [program])
+  const saveShares = (list) => {
+    setShares(list)
+    localStorage.setItem(PRIVATE_KEY, JSON.stringify({ ...readPrivate(), [program.id]: list }))
+  }
+  const privFail = (e) => {
+    if (e.code === 401) return setPriv({ state: 'auth' })
+    setPriv({
+      state: 'error',
+      error:
+        e.code === 'badEmail'
+          ? tr('Google non accetta questo indirizzo: controlla l\'email dell\'atleta.', 'Google doesn\'t accept this address: check the athlete\'s email.')
+          : navigator.onLine === false
+            ? tr('Nessuna connessione: riprova quando sei online.', 'No connection: try again when you\'re online.')
+            : tr('Condivisione su Drive non riuscita. Riprova.', 'Sharing on Drive failed. Try again.'),
+    })
+  }
+  const privateUrl = (fileId) => shareUrl('p' + fileId)
+  const shareTo = async () => {
+    const to = email.trim().toLowerCase()
+    if (!EMAIL_RE.test(to)) return setPriv({ state: 'error', error: tr('Scrivi un indirizzo email valido.', 'Enter a valid email address.') })
+    const existing = shares.find((x) => x.email === to)
+    if (existing) return update(existing)
+    setPriv({ state: 'working' })
+    const file = programFile(program)
+    const text = await file.text()
+    try {
+      const fileId = await sharePrivately({
+        text,
+        name: file.name.replace(/\.json$/, ` – ${to}.json`),
+        email: to,
+        message: (id) => tr('Ti ho condiviso la scheda "{0}". Aprila con Gym Bro: {1}', 'I\'ve shared the program "{0}" with you. Open it with Gym Bro: {1}', [program.name, privateUrl(id)]),
+      })
+      saveShares([...shares, { email: to, fileId, hash: hashOf(text), at: new Date().toISOString() }])
+      setPriv({ state: 'done', email: to, url: privateUrl(fileId) })
+      setEmail('')
+    } catch (e) {
+      privFail(e)
+    }
+  }
+  const update = async (sh) => {
+    setBusyEmail(sh.email)
+    setPriv({ state: 'idle' })
+    const text = await programFile(program).text()
+    try {
+      await updateSharedFile(sh.fileId, text)
+      saveShares(shares.map((x) => (x.email === sh.email ? { ...x, hash: hashOf(text), at: new Date().toISOString() } : x)))
+    } catch (e) {
+      if (e.code === 404) saveShares(shares.filter((x) => x.email !== sh.email)) // file cancellato su Drive
+      privFail(e)
+    }
+    setBusyEmail('')
+  }
+  const unshare = async (sh) => {
+    if (!confirm(tr('Togliere la scheda a {0}? Non potrà più scaricarla (quella già aggiunta nella sua app resta).', 'Remove the program from {0}? They won\'t be able to download it anymore (the copy already in their app stays).', [sh.email]))) return
+    setBusyEmail(sh.email)
+    try {
+      await deleteSharedFile(sh.fileId)
+      saveShares(shares.filter((x) => x.email !== sh.email))
+    } catch (e) {
+      privFail(e)
+    }
+    setBusyEmail('')
+  }
+  const sendLink = async (url) => {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: program.name, text, url })
+        return
+      } catch (e) {
+        if (e.name === 'AbortError') return
+      }
+    }
+    copyText(url)
+  }
 
   useEffect(() => {
     encodeProgram(program).then((code) => setLongUrl(shareUrl(code)))
@@ -123,6 +220,98 @@ export default function ShareSheet({ program, onClose }) {
               <Lock size={14} strokeWidth={2.2} aria-hidden /> {tr('Condividi solo la struttura della scheda: giorni, esercizi, serie, reps, recuperi e note. Pesi, storico e profilo restano sul tuo telefono.', 'Share only the structure of the program: days, exercises, sets, reps, rest and notes. Weights, history and profile stay on your phone.')}
             </span>
           </div>
+          {driveAvailable() && (
+            <div className="segmented">
+              <button className={mode === 'private' ? 'on' : ''} onClick={() => setMode('private')}>
+                <UserCheck size={15} strokeWidth={2.2} aria-hidden /> {tr('Solo a una persona', 'One person only')}
+              </button>
+              <button className={mode === 'public' ? 'on' : ''} onClick={() => setMode('public')}>
+                <Link2 size={15} strokeWidth={2.2} aria-hidden /> {tr('Link pubblico', 'Public link')}
+              </button>
+            </div>
+          )}
+          {mode === 'private' ? (
+            <>
+              {!ds.folderId ? (
+                <div className="card hint-card">
+                  <span className="small">{tr('Per condividere la scheda solo con il tuo atleta collega Google Drive: la scheda va nella tua cartella Gym Bro e la può aprire solo il suo account Google.', 'To share the program with your athlete only, connect Google Drive: the program goes in your Gym Bro folder and only their Google account can open it.')}</span>
+                  <button className="btn small" onClick={() => startAuth({ type: 'connect', folderName: DEFAULT_FOLDER })}>
+                    {tr('Collega Google Drive', 'Connect Google Drive')}
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <label className="field">
+                    <span>{tr('Email Google dell\'atleta', 'Athlete\'s Google email')}</span>
+                    <input type="email" inputMode="email" autoComplete="off" autoCapitalize="off" value={email} placeholder="nome@gmail.com" onChange={(e) => setEmail(e.target.value)} />
+                  </label>
+                  <button className="btn primary wide" disabled={priv.state === 'working' || !email.trim()} onClick={shareTo}>
+                    <Mail size={17} strokeWidth={2.2} aria-hidden /> {priv.state === 'working' ? tr('Condivido…', 'Sharing…') : tr('Condividi in privato', 'Share privately')}
+                  </button>
+                  {priv.state === 'done' && (
+                    <div className="card hint-card">
+                      <strong>
+                        <Check size={16} strokeWidth={2.6} aria-hidden /> {tr('Condivisa con {0}', 'Shared with {0}', [priv.email])}
+                      </strong>
+                      <span className="small">{tr('Google gli manda una mail con il link. Puoi mandarglielo anche tu: lo apre con Gym Bro e approva la scheda una sola volta.', 'Google emails them the link. You can send it yourself too: they open it with Gym Bro and approve the program just once.')}</span>
+                      <div className="row">
+                        <button className="btn small" onClick={() => sendLink(priv.url)}>
+                          <Share size={15} strokeWidth={2.2} aria-hidden /> {tr('Manda il link', 'Send the link')}
+                        </button>
+                        <button className="btn small" onClick={() => copyText(priv.url)}>
+                          {tr('Copia link', 'Copy link')}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  {status && <p className="muted small">{status}</p>}
+                  {priv.state === 'auth' && (
+                    <div className="card hint-card">
+                      <span className="small">{tr('L\'accesso a Google è scaduto: ricollegati e poi riprova.', 'Google access has expired: reconnect, then try again.')}</span>
+                      <button className="btn small" onClick={() => startAuth({ type: 'sync' })}>
+                        {tr('Ricollega Google', 'Reconnect Google')}
+                      </button>
+                    </div>
+                  )}
+                  {priv.error && <p className="error-text">{priv.error}</p>}
+                  {shares.length > 0 && (
+                    <>
+                      <div className="eyebrow">{tr('Già condivisa con', 'Already shared with')}</div>
+                      <div className="card private-shares">
+                        {shares.map((sh) => (
+                          <div key={sh.email} className="private-share">
+                            <span className="small">
+                              <b>{sh.email}</b>
+                              <br />
+                              <span className="muted">{sh.hash === hash ? tr('aggiornata', 'up to date') : tr('versione del {0}', 'version of {0}', [fmtDate(sh.at, { day: 'numeric', month: 'short' })])}</span>
+                            </span>
+                            {sh.hash !== hash ? (
+                              <button className="btn small" disabled={busyEmail === sh.email} onClick={() => update(sh)}>
+                                <RefreshCw size={14} strokeWidth={2.2} aria-hidden /> {tr('Aggiorna', 'Update')}
+                              </button>
+                            ) : (
+                              <button className="btn small" disabled={busyEmail === sh.email} onClick={() => sendLink(privateUrl(sh.fileId))}>
+                                <Share size={14} strokeWidth={2.2} aria-hidden /> {tr('Link', 'Link')}
+                              </button>
+                            )}
+                            <button className="btn small" disabled={busyEmail === sh.email} onClick={() => unshare(sh)}>
+                              {tr('Togli', 'Remove')}
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                      <p className="muted small">{tr('Quando modifichi la scheda tocca Aggiorna: il file resta lo stesso, quindi l\'atleta non deve approvarla di nuovo. Per avere la nuova versione riapre il link.', 'When you edit the program tap Update: the file stays the same, so the athlete doesn\'t need to approve it again. To get the new version they open the link again.')}</p>
+                    </>
+                  )}
+                  <p className="muted small share-short-note">
+                    <ShieldCheck size={14} strokeWidth={2.2} aria-hidden />
+                    {tr(' La scheda va nella cartella {0} del tuo Drive e la può aprire solo l\'account Google indicato. Nessun link pubblico.', ' The program goes in the {0} folder of your Drive and only the Google account you enter can open it. No public link.', [ds.folderName || 'Gym Bro'])}
+                  </p>
+                </>
+              )}
+            </>
+          ) : (
+            <>
           <button className="btn primary wide" disabled={busy || (!useShort && !longUrl)} onClick={shareLink}>
             <Share size={17} strokeWidth={2.2} aria-hidden /> {busy ? tr('Preparo il link…', 'Preparing the link…') : tr('Condividi link', 'Share link')}
           </button>
@@ -154,6 +343,8 @@ export default function ShareSheet({ program, onClose }) {
           </p>
           <p className="muted small">{tr('Chi lo riceve lo apre e tocca "Aggiungi ai miei programmi". Se usa l\'app dalla schermata Home, può anche incollare il link in Programmi → Importa.', 'The recipient opens it and taps "Add to my programs". If they use the app from the Home Screen, they can also paste the link in Programs → Import.')}</p>
           {shownUrl && <p className="share-url">{shownUrl}</p>}
+            </>
+          )}
         </div>
       </div>
       {info && <InfoSheet k={info} onClose={() => setInfo(null)} />}
