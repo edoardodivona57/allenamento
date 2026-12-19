@@ -814,4 +814,9 @@ export default {
   "Mail": "Email",
   "Rimuovi": "Quitar",
   "Rimuovere la condivisione con {0}? Non potrà più scaricare la scheda (quella già aggiunta nella sua app resta).": "¿Quitar el uso compartido con {0}? Ya no podrá descargar el programa (la copia ya añadida en su app se queda).",
+  "Avviso a fine recupero": "Aviso al terminar el descanso",
+  "Suono e vibrazione quando finisce il timer": "Sonido y vibración al terminar el temporizador",
+  "Suono quando finisce il timer": "Sonido al terminar el temporizador",
+  "Prova il suono": "Probar el sonido",
+  "Su iPhone l'avviso è solo sonoro: le app web non possono far vibrare il telefono. Il suono non si sente se il tasto silenzioso è attivo o se lo schermo è bloccato.": "En iPhone el aviso es solo sonoro: las apps web no pueden hacer vibrar el teléfono. El sonido no se oye si el modo silencio está activado o la pantalla está bloqueada.",
 }

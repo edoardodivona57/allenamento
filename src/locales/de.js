@@ -817,4 +817,9 @@ export default {
   "Mail": "E-Mail",
   "Rimuovi": "Entfernen",
   "Rimuovere la condivisione con {0}? Non potrà più scaricare la scheda (quella già aggiunta nella sua app resta).": "Freigabe für {0} entfernen? Er kann den Plan nicht mehr herunterladen (die bereits hinzugefügte Kopie in seiner App bleibt).",
+  "Avviso a fine recupero": "Signal am Ende der Pause",
+  "Suono e vibrazione quando finisce il timer": "Ton und Vibration, wenn der Timer endet",
+  "Suono quando finisce il timer": "Ton, wenn der Timer endet",
+  "Prova il suono": "Ton testen",
+  "Su iPhone l'avviso è solo sonoro: le app web non possono far vibrare il telefono. Il suono non si sente se il tasto silenzioso è attivo o se lo schermo è bloccato.": "Auf dem iPhone gibt es nur einen Ton: Web-Apps können das Handy nicht vibrieren lassen. Bei aktivem Stummschalter oder gesperrtem Bildschirm ist der Ton nicht zu hören.",
 }
