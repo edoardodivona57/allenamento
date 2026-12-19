@@ -1,5 +1,5 @@
 import { tr, locale, fmtDate } from './i18n.js'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { saveSnapshot, requestPersistence } from './autoBackup.js'
 import { initialSetsLog } from './techniques.js'
 
@@ -66,7 +66,14 @@ function load() {
 }
 
 export function useData() {
-  const [data, setData] = useState(load)
+  const [data, setRaw] = useState(load)
+  // Se cambia un programma, l'allenamento in corso si aggiorna subito
+  const setData = useCallback((f) => setRaw((d) => {
+    const n = typeof f === 'function' ? f(d) : f
+    if (!n?.active || n.programs === d.programs) return n
+    const active = syncActive(n.active, n.programs)
+    return active === n.active ? n : { ...n, active }
+  }), [])
   useEffect(() => {
     localStorage.setItem(KEY, JSON.stringify(data))
   }, [data])
@@ -109,11 +116,32 @@ export function mesoWeek(program, date = new Date()) {
   return { week, weeks: m.weeks, cycle: Math.floor(diff / m.weeks) + 1, deload: !!m.deload && week === m.weeks }
 }
 
+// Campi di un esercizio dell'allenamento che vengono dal programma (in scarico: metà serie, RIR 3, niente drop).
+// "sets" è il numero di serie di oggi (serve a "solo oggi", ripristino e Storico)
+export const PLAN_FIELDS = ['name', 'sets', 'reps', 'rest', 'notes', 'rirTarget', 'muscles', 'superset', 'drops', 'dropOn', 'dropFrom', 'dropPct', 'backoff', 'backoffPct', 'backoffReps']
+export function planOf(e, deload) {
+  return {
+    name: e.name,
+    sets: deload ? Math.ceil((Number(e.sets) || 1) / 2) : Number(e.sets) || 1,
+    reps: e.reps,
+    rest: e.rest,
+    notes: e.notes,
+    rirTarget: deload ? '3' : e.rir ?? '',
+    muscles: e.muscles,
+    superset: !!e.superset,
+    drops: deload ? 0 : Number(e.drops) || 0,
+    dropOn: e.dropOn || 'last',
+    dropFrom: e.dropFrom,
+    dropPct: e.dropPct,
+    backoff: !!e.backoff && !(Number(e.drops) > 0),
+    backoffPct: e.backoffPct,
+    backoffReps: e.backoffReps,
+  }
+}
+
 export function newWorkout(program, day) {
   const meso = mesoWeek(program)
   const deload = !!meso?.deload
-  // in scarico metà serie: "sets" è il numero di serie di oggi (serve a "solo oggi", ripristino e Storico)
-  const setsToday = (e) => (deload ? Math.ceil((Number(e.sets) || 1) / 2) : Number(e.sets) || 1)
   return {
     mesoWeek: meso?.week ?? null,
     deload,
@@ -125,29 +153,111 @@ export function newWorkout(program, day) {
     startedAt: new Date().toISOString(),
     lastActivityAt: new Date().toISOString(),
     finishedAt: null,
-    exercises: day.exercises.map((e) => ({
-      exerciseId: e.id,
-      name: e.name,
-      sets: setsToday(e),
-      reps: e.reps,
-      rest: e.rest,
-      notes: e.notes,
-      rirTarget: deload ? '3' : e.rir ?? '',
-      muscles: e.muscles,
-      superset: !!e.superset,
-      drops: deload ? 0 : Number(e.drops) || 0,
-      dropOn: e.dropOn || 'last',
-      dropFrom: e.dropFrom,
-      dropPct: e.dropPct,
-      backoff: !!e.backoff && !(Number(e.drops) > 0),
-      backoffPct: e.backoffPct,
-      backoffReps: e.backoffReps,
-      setsLog: initialSetsLog(e, setsToday(e), deload),
-      weightFeedback: null,
-      exerciseFeedback: null,
-      comment: '',
-    })),
+    exercises: day.exercises.map((e) => {
+      const plan = planOf(e, deload)
+      return {
+        exerciseId: e.id,
+        ...plan,
+        setsLog: initialSetsLog(e, plan.sets, deload),
+        weightFeedback: null,
+        exerciseFeedback: null,
+        comment: '',
+      }
+    }),
   }
+}
+
+// Esercizio aggiunto durante l'allenamento (extra, fuori programma)
+export function newExtraExercise(fields) {
+  const plan = planOf({ ...fields, rir: fields.rirTarget }, false)
+  return {
+    exerciseId: null,
+    extra: true,
+    ...plan,
+    muscles: undefined, // i muscoli vengono dalla libreria
+    setsLog: initialSetsLog(plan, plan.sets, false),
+    weightFeedback: null,
+    exerciseFeedback: null,
+    comment: '',
+  }
+}
+
+const sameVal = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+const touched = (s) => s.done || String(s.reps ?? '') !== '' || (String(s.weight ?? '') !== '' && !s.autoWeight) || (s.drops || []).some((d) => d.done || d.weight !== '' || d.reps !== '')
+const hasEntries = (e) => e.setsLog.some(touched) || !!e.weightFeedback || !!e.exerciseFeedback || !!e.comment
+
+// Porta le serie dell'allenamento al numero e alla tecnica del programma, senza toccare quelle già fatte
+function fitSets(e, n, deload) {
+  let log = e.setsLog.slice()
+  while (log.length > Math.max(n, 1) && !touched(log[log.length - 1])) log.pop()
+  const fresh = initialSetsLog(e, Math.max(n, log.length), deload)
+  // serie non ancora fatte: drop come da tecnica (pesi/reps già scritti restano)
+  return fresh.map((f, i) => {
+    const s = log[i]
+    if (!s) return f
+    if (s.done) return s
+    const { drops, ...rest } = s
+    if (!f.drops) return rest
+    return { ...rest, drops: f.drops.map((d, k) => drops?.[k] || d) }
+  })
+}
+
+// Allenamento in corso dopo una modifica del programma: serie, reps, recupero, tecnica, note,
+// esercizi aggiunti/tolti/spostati seguono il programma. Restano: serie già fatte, modifiche
+// "solo oggi" (sul singolo campo cambiato) ed esercizi extra.
+export function syncActive(active, programs) {
+  const program = programs?.find((p) => p.id === active?.programId)
+  const day = program?.days.find((d) => d.id === active.dayId)
+  if (!day) return active
+  const deload = !!active.deload
+  const byId = new Map(active.exercises.filter((e) => e.exerciseId).map((e) => [e.exerciseId, e]))
+  const inDay = new Set(day.exercises.map((e) => e.id))
+
+  const synced = (pe) => {
+    const plan = planOf(pe, deload)
+    const cur = byId.get(pe.id)
+    if (!cur) {
+      return { exerciseId: pe.id, ...plan, setsLog: initialSetsLog(pe, plan.sets, deload), weightFeedback: null, exerciseFeedback: null, comment: '' }
+    }
+    const o = cur.original
+    const next = { ...cur }
+    const orig = o ? { ...o } : null
+    for (const k of PLAN_FIELDS) {
+      const curVal = k === 'sets' ? cur.setsLog.length : cur[k]
+      // campo cambiato "solo oggi": resta com'è, cambia solo il riferimento al programma
+      if (o && k in o && !sameVal(curVal, o[k])) { orig[k] = plan[k]; continue }
+      if (orig) orig[k] = plan[k]
+      next[k] = plan[k]
+    }
+    const n = orig && !sameVal(cur.setsLog.length, o.sets) ? cur.setsLog.length : plan.sets
+    next.setsLog = fitSets(next, n, deload)
+    next.sets = next.setsLog.length
+    if (next.name !== cur.name) next.setsLog = next.setsLog.map((s) => (s.done ? s : { ...s, weight: '', autoWeight: false }))
+    if (orig) {
+      const left = PLAN_FIELDS.some((k) => !sameVal(k === 'sets' ? next.setsLog.length : next[k], orig[k]))
+      if (left) next.original = orig
+      else delete next.original
+    }
+    return next
+  }
+
+  // esercizi extra (o tolti dal programma ma già iniziati) restano dopo l'esercizio che li precedeva
+  const after = new Map([[null, []]])
+  let anchor = null
+  for (const e of active.exercises) {
+    if (e.exerciseId && inDay.has(e.exerciseId)) { anchor = e.exerciseId; continue }
+    if (!e.extra && !hasEntries(e)) continue // tolto dal programma e mai iniziato: via
+    const keep = e.extra ? e : { ...e, extra: true, exerciseId: null, superset: false }
+    if (!after.has(anchor)) after.set(anchor, [])
+    after.get(anchor).push(keep)
+  }
+  const exercises = [...after.get(null)]
+  for (const pe of day.exercises) exercises.push(synced(pe), ...(after.get(pe.id) || []))
+  // un extra non può restare in superset con l'esercizio prima se è il primo
+  if (exercises[0]?.superset) exercises[0] = { ...exercises[0], superset: false }
+
+  const next = { ...active, programName: program.name, dayName: day.name, exercises }
+  return sameVal(next, active) ? active : next
 }
 
 // RIR: ripetizioni in riserva. 3 = "3 o più"

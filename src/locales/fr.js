@@ -828,4 +828,12 @@ export default {
   "Notifica fuori dall'app": "Notification hors de l'app",
   "Ti avvisa anche se usi altre app o lo schermo è bloccato. Al server arriva solo l'orario di fine, nessun dato di allenamento.": "Te prévient même si tu utilises d'autres apps ou si l'écran est verrouillé. Le serveur reçoit seulement l'heure de fin, aucune donnée d'entraînement.",
   "Prova la notifica": "Tester la notification",
+  "Aggiungi esercizio": "Ajouter un exercice",
+  "Esercizio extra": "Exercice extra",
+  "Solo per questo allenamento: il programma non cambia.": "Seulement pour cette séance : le programme ne change pas.",
+  "Togli dall'allenamento": "Retirer de la séance",
+  "Aggiungi all'allenamento": "Ajouter à la séance",
+  "Extra": "Extra",
+  "Modifica esercizio extra": "Modifier l'exercice extra",
+  "Aggiunto oggi, fuori programma": "Ajouté aujourd'hui, hors programme",
 }

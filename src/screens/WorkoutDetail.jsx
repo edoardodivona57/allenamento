@@ -76,6 +76,7 @@ export default function WorkoutDetail({ data, setData, go, workoutId, back }) {
                   {ss.size > 1 && <span className="ss-code">{ss.letter}{ss.pos + 1}</span>}
                   {exName(e.name)}
                   {e.original && <span className="once-badge mini">{tr('Solo oggi', 'Today only')}</span>}
+                  {e.extra && <span className="once-badge mini extra-badge">{tr('Extra', 'Extra')}</span>}
                 </strong>
                 <span className="muted small">
                   {e.sets} × {e.reps}

@@ -1,5 +1,5 @@
 import { tr } from '../i18n.js'
-import { Check, ChevronLeft, ChevronRight, CornerDownRight, Flame, Link2, Pencil, StickyNote, Timer, TrendingDown } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, CornerDownRight, Flame, Link2, Pencil, Plus, StickyNote, Timer, TrendingDown } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { EXERCISE_LIBRARY, exName } from '../exercises.js'
 import {
@@ -10,6 +10,7 @@ import {
   lastPerformance,
   formatDate,
   formatDuration,
+  newExtraExercise,
 } from '../store.js'
 import { FbIcon, fbColor } from '../icons.jsx'
 import { suggestProgression, warmupSets, roundTo, fmtKg, kgLabel } from '../progression.js'
@@ -166,10 +167,16 @@ function ExercisePage({ ex, index, total, history, deload, ss, ssNames, onGoTo, 
       </div>
       <div className="ex-title">
         <h2 className="ex-name">{exName(ex.name) || tr('Esercizio', 'Exercise')}</h2>
-        <button className="icon-btn ex-edit" onClick={onEdit} aria-label={tr("Modifica solo per oggi", 'Edit for today only')}>
+        <button className="icon-btn ex-edit" onClick={onEdit} aria-label={ex.extra ? tr('Modifica esercizio extra', 'Edit extra exercise') : tr("Modifica solo per oggi", 'Edit for today only')}>
           <Pencil size={18} strokeWidth={2.2} aria-hidden />
         </button>
       </div>
+      {ex.extra && (
+        <button className="once-banner extra-banner" onClick={onEdit}>
+          <span className="once-badge extra-badge">{tr('Extra', 'Extra')}</span>
+          <span className="once-list"><span>{tr('Aggiunto oggi, fuori programma', 'Added today, not in the program')}</span></span>
+        </button>
+      )}
       {changes.length > 0 && (
         <button className="once-banner" onClick={onEdit}>
           <span className="once-badge">{tr('Solo oggi', 'Today only')}</span>
@@ -431,6 +438,7 @@ export default function Session({ data, setData, go }) {
   const scroller = useRef(null)
   const [page, setPage] = useState(0)
   const [editing, setEditing] = useState(null)
+  const [adding, setAdding] = useState(null) // posizione dove inserire l'esercizio extra
   const rt = useRestTimer()
   const soundOn = restSoundOn(data)
   const timer = { ...rt, start: (sec) => rt.start(sec, soundOn) }
@@ -489,6 +497,32 @@ export default function Session({ data, setData, go }) {
         exercises: d.active.exercises.map((e, j) => (j === i ? ex : e)),
       },
     }))
+
+  // Esercizio extra: va subito dopo l'esercizio (o il superset) che stai facendo, e ci porto lì
+  const addAt = () => {
+    if (page >= total) return total
+    const g = ssInfo[page]?.group || [page]
+    return g[g.length - 1] + 1
+  }
+  const insertExtra = (at, ex) => {
+    setData((d) => {
+      const list = d.active.exercises.slice()
+      list.splice(at, 0, ex)
+      return { ...d, active: { ...d.active, lastActivityAt: new Date().toISOString(), exercises: list } }
+    })
+    setAdding(null)
+    requestAnimationFrame(() => requestAnimationFrame(() => goTo(at)))
+  }
+  const removeExercise = (i) => {
+    setData((d) => {
+      const list = d.active.exercises.slice()
+      const [gone] = list.splice(i, 1)
+      // se era il primo di un superset, quello dopo non può restare unito all'esercizio precedente
+      if (!gone.superset && list[i]?.superset) list[i] = { ...list[i], superset: false }
+      return { ...d, active: { ...d.active, lastActivityAt: new Date().toISOString(), exercises: list } }
+    })
+    setEditing(null)
+  }
 
   const finish = () => {
     const finishedAt = new Date().toISOString()
@@ -554,6 +588,9 @@ export default function Session({ data, setData, go }) {
           )
         })}
         <button className={`dot end ${page === total ? 'current' : ''}`} onClick={() => goTo(total)} aria-label={tr("Fine", 'Finish')} />
+        <button className="dot-add" onClick={() => setAdding(addAt())} aria-label={tr('Aggiungi esercizio', 'Add exercise')}>
+          <Plus size={13} strokeWidth={2.6} aria-hidden />
+        </button>
       </div>
 
       <div className="pager" ref={scroller} onScroll={onScroll}>
@@ -595,6 +632,7 @@ export default function Session({ data, setData, go }) {
                     <span>
                       {exName(e.name)}
                       {e.original && <span className="once-badge mini">{tr('Solo oggi', 'Today only')}</span>}
+                      {e.extra && <span className="once-badge mini extra-badge">{tr('Extra', 'Extra')}</span>}
                     </span>
                     <span className="muted">
                       {e.setsLog.filter((s) => s.done).length}/{e.setsLog.length} {fb && <FbIcon id={fb.id} size={14} />}
@@ -603,6 +641,9 @@ export default function Session({ data, setData, go }) {
                 )
               })}
             </ul>
+            <button className="btn wide add-extra" onClick={() => setAdding(total)}>
+              <Plus size={17} strokeWidth={2.4} aria-hidden /> {tr('Aggiungi esercizio', 'Add exercise')}
+            </button>
             <button className="btn primary wide" onClick={finish}>
               {tr('Salva e termina', 'Save and finish')}
             </button>
@@ -623,6 +664,18 @@ export default function Session({ data, setData, go }) {
             setEditing(null)
           }}
           onClose={() => setEditing(null)}
+          onRemove={w.exercises[editing].extra ? () => removeExercise(editing) : undefined}
+        />
+      )}
+
+      {adding != null && (
+        <SessionEditSheet
+          adding
+          ex={newExtraExercise({ name: '', sets: 3, reps: '10', rest: 90 })}
+          canSuperset={adding > 0}
+          knownNames={knownNames}
+          onSave={(next) => insertExtra(adding, next)}
+          onClose={() => setAdding(null)}
         />
       )}
 

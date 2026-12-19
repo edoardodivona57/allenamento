@@ -1,5 +1,5 @@
 import { tr } from '../i18n.js'
-import { Link2, RotateCcw, X } from 'lucide-react'
+import { Link2, Plus, RotateCcw, Trash2, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { EXERCISE_LIBRARY, exName, canonName } from '../exercises.js'
 import { addSet, removeSet, dropCount, dropStart, dropPct, isBackoff, backoffPct } from '../techniques.js'
@@ -66,6 +66,7 @@ function fitDrops(ex, setsLog) {
 const techOf = (e) => Object.fromEntries(TECH.map((k) => [k, e[k]]))
 
 export function applyEdit(ex, edit) {
+  if (ex.extra) return applyExtra(ex, edit)
   const original = originalOf(ex)
   const renamed = edit.name !== ex.name
   const tech = { ...ex, ...techOf(edit), drops: isBackoff(edit) ? 0 : dropCount(edit), superset: !!edit.superset }
@@ -89,6 +90,14 @@ export function applyEdit(ex, edit) {
   return changesOf(next).length ? next : restore(next)
 }
 
+// Esercizio extra (aggiunto oggi): nessun "come da programma", si cambia e basta
+function applyExtra(ex, edit) {
+  const tech = { ...ex, ...techOf(edit), drops: isBackoff(edit) ? 0 : dropCount(edit), superset: !!edit.superset }
+  let setsLog = fitDrops(tech, resize(tech, edit.sets))
+  if (edit.name !== ex.name) setsLog = setsLog.map((s) => (s.done ? s : { ...s, weight: '' }))
+  return { ...tech, name: edit.name, sets: setsLog.length, reps: edit.reps, rest: edit.rest, rirTarget: edit.rirTarget, notes: edit.notes, setsLog }
+}
+
 export function restore(ex) {
   if (!ex.original) return ex
   const o = ex.original
@@ -100,7 +109,8 @@ export function restore(ex) {
   return { ...back, setsLog }
 }
 
-export default function SessionEditSheet({ ex, canSuperset, knownNames, onSave, onClose }) {
+// adding: true → foglio "Aggiungi esercizio" (esercizio extra, vuoto). onRemove: per togliere un extra
+export default function SessionEditSheet({ ex, canSuperset, knownNames, onSave, onClose, adding, onRemove }) {
   const [ed, setEd] = useState({
     name: exName(ex.name),
     sets: ex.setsLog.length,
@@ -127,7 +137,9 @@ export default function SessionEditSheet({ ex, canSuperset, knownNames, onSave, 
   }, [ed.name, ex.name, names])
 
   const original = ex.original
-  const save = () => onSave(applyEdit(ex, { ...ed, name: canonName(ed.name) || ex.name }))
+  const extra = !!ex.extra
+  const canSave = !adding || canonName(ed.name).trim() !== ''
+  const save = () => canSave && onSave(applyEdit(ex, { ...ed, name: canonName(ed.name) || ex.name }))
 
   return (
     <div className="sheet-backdrop" onClick={onClose}>
@@ -135,8 +147,12 @@ export default function SessionEditSheet({ ex, canSuperset, knownNames, onSave, 
         <div className="grabber" />
         <div className="sheet-head">
           <div>
-            <h2>{tr('Modifica solo per oggi', 'Edit for today only')}</h2>
-            <span className="muted small">{tr('Il programma resta com\'è: la modifica vale per questo allenamento.', 'The program stays as it is: the change applies to this workout.')}</span>
+            <h2>{adding ? tr('Aggiungi esercizio', 'Add exercise') : extra ? tr('Esercizio extra', 'Extra exercise') : tr('Modifica solo per oggi', 'Edit for today only')}</h2>
+            <span className="muted small">
+              {extra
+                ? tr('Solo per questo allenamento: il programma non cambia.', 'Only for this workout: the program doesn\'t change.')
+                : tr('Il programma resta com\'è: la modifica vale per questo allenamento.', 'The program stays as it is: the change applies to this workout.')}
+            </span>
           </div>
           <button className="icon-btn" onClick={onClose} aria-label={tr("Chiudi", 'Close')}>
             <X size={20} strokeWidth={2.2} aria-hidden />
@@ -145,7 +161,7 @@ export default function SessionEditSheet({ ex, canSuperset, knownNames, onSave, 
 
         <label className="field">
           <span>{tr('Esercizio', 'Exercise')}</span>
-          <input value={ed.name} placeholder={tr("Cerca un esercizio da usare oggi", 'Search an exercise to use today')} onChange={(e) => set({ name: e.target.value })} />
+          <input value={ed.name} autoFocus={adding} placeholder={tr("Cerca un esercizio da usare oggi", 'Search an exercise to use today')} onChange={(e) => set({ name: e.target.value })} />
         </label>
         {original && original.name !== canonName(ed.name) && <span className="muted small once-from">{tr('Da programma:', 'From program:')} {exName(original.name)}</span>}
         {suggestions.length > 0 && (
@@ -219,7 +235,12 @@ export default function SessionEditSheet({ ex, canSuperset, knownNames, onSave, 
           <input value={ed.notes} placeholder={tr("es. macchina occupata, uso i manubri", 'e.g. machine taken, using dumbbells')} onChange={(e) => set({ notes: e.target.value })} />
         </label>
 
-        <div className={`sheet-actions ${original ? 'stack' : ''}`}>
+        <div className={`sheet-actions ${original || onRemove ? 'stack' : ''}`}>
+          {onRemove && (
+            <button className="btn danger-text wide" onClick={onRemove}>
+              <Trash2 size={16} strokeWidth={2.2} aria-hidden /> {tr('Togli dall\'allenamento', 'Remove from workout')}
+            </button>
+          )}
           {original && (
             <button
               className="btn wide"
@@ -230,8 +251,16 @@ export default function SessionEditSheet({ ex, canSuperset, knownNames, onSave, 
               <RotateCcw size={16} strokeWidth={2.2} aria-hidden /> {tr('Come da programma', 'As programmed')}
             </button>
           )}
-          <button className="btn primary wide" onClick={save}>
-            {tr('Applica a oggi', 'Apply to today')}
+          <button className="btn primary wide" onClick={save} disabled={!canSave}>
+            {adding ? (
+              <>
+                <Plus size={17} strokeWidth={2.4} aria-hidden /> {tr('Aggiungi all\'allenamento', 'Add to workout')}
+              </>
+            ) : extra ? (
+              tr('Salva', 'Save')
+            ) : (
+              tr('Applica a oggi', 'Apply to today')
+            )}
           </button>
         </div>
       </div>
