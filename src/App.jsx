@@ -11,7 +11,6 @@ import WorkoutDetail from './screens/WorkoutDetail.jsx'
 import Profile from './screens/Profile.jsx'
 import Settings from './screens/Settings.jsx'
 import Compare from './screens/Compare.jsx'
-import Recap from './screens/Recap.jsx'
 import ImportSheet from './screens/ImportSheet.jsx'
 import { watchUpdates, reloadApp } from './updates.js'
 import WelcomeRestore from './screens/WelcomeRestore.jsx'
@@ -219,7 +218,7 @@ export default function App() {
       content = <ProgramEditor data={data} setData={setData} go={go} programId={view.programId} />
       break
     case 'history':
-      content = <History data={data} setData={setData} go={go} />
+      content = <History key={view.tab || 'list'} data={data} setData={setData} go={go} initial={view} />
       break
     case 'workout':
       content = <WorkoutDetail data={data} setData={setData} go={go} workoutId={view.workoutId} back={view.back} />
@@ -228,7 +227,7 @@ export default function App() {
       content = <Compare data={data} go={go} />
       break
     case 'recap':
-      content = <Recap data={data} go={go} initial={view} />
+      content = <History key="analysis" data={data} setData={setData} go={go} initial={{ ...view, tab: 'analysis' }} />
       break
     case 'profile':
       content = <Profile data={data} setData={setData} go={go} />
@@ -240,7 +239,7 @@ export default function App() {
       content = <Train data={data} setData={setData} go={go} />
   }
 
-  const activeTab = { program: 'programs', compare: 'programs', workout: view.back?.name === 'train' || view.back?.name === 'recap' ? 'train' : 'history', recap: 'train', settings: 'profile' }[view.name] || view.name
+  const activeTab = { program: 'programs', compare: 'programs', workout: view.back?.name === 'train' ? 'train' : 'history', recap: 'history', settings: 'profile' }[view.name] || view.name
 
   return (
     <div className="app">
