@@ -811,4 +811,5 @@ export default {
   "Questa versione non è leggibile.": "Esta versión no se puede leer.",
   "Ripristinare la versione del {0}?\n\nContiene {1}.\n\nI dati attuali di questo telefono verranno sostituiti (restano comunque tra le versioni su Drive).": "¿Restaurar la versión del {0}?\n\nContiene {1}.\n\nLos datos actuales de este teléfono se sustituirán (se quedan igualmente entre las versiones en Drive).",
   "Versione ripristinata: {0}.": "Versión restaurada: {0}.",
+  "Mail": "Email",
 }
