@@ -2,6 +2,7 @@
 // Stile: fondo bianco, accento arancio-rosa, numeri Barlow Condensed, curve morbide.
 import { tr, fmtDate, fmtNum, toW, toL, wUnit, lUnit } from './i18n.js'
 import { muscleById, exName } from './exercises.js'
+import { activeMs } from './restGaps.js'
 
 const BASE = import.meta.env.BASE_URL
 const C = {
@@ -662,7 +663,7 @@ function diary(R, rep, num) {
     R.t(R.fit(w.dayName || '', 'JX', 10, 90), M + 17, y0 + 8, { f: 'JX', s: 10 })
     R.t(R.fit(`${w.programName || ''} · ${fmtDate(d, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}`, 'J', 6.8, 90), M + 17, y0 + 11.8, { s: 6.8, c: C.muted })
     const done = w.exercises.reduce((a, e) => a + e.setsLog.filter((s) => s.done).length, 0)
-    const tags = [[tr('Durata', 'Duration'), hm((new Date(w.finishedAt || w.startedAt) - d) / 60000)], [tr('Serie', 'Sets'), String(done)]]
+    const tags = [[tr('Durata', 'Duration'), hm(activeMs(w, w.finishedAt || w.startedAt) / 60000)], [tr('Serie', 'Sets'), String(done)]]
     let tx = PW - M - 4
     for (const [k, v] of tags.reverse()) {
       R.t(v, tx, y0 + 11.5, { f: 'B', s: 11, a: 'right' })
