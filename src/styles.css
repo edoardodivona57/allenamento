@@ -1382,3 +1382,13 @@ a.btn.primary { color: #fff; }
   background: var(--accent); color: #fff; font-weight: 800; font-size: 15px; box-shadow: var(--shadow);
 }
 .rest-pill b { font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-variant-numeric: tabular-nums; line-height: 1; }
+
+/* Esercizi extra aggiunti durante l'allenamento */
+.once-badge.extra-badge { background: rgba(52, 211, 153, 0.14); color: var(--ok); }
+.dot-add {
+  display: inline-grid; place-items: center; width: 22px; height: 22px; margin: -7px 0 -7px 4px;
+  border-radius: 999px; border: 0; background: var(--surface-2); color: var(--muted);
+}
+.dot-add:active { transform: scale(0.92); }
+.add-extra { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.once-banner.extra-banner { background: color-mix(in srgb, var(--ok) 8%, transparent); border-color: color-mix(in srgb, var(--ok) 32%, transparent); }
