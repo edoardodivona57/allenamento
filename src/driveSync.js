@@ -15,6 +15,8 @@ import {
   downloadBackup,
   adoptBackup,
   startAuth,
+  listRevisions,
+  downloadRevision,
 } from './drive.js'
 import { backupPayload, isEmptyData, parseBackup, backupSummary } from './store.js'
 
@@ -32,7 +34,8 @@ export function useDriveSync(data) {
     const s = driveState()
     const { data, hash, empty } = latest.current
     // mai sovrascrivere il backup su Drive con un telefono vuoto
-    if (!s.folderId || empty || s.syncedHash === hash || s.status === 'syncing') return
+    // conflitto: aspetto la scelta della persona, non salvo da solo
+    if (!s.folderId || empty || s.syncedHash === hash || s.status === 'syncing' || s.status === 'conflict') return
     if (tokenValid()) uploadBackup(JSON.stringify(backupPayload(data)), hash)
     else if (s.status !== 'reconnect' && s.status !== 'pending') setDriveStatus({ status: 'pending' })
   }
@@ -48,7 +51,7 @@ export function useDriveSync(data) {
     const check = () => {
       const s = driveState()
       const { hash, empty } = latest.current
-      if (!s.folderId || empty || s.syncedHash === hash) return
+      if (!s.folderId || empty || s.syncedHash === hash || s.status === 'conflict') return
       if (tokenValid()) return flush()
       if (s.status === 'reconnect' || !navigator.onLine) return
       // non interrompo un allenamento in corso: salvo alla prossima apertura
@@ -83,6 +86,32 @@ export async function restoreFromDrive(data, setData, { askFirst = true } = {}) 
     alert(tr('Dati ripristinati da Google Drive: {0}.', 'Data restored from Google Drive: {0}.', [backupSummary(backup)]))
   } catch (e) {
     if (e.code === 401) return startAuth({ type: 'restore' })
+    alert(tr('Non riesco a leggere Google Drive. Controlla la connessione e riprova.', 'I can\'t read Google Drive. Check your connection and try again.'))
+  }
+}
+
+// Versioni precedenti del backup su Drive (per tornare a un momento preciso)
+export async function loadRevisions() {
+  if (!tokenValid()) return startAuth({ type: 'sync' })
+  // raggruppo per ora: ogni modifica crea una versione, ne mostro una per ora (la più recente)
+  const seen = new Set()
+  return (await listRevisions()).filter((r) => {
+    const k = r.modifiedTime.slice(0, 13)
+    if (seen.has(k)) return false
+    seen.add(k)
+    return true
+  })
+}
+export async function restoreRevision(rev, setData) {
+  try {
+    const backup = parseBackup(await downloadRevision(rev.id))
+    if (!backup) return alert(tr('Questa versione non è leggibile.', 'This version can\'t be read.'))
+    if (!confirm(tr('Ripristinare la versione del {0}?\n\nContiene {1}.\n\nI dati attuali di questo telefono verranno sostituiti (restano comunque tra le versioni su Drive).', 'Restore the version from {0}?\n\nIt contains {1}.\n\nThe current data on this phone will be replaced (they stay among the versions on Drive anyway).', [fmt(rev.modifiedTime), backupSummary(backup)]))) return
+    setDriveStatus({ force: true, syncedHash: null, status: 'pending' })
+    setData({ ...backup, settings: { ...(backup.settings || {}), welcomePending: false } })
+    alert(tr('Versione ripristinata: {0}.', 'Version restored: {0}.', [backupSummary(backup)]))
+  } catch (e) {
+    if (e.code === 401) return startAuth({ type: 'sync' })
     alert(tr('Non riesco a leggere Google Drive. Controlla la connessione e riprova.', 'I can\'t read Google Drive. Check your connection and try again.'))
   }
 }
