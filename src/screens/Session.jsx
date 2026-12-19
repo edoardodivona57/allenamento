@@ -16,34 +16,10 @@ import { suggestProgression, warmupSets, roundTo, fmtKg, kgLabel } from '../prog
 import { UnitInput } from '../components.jsx'
 import { wUnit } from '../i18n.js'
 import SessionEditSheet, { changesOf } from './SessionEditSheet.jsx'
+import { unlockRestSound, playRestSound, restSoundOn } from '../restSound.js'
 import { addSet, removeSet, dropCount, dropPct, dropWeight, doneDrops, supersetInfo, nextInSuperset, isBackoff, backoffPct, backoffReps, backoffWeight } from '../techniques.js'
 
-// Suono di fine recupero (Web Audio: va "sbloccato" da un tocco, cioè quando parte il timer)
-let audioCtx = null
-const unlockAudio = () => {
-  try {
-    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)()
-    if (audioCtx.state === 'suspended') audioCtx.resume()
-  } catch {
-    /* audio non disponibile */
-  }
-}
-const beep = () => {
-  if (!audioCtx) return
-  ;[0, 0.25, 0.5].forEach((t, i) => {
-    const o = audioCtx.createOscillator()
-    const g = audioCtx.createGain()
-    o.frequency.value = i === 2 ? 1320 : 880
-    g.gain.setValueAtTime(0.0001, audioCtx.currentTime + t)
-    g.gain.exponentialRampToValueAtTime(0.4, audioCtx.currentTime + t + 0.02)
-    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + t + 0.18)
-    o.connect(g).connect(audioCtx.destination)
-    o.start(audioCtx.currentTime + t)
-    o.stop(audioCtx.currentTime + t + 0.2)
-  })
-}
-
-function useRestTimer() {
+function useRestTimer(soundOn) {
   const [endsAt, setEndsAt] = useState(null)
   const [total, setTotal] = useState(0)
   const [now, setNow] = useState(Date.now())
@@ -53,13 +29,12 @@ function useRestTimer() {
       const n = Date.now()
       setNow(n)
       if (n >= endsAt) {
-        navigator.vibrate?.([200, 100, 200])
-        beep()
+        if (soundOn) playRestSound()
         setEndsAt(null)
       }
     }, 250)
     return () => clearInterval(t)
-  }, [endsAt])
+  }, [endsAt, soundOn])
   const left = endsAt ? Math.max(0, Math.ceil((endsAt - now) / 1000)) : 0
   return {
     left,
@@ -67,7 +42,7 @@ function useRestTimer() {
     running: !!endsAt,
     start: (sec) => {
       if (sec > 0) {
-        unlockAudio()
+        if (soundOn) unlockRestSound()
         setNow(Date.now())
         setTotal(sec)
         setEndsAt(Date.now() + sec * 1000)
@@ -491,7 +466,7 @@ export default function Session({ data, setData, go }) {
   const scroller = useRef(null)
   const [page, setPage] = useState(0)
   const [editing, setEditing] = useState(null)
-  const timer = useRestTimer()
+  const timer = useRestTimer(restSoundOn(data))
   const autoRest = data.settings?.autoRest !== false // attivo di default
   const total = w.exercises.length
   const ssInfo = supersetInfo(w.exercises)

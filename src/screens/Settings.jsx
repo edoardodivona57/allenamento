@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react'
 import { SubHeader } from '../components.jsx'
 import BackupSection from './BackupSection.jsx'
+import { restSoundOn, canVibrate, unlockRestSound, playRestSound } from '../restSound.js'
 import { LANGS, prefs, applyPrefs, tr, fmtNum, toW, toL, fmtDate, locale } from '../i18n.js'
 
 // Nome di ogni lingua nella lingua attuale (sotto al nome nella lingua stessa)
@@ -29,6 +30,8 @@ const SAMPLE = new Date(2026, 11, 16, 18, 30)
 
 export default function Settings({ data, setData, onBack }) {
   const p = prefs()
+  const soundOn = restSoundOn(data)
+  const vib = canVibrate()
   const mon = SAMPLE.toLocaleDateString(locale(), { month: 'short' }).replace('.', '')
   return (
     <>
@@ -112,6 +115,48 @@ export default function Settings({ data, setData, onBack }) {
           </div>
         </div>
       </div>
+
+      <h2 className="section-title">{tr('Allenamento', 'Workout')}</h2>
+      <div className="card settings-card">
+        <div className="settings-row static">
+          <span className="settings-text">
+            <strong>{tr('Avviso a fine recupero', 'End of rest alert')}</strong>
+            <span className="muted small">
+              {vib
+                ? tr('Suono e vibrazione quando finisce il timer', 'Sound and vibration when the timer ends')
+                : tr('Suono quando finisce il timer', 'Sound when the timer ends')}
+            </span>
+          </span>
+          <button
+            className={`switch ${soundOn ? 'on' : ''}`}
+            onClick={() => setData((d) => ({ ...d, settings: { ...(d.settings || {}), restSound: !restSoundOn(d) } }))}
+            role="switch"
+            aria-checked={soundOn}
+            aria-label={tr('Avviso a fine recupero', 'End of rest alert')}
+          >
+            <span />
+          </button>
+        </div>
+        {soundOn && (
+          <button
+            className="btn small settings-test"
+            onClick={() => {
+              unlockRestSound()
+              playRestSound()
+            }}
+          >
+            {tr('Prova il suono', 'Test the sound')}
+          </button>
+        )}
+      </div>
+      {!vib && (
+        <p className="muted small note">
+          {tr(
+            "Su iPhone l'avviso è solo sonoro: le app web non possono far vibrare il telefono. Il suono non si sente se il tasto silenzioso è attivo o se lo schermo è bloccato.",
+            "On iPhone the alert is sound only: web apps can't make the phone vibrate. You won't hear it if the silent switch is on or the screen is locked."
+          )}
+        </p>
+      )}
 
       <div className="settings-backup">
         <BackupSection data={data} setData={setData} />

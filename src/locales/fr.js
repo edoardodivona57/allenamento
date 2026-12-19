@@ -807,4 +807,9 @@ export default {
   "Mail": "E-mail",
   "Rimuovi": "Retirer",
   "Rimuovere la condivisione con {0}? Non potrà più scaricare la scheda (quella già aggiunta nella sua app resta).": "Retirer le partage avec {0} ? Il ne pourra plus télécharger le programme (la copie déjà ajoutée dans son app reste).",
+  "Avviso a fine recupero": "Alerte de fin de récupération",
+  "Suono e vibrazione quando finisce il timer": "Son et vibration à la fin du minuteur",
+  "Suono quando finisce il timer": "Son à la fin du minuteur",
+  "Prova il suono": "Tester le son",
+  "Su iPhone l'avviso è solo sonoro: le app web non possono far vibrare il telefono. Il suono non si sente se il tasto silenzioso è attivo o se lo schermo è bloccato.": "Sur iPhone, l’alerte est uniquement sonore : les applis web ne peuvent pas faire vibrer le téléphone. Le son ne s’entend pas si le mode silencieux est activé ou si l’écran est verrouillé.",
 }
