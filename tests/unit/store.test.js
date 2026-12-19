@@ -113,8 +113,8 @@ describe('chiusura automatica', () => {
 
 describe('backup', () => {
   it('legge un backup valido, anche con BOM e campi mancanti', () => {
-    const b = parseBackup('\uFEFF' + JSON.stringify({ programs: [], history: [{ id: 'x' }] }))
-    expect(b).toMatchObject({ programs: [], history: [{ id: 'x' }], active: null, profile: {}, measurements: [], settings: {} })
+    const b = parseBackup('\uFEFF' + JSON.stringify({ programs: [], history: [{ id: 'x', startedAt: '2026-01-01T10:00:00Z' }] }))
+    expect(b).toMatchObject({ programs: [], history: [{ id: 'x', exercises: [] }], active: null, profile: {}, measurements: [], settings: {} })
   })
 
   it('rifiuta file che non sono backup', () => {

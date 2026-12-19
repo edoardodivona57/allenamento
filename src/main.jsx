@@ -26,11 +26,13 @@ document.addEventListener('touchend', (e) => { if (e.touches.length === 0) reset
 // Prima carico la lingua scelta, poi l'app (alcuni testi sono calcolati quando i moduli vengono caricati)
 loadLocale()
   .catch(() => {})
-  .then(() => import('./App.jsx'))
-  .then(({ default: App }) => {
+  .then(() => Promise.all([import('./App.jsx'), import('./ErrorBoundary.jsx')]))
+  .then(([{ default: App }, { default: ErrorBoundary }]) => {
     createRoot(document.getElementById('root')).render(
       <StrictMode>
-        <App />
+        <ErrorBoundary>
+          <App />
+        </ErrorBoundary>
       </StrictMode>
     )
   })

@@ -1,5 +1,5 @@
 import { tr, locale, fmtDate } from './i18n.js'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { saveSnapshot, requestPersistence } from './autoBackup.js'
 import { initialSetsLog } from './techniques.js'
 import { activeMs } from './restGaps.js'
@@ -55,16 +55,64 @@ const sampleProgram = () => ({
 // welcomePending: al primo avvio su questo dispositivo/icona propongo di ripristinare un backup
 const initial = () => ({ programs: [sampleProgram()], history: [], active: null, profile: {}, measurements: [], settings: { welcomePending: true } })
 
+// Ripara dati incompleti (backup di versioni vecchie, file modificati a mano, salvataggi interrotti):
+// un solo allenamento senza serie bastava a lasciare bianca la schermata a ogni apertura.
+// Toglie solo ciò che non è un oggetto; il resto viene completato con valori vuoti.
+const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v)
+const arr = (v) => (Array.isArray(v) ? v : [])
+const text = (v) => (typeof v === 'string' ? v : v == null ? '' : String(v))
+const fixSet = (s) => ({ weight: '', reps: '', done: false, ...s, ...(s.drops !== undefined ? { drops: arr(s.drops).filter(isObj) } : {}) })
+const fixExercise = (e) => ({ ...e, name: text(e.name), setsLog: arr(e.setsLog).filter(isObj).map(fixSet) })
+export function repairWorkout(w) {
+  if (!isObj(w)) return null
+  const startedAt = w.startedAt || w.finishedAt || null
+  return { ...w, startedAt, programName: text(w.programName), dayName: text(w.dayName), exercises: arr(w.exercises).filter(isObj).map(fixExercise) }
+}
+const fixProgram = (p) => ({
+  ...p,
+  id: p.id || uid(),
+  name: text(p.name),
+  days: arr(p.days).filter(isObj).map((d) => ({ ...d, id: d.id || uid(), name: text(d.name), exercises: arr(d.exercises).filter(isObj).map((e) => ({ ...e, id: e.id || uid(), name: text(e.name) })) })),
+})
+export function repairData(d) {
+  return {
+    ...d,
+    programs: arr(d.programs).filter(isObj).map(fixProgram),
+    history: arr(d.history).map(repairWorkout).filter((w) => w && w.startedAt), // senza nessuna data non è mostrabile
+    active: repairWorkout(d.active),
+    profile: isObj(d.profile) ? d.profile : {},
+    measurements: arr(d.measurements).filter(isObj),
+    settings: isObj(d.settings) ? d.settings : {},
+  }
+}
+
 function load() {
   try {
     const raw = localStorage.getItem(KEY)
     if (!raw) return initial()
     const data = JSON.parse(raw)
-    return { programs: [], history: [], active: null, profile: {}, measurements: [], ...data }
+    if (!isObj(data)) return initial()
+    return repairData(data)
   } catch {
     return initial()
   }
 }
+
+// Salvataggio sul telefono. Se la memoria è piena l'errore non deve bloccare l'app: lo segnalo.
+const saveListeners = new Set()
+let saveFailed = false
+function persist(data) {
+  let ok = true
+  try {
+    localStorage.setItem(KEY, JSON.stringify(data))
+  } catch {
+    ok = false
+  }
+  if (ok === !saveFailed) return
+  saveFailed = !ok
+  saveListeners.forEach((l) => l())
+}
+export const useSaveFailed = () => useSyncExternalStore((l) => (saveListeners.add(l), () => saveListeners.delete(l)), () => saveFailed)
 
 export function useData() {
   const [data, setRaw] = useState(load)
@@ -75,9 +123,7 @@ export function useData() {
     const active = syncActive(n.active, n.programs)
     return active === n.active ? n : { ...n, active }
   }), [])
-  useEffect(() => {
-    localStorage.setItem(KEY, JSON.stringify(data))
-  }, [data])
+  useEffect(() => persist(data), [data])
   useEffect(requestPersistence, [])
   // Copia automatica interna: sovrascritta a ogni modifica, dopo 2 s di calma
   useEffect(() => {
@@ -378,14 +424,8 @@ export function parseBackup(text) {
     return null
   }
   if (!obj || typeof obj !== 'object' || !Array.isArray(obj.programs)) return null
-  return {
-    programs: obj.programs,
-    history: Array.isArray(obj.history) ? obj.history : [],
-    active: obj.active ?? null,
-    profile: obj.profile && typeof obj.profile === 'object' ? obj.profile : {},
-    measurements: Array.isArray(obj.measurements) ? obj.measurements : [],
-    settings: obj.settings && typeof obj.settings === 'object' ? obj.settings : {},
-  }
+  const { programs, history, active, profile, measurements, settings } = repairData(obj)
+  return { programs, history, active, profile, measurements, settings }
 }
 
 export function backupSummary(b) {

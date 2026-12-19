@@ -1,7 +1,8 @@
 import { tr } from './i18n.js'
 import { TrainIcon, ProgramsIcon, HistoryIcon, ProfileIcon } from './tabIcons.jsx'
 import { useEffect, useState } from 'react'
-import { useData, autoBackupOn, autoCloseIfIdle, dataSignature, hasUserData, exportBackup } from './store.js'
+import ErrorBoundary from './ErrorBoundary.jsx'
+import { useData, useSaveFailed, autoBackupOn, autoCloseIfIdle, dataSignature, hasUserData, exportBackup } from './store.js'
 import Train from './screens/Train.jsx'
 import Programs from './screens/Programs.jsx'
 import ProgramEditor from './screens/ProgramEditor.jsx'
@@ -30,6 +31,7 @@ const TABS = [
 
 export default function App() {
   const [data, setData] = useData()
+  const saveFailed = useSaveFailed()
   useRestTimerTicker({ soundOn: restSoundOn(data), loud: restSoundLoud(data), active: !!data.active, push: restPushOn(data) })
   const rest = useRestTimer()
   // view: { name, ...params }
@@ -218,11 +220,24 @@ export default function App() {
     setView({ name, ...params })
     window.scrollTo(0, 0)
   }
+  // Una schermata in errore non blocca il resto: cambiando schermata la rete di sicurezza si azzera
+  const boundaryKey = JSON.stringify(view)
+  const saveBar = saveFailed && (
+    <div className="update-bar save-error" role="alert">
+      <span className="small">
+        <strong>{tr('Memoria del telefono piena.', 'Phone storage is full.')}</strong>{' '}
+        {tr('Le ultime modifiche non sono salvate: libera spazio o togli la foto del profilo.', 'Your latest changes aren\'t saved: free up space or remove the profile photo.')}
+      </span>
+    </div>
+  )
 
   if (view.name === 'session' && data.active) {
     return (
       <>
-        <Session data={data} setData={setData} go={go} />
+        <ErrorBoundary key={boundaryKey} onHome={() => go('train')}>
+          <Session data={data} setData={setData} go={go} />
+        </ErrorBoundary>
+        {saveBar}
         {importSheet}
         {toast}
         {updateBar}
@@ -265,7 +280,9 @@ export default function App() {
 
   return (
     <div className="app">
-      <main className="content">{content}</main>
+      <main className="content">
+        <ErrorBoundary key={boundaryKey} onHome={() => go('train')}>{content}</ErrorBoundary>
+      </main>
       <nav className="tabbar">
         {TABS.map((t) => (
           <button key={t.id} className={activeTab === t.id ? 'tab active' : 'tab'} onClick={() => go(t.id)}>
@@ -284,6 +301,7 @@ export default function App() {
       {importSheet}
       {toast}
       {updateBar || driveBar}
+      {saveBar}
       {welcome}
       {backupToast}
     </div>

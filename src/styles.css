@@ -1392,3 +1392,10 @@ a.btn.primary { color: #fff; }
 .dot-add:active { transform: scale(0.92); }
 .add-extra { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .once-banner.extra-banner { background: color-mix(in srgb, var(--ok) 8%, transparent); border-color: color-mix(in srgb, var(--ok) 32%, transparent); }
+
+/* Rete di sicurezza: schermata andata in errore */
+.error-screen { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; padding: 20px; border-radius: var(--r-sm); background: var(--surface); }
+.error-screen p { margin: 0; line-height: 1.45; }
+.error-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.error-detail { overflow-wrap: anywhere; opacity: 0.7; }
+.save-error { top: auto; bottom: calc(var(--safe-bottom, 0px) + 90px); border-color: #f5b83d; }
