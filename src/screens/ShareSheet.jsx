@@ -27,7 +27,25 @@ const readPrivate = () => {
 }
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-export default function ShareSheet({ program, onClose }) {
+// Testo della mail che Google manda all'atleta (Google aggiunge intestazione e riquadro del file)
+function inviteText(program, coach, url) {
+  const detail = [
+    program.meso?.weeks ? tr('mesociclo di {0} settimane', '{0}-week mesocycle', [program.meso.weeks]) + (program.meso.deload ? tr(' con scarico finale', ' with a final deload', []) : '') : '',
+    program.days.length === 1 ? tr('1 giorno', '1 day') : tr('{0} giorni', '{0} days', [program.days.length]),
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  const intro = coach
+    ? tr('{0} ti ha preparato il programma di allenamento "{1}" ({2}).', '{0} has prepared the training program "{1}" for you ({2}).', [coach, program.name, detail])
+    : tr('Ecco il tuo programma di allenamento "{0}" ({1}).', 'Here is your training program "{0}" ({1}).', [program.name, detail])
+  return [
+    intro,
+    tr('Aprilo con Gym Bro: {0}', 'Open it with Gym Bro: {0}', [url]),
+    tr('Al primo accesso entra con questo account Google e approva la scheda: serve una volta sola. Quando il programma viene aggiornato, riapri lo stesso link.', 'The first time, sign in with this Google account and approve the program: you only need to do it once. When the program is updated, open the same link again.'),
+  ].join('\n\n')
+}
+
+export default function ShareSheet({ program, coachName = '', onClose }) {
   const ds = useDrive()
   const useShort = driveAvailable() && !!ds.folderId
   const [longUrl, setLongUrl] = useState('')
@@ -73,9 +91,8 @@ export default function ShareSheet({ program, onClose }) {
     try {
       const fileId = await sharePrivately({
         text,
-        name: file.name.replace(/\.json$/, ` – ${to}.json`),
+        name: file.name.replace(/\.json$/, ' – Gym Bro.json'),
         email: to,
-        message: (id) => tr('Ti ho condiviso la scheda "{0}". Aprila con Gym Bro: {1}', 'I\'ve shared the program "{0}" with you. Open it with Gym Bro: {1}', [program.name, privateUrl(id)]),
       })
       saveShares([...shares, { email: to, fileId, hash: hashOf(text), at: new Date().toISOString() }])
       setPriv({ state: 'done', email: to, url: privateUrl(fileId) })
@@ -108,10 +125,14 @@ export default function ShareSheet({ program, onClose }) {
     }
     setBusyEmail('')
   }
+  // Invito completo (testo professionale + link cliccabile), da mandare per mail o con un'altra app
+  const invite = (url) => inviteText(program, coachName.trim(), url)
+  const subject = tr('Il tuo programma "{0}" su Gym Bro', 'Your program "{0}" on Gym Bro', [program.name])
+  const mailHref = (email, url) => `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(invite(url))}`
   const sendLink = async (url) => {
     if (navigator.share) {
       try {
-        await navigator.share({ title: program.name, text, url })
+        await navigator.share({ title: subject, text: invite(url) })
         return
       } catch (e) {
         if (e.name === 'AbortError') return
@@ -246,20 +267,21 @@ export default function ShareSheet({ program, onClose }) {
                     <input type="email" inputMode="email" autoComplete="off" autoCapitalize="off" value={email} placeholder="nome@gmail.com" onChange={(e) => setEmail(e.target.value)} />
                   </label>
                   <button className="btn primary wide" disabled={priv.state === 'working' || !email.trim()} onClick={shareTo}>
-                    <Mail size={17} strokeWidth={2.2} aria-hidden /> {priv.state === 'working' ? tr('Condivido…', 'Sharing…') : tr('Condividi in privato', 'Share privately')}
+                    <UserCheck size={17} strokeWidth={2.2} aria-hidden /> {priv.state === 'working' ? tr('Condivido…', 'Sharing…') : tr('Condividi in privato', 'Share privately')}
                   </button>
                   {priv.state === 'done' && (
                     <div className="card hint-card">
                       <strong>
                         <Check size={16} strokeWidth={2.6} aria-hidden /> {tr('Condivisa con {0}', 'Shared with {0}', [priv.email])}
                       </strong>
-                      <span className="small">{tr('Google gli manda una mail con il link. Puoi mandarglielo anche tu: lo apre con Gym Bro e approva la scheda una sola volta.', 'Google emails them the link. You can send it yourself too: they open it with Gym Bro and approve the program just once.')}</span>
+                      <span className="small">{tr('Ora mandagli l\'invito: contiene il link a Gym Bro, lo apre e approva la scheda una sola volta.', 'Now send them the invite: it contains the Gym Bro link, they open it and approve the program just once.')}</span>
+                      {!coachName.trim() && <span className="muted small">{tr('Scrivi il tuo nome nel Profilo: compare nell\'invito come autore del programma.', 'Add your name in Profile: it appears in the invite as the author of the program.')}</span>}
                       <div className="row">
+                        <a className="btn small primary" href={mailHref(priv.email, priv.url)}>
+                          <Mail size={15} strokeWidth={2.2} aria-hidden /> {tr('Invia per mail', 'Send by email')}
+                        </a>
                         <button className="btn small" onClick={() => sendLink(priv.url)}>
-                          <Share size={15} strokeWidth={2.2} aria-hidden /> {tr('Manda il link', 'Send the link')}
-                        </button>
-                        <button className="btn small" onClick={() => copyText(priv.url)}>
-                          {tr('Copia link', 'Copy link')}
+                          <Share size={15} strokeWidth={2.2} aria-hidden /> {tr('Altre app', 'Other apps')}
                         </button>
                       </div>
                     </div>
@@ -290,9 +312,9 @@ export default function ShareSheet({ program, onClose }) {
                                 <RefreshCw size={14} strokeWidth={2.2} aria-hidden /> {tr('Aggiorna', 'Update')}
                               </button>
                             ) : (
-                              <button className="btn small" disabled={busyEmail === sh.email} onClick={() => sendLink(privateUrl(sh.fileId))}>
-                                <Share size={14} strokeWidth={2.2} aria-hidden /> {tr('Link', 'Link')}
-                              </button>
+                              <a className="btn small" href={mailHref(sh.email, privateUrl(sh.fileId))}>
+                                <Mail size={14} strokeWidth={2.2} aria-hidden /> {tr('Invito', 'Invite')}
+                              </a>
                             )}
                             <button className="btn small" disabled={busyEmail === sh.email} onClick={() => unshare(sh)}>
                               {tr('Togli', 'Remove')}

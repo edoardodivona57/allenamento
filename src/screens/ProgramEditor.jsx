@@ -618,7 +618,7 @@ export default function ProgramEditor({ data, setData, go, programId }) {
           </button>
         }
       />
-      {sharing && <ShareSheet program={program} onClose={() => setSharing(false)} />}
+      {sharing && <ShareSheet program={program} coachName={data.profile?.name || ''} onClose={() => setSharing(false)} />}
 
       <label className="day-name-field">
         <input

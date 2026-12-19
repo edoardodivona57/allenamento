@@ -300,12 +300,13 @@ function multipart(meta, text) {
   }
 }
 
-// Crea il file e lo condivide con l'email; Google manda all'atleta una mail con il messaggio (che contiene il link di Gym Bro)
-export async function sharePrivately({ text, name, email, message }) {
+// Crea il file e lo condivide con l'email. Niente mail automatica di Google (lì il link non è cliccabile):
+// l'invito con il link di Gym Bro lo manda l'allenatore dalla sua app di posta o di messaggi.
+export async function sharePrivately({ text, name, email }) {
   if (!state.folderId) throw Object.assign(new Error('noDrive'), { code: 'noDrive' })
   const f = await api('files?uploadType=multipart&fields=id', { method: 'POST', upload: true, ...multipart({ name, parents: [state.folderId], mimeType: 'application/json' }, text) })
   try {
-    await api(`files/${f.id}/permissions?${new URLSearchParams({ sendNotificationEmail: 'true', emailMessage: message(f.id) })}`, {
+    await api(`files/${f.id}/permissions?${new URLSearchParams({ sendNotificationEmail: 'false' })}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ role: 'reader', type: 'user', emailAddress: email }),
