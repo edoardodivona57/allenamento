@@ -812,4 +812,6 @@ export default {
   "Ripristinare la versione del {0}?\n\nContiene {1}.\n\nI dati attuali di questo telefono verranno sostituiti (restano comunque tra le versioni su Drive).": "¿Restaurar la versión del {0}?\n\nContiene {1}.\n\nLos datos actuales de este teléfono se sustituirán (se quedan igualmente entre las versiones en Drive).",
   "Versione ripristinata: {0}.": "Versión restaurada: {0}.",
   "Mail": "Email",
+  "Rimuovi": "Quitar",
+  "Rimuovere la condivisione con {0}? Non potrà più scaricare la scheda (quella già aggiunta nella sua app resta).": "¿Quitar el uso compartido con {0}? Ya no podrá descargar el programa (la copia ya añadida en su app se queda).",
 }

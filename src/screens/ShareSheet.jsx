@@ -121,7 +121,7 @@ export default function ShareSheet({ program, coachName = '', onClose }) {
     return false
   }
   const unshare = async (sh) => {
-    if (!confirm(tr('Togliere la scheda a {0}? Non potrà più scaricarla (quella già aggiunta nella sua app resta).', 'Remove the program from {0}? They won\'t be able to download it anymore (the copy already in their app stays).', [sh.email]))) return
+    if (!confirm(tr('Rimuovere la condivisione con {0}? Non potrà più scaricare la scheda (quella già aggiunta nella sua app resta).', 'Remove the program from {0}? They won\'t be able to download it anymore (the copy already in their app stays).', [sh.email]))) return
     setBusyEmail(sh.email)
     try {
       await deleteSharedFile(sh.fileId)
@@ -325,7 +325,7 @@ export default function ShareSheet({ program, coachName = '', onClose }) {
                               <Share size={14} strokeWidth={2.2} aria-hidden /> {tr('Altre app', 'Other apps')}
                             </button>
                             <button className="btn small" disabled={busyEmail === sh.email} onClick={() => unshare(sh)}>
-                              {tr('Togli', 'Remove')}
+                              {tr('Rimuovi', 'Remove')}
                             </button>
                           </div>
                         ))}
