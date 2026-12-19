@@ -26,7 +26,8 @@ const weekStart = (iso) => {
 }
 // Asse del tonnellaggio: tonnellate in kg, migliaia di libbre in lb
 const tonsLabel = (kg) => (isLb() ? `${Math.round(toW(kg) / 100) / 10}k` : `${Math.round(kg / 100) / 10}t`)
-const WORK_SECONDS_PER_SET = 40 // stima del tempo di esecuzione di una serie
+const SECONDS_PER_REP = 2 // stima del tempo di esecuzione di una ripetizione
+const FALLBACK_REPS = 10 // reps non numeriche ("max"): ne conto 10
 const DROP_SECONDS = 25 // scarico del peso + ripetizioni di un drop
 
 export function analyzePlan(program) {
@@ -68,8 +69,10 @@ export function analyzePlan(program) {
         tech.topSets += mult
         tech.backoffSets += (base - 1) * mult
       }
-      seconds += base * WORK_SECONDS_PER_SET + nDrops * DROP_SECONDS + Math.max(0, base - 1) * rest
       const boReps = isBackoff(ex) ? repsValue(backoffReps(ex)) : null
+      const r1 = reps || FALLBACK_REPS
+      const setReps = boReps && base > 1 ? r1 + (base - 1) * boReps : base * r1
+      seconds += setReps * SECONDS_PER_REP + nDrops * DROP_SECONDS + Math.max(0, base - 1) * rest
       if (reps) weeklyReps += (boReps && base > 1 ? reps + (base - 1) * boReps : base * reps) * mult
       if (rest) {
         restSum += rest * base

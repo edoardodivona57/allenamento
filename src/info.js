@@ -36,7 +36,7 @@ export const INFO = {
   duration: {
     title: tr('Durata della seduta', 'Session length'),
     what: tr('Una stima di quanto dura in media una seduta.', 'An estimate of how long a session lasts on average.'),
-    how: tr('Per ogni serie conto circa 40 secondi di lavoro, più il recupero impostato tra le serie. Non include riscaldamento e cambi di esercizio. Ogni drop aggiunge circa 25 secondi. In superset non c\'è recupero tra gli esercizi del giro: conta solo quello dopo l\'ultimo.', 'For each set I count about 40 seconds of work, plus the rest set between sets. It doesn\'t include warm-up and changing exercises. Each drop adds about 25 seconds. In a superset there\'s no rest between the exercises of the round: only the rest after the last one counts.'),
+    how: tr('Conto 2 secondi per ogni ripetizione (serie × reps × 2 s), più il recupero impostato tra le serie. Se le reps non sono un numero (per esempio "max") ne conto 10. Non include riscaldamento e cambi di esercizio. Ogni drop aggiunge circa 25 secondi. In superset non c\'è recupero tra gli esercizi del giro: conta solo quello dopo l\'ultimo.', 'I count 2 seconds per rep (sets × reps × 2 s), plus the rest set between sets. If the reps aren\'t a number (for example "max") I count 10. It doesn\'t include warm-up and changing exercises. Each drop adds about 25 seconds. In a superset there\'s no rest between the exercises of the round: only the rest after the last one counts.'),
     read: tr('È una stima: usala per capire se la seduta sta nel tempo che hai a disposizione.', 'It\'s an estimate: use it to see whether the session fits the time you have.'),
   },
   rirTarget: {
@@ -72,7 +72,7 @@ export const INFO = {
   distribution: {
     title: tr('Distribuzione per seduta', 'Distribution per session'),
     what: tr('Quante serie e quanto tempo richiede ogni giorno del programma.', 'How many sets and how much time each day of the program takes.'),
-    how: tr('Somma delle serie di ogni giorno e durata stimata (40 s per serie + recuperi). I drop contano mezza serie e circa 25 s ciascuno; in superset il recupero conta solo dopo l\'ultimo esercizio del giro.', 'Sum of the sets of each day and estimated length (40 s per set + rest). Drops count as half a set and about 25 s each; in supersets rest only counts after the last exercise of the round.'),
+    how: tr('Somma delle serie di ogni giorno e durata stimata (2 s per ripetizione + recuperi). I drop contano mezza serie e circa 25 s ciascuno; in superset il recupero conta solo dopo l\'ultimo esercizio del giro.', 'Sum of the sets of each day and estimated length (2 s per rep + rest). Drops count as half a set and about 25 s each; in supersets rest only counts after the last exercise of the round.'),
     read: tr('Serve a vedere se un giorno è molto più pesante degli altri. Nel dettaglio di un muscolo trovi anche le serie massime in una seduta: oltre circa 10 serie per lo stesso muscolo nella stessa seduta, conviene spezzarle su più giorni.', 'It shows whether one day is much heavier than the others. In a muscle\'s detail you also find the maximum sets in one session: beyond about 10 sets for the same muscle in the same session, it\'s better to split them over more days.'),
   },
   sessions: {
