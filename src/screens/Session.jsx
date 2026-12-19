@@ -16,10 +16,10 @@ import { suggestProgression, warmupSets, roundTo, fmtKg, kgLabel } from '../prog
 import { UnitInput } from '../components.jsx'
 import { wUnit } from '../i18n.js'
 import SessionEditSheet, { changesOf } from './SessionEditSheet.jsx'
-import { unlockRestSound, playRestSound, restSoundOn } from '../restSound.js'
+import { unlockRestSound, playRestSound, restSoundOn, restSoundLoud } from '../restSound.js'
 import { addSet, removeSet, dropCount, dropPct, dropWeight, doneDrops, supersetInfo, nextInSuperset, isBackoff, backoffPct, backoffReps, backoffWeight } from '../techniques.js'
 
-function useRestTimer(soundOn) {
+function useRestTimer(soundOn, loud) {
   const [endsAt, setEndsAt] = useState(null)
   const [total, setTotal] = useState(0)
   const [now, setNow] = useState(Date.now())
@@ -29,12 +29,12 @@ function useRestTimer(soundOn) {
       const n = Date.now()
       setNow(n)
       if (n >= endsAt) {
-        if (soundOn) playRestSound()
+        if (soundOn) playRestSound(loud)
         setEndsAt(null)
       }
     }, 250)
     return () => clearInterval(t)
-  }, [endsAt, soundOn])
+  }, [endsAt, soundOn, loud])
   const left = endsAt ? Math.max(0, Math.ceil((endsAt - now) / 1000)) : 0
   return {
     left,
@@ -466,7 +466,7 @@ export default function Session({ data, setData, go }) {
   const scroller = useRef(null)
   const [page, setPage] = useState(0)
   const [editing, setEditing] = useState(null)
-  const timer = useRestTimer(restSoundOn(data))
+  const timer = useRestTimer(restSoundOn(data), restSoundLoud(data))
   const autoRest = data.settings?.autoRest !== false // attivo di default
   const total = w.exercises.length
   const ssInfo = supersetInfo(w.exercises)

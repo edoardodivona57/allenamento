@@ -819,4 +819,7 @@ export default {
   "Suono quando finisce il timer": "Sonido al terminar el temporizador",
   "Prova il suono": "Probar el sonido",
   "Su iPhone l'avviso è solo sonoro: le app web non possono far vibrare il telefono. Il suono non si sente se il tasto silenzioso è attivo o se lo schermo è bloccato.": "En iPhone el aviso es solo sonoro: las apps web no pueden hacer vibrar el teléfono. El sonido no se oye si el modo silencio está activado o la pantalla está bloqueada.",
+  "Anche in silenzioso": "También en silencio",
+  "Suona anche con il tasto silenzioso attivo. La musica di altre app può fermarsi un attimo.": "Suena aunque el modo silencio esté activado. La música de otras apps puede pausarse un momento.",
+  "Su iPhone l'avviso è solo sonoro: le app web non possono far vibrare il telefono. A schermo bloccato il suono non si sente.": "En iPhone el aviso es solo sonoro: las apps web no pueden hacer vibrar el teléfono. Con la pantalla bloqueada no se oye.",
 }

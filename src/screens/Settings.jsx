@@ -1,7 +1,7 @@
 import { Check } from 'lucide-react'
 import { SubHeader } from '../components.jsx'
 import BackupSection from './BackupSection.jsx'
-import { restSoundOn, canVibrate, unlockRestSound, playRestSound } from '../restSound.js'
+import { restSoundOn, restSoundLoud, hasAudioSession, canVibrate, unlockRestSound, playRestSound } from '../restSound.js'
 import { LANGS, prefs, applyPrefs, tr, fmtNum, toW, toL, fmtDate, locale } from '../i18n.js'
 
 // Nome di ogni lingua nella lingua attuale (sotto al nome nella lingua stessa)
@@ -32,6 +32,7 @@ export default function Settings({ data, setData, onBack }) {
   const p = prefs()
   const soundOn = restSoundOn(data)
   const vib = canVibrate()
+  const loud = restSoundLoud(data)
   const mon = SAMPLE.toLocaleDateString(locale(), { month: 'short' }).replace('.', '')
   return (
     <>
@@ -137,12 +138,31 @@ export default function Settings({ data, setData, onBack }) {
             <span />
           </button>
         </div>
+        {soundOn && hasAudioSession() && (
+          <div className="settings-row static">
+            <span className="settings-text">
+              <strong>{tr('Anche in silenzioso', 'Even when silenced')}</strong>
+              <span className="muted small">
+                {tr('Suona anche con il tasto silenzioso attivo. La musica di altre app può fermarsi un attimo.', 'Plays even with the silent switch on. Music from other apps may pause briefly.')}
+              </span>
+            </span>
+            <button
+              className={`switch ${loud ? 'on' : ''}`}
+              onClick={() => setData((d) => ({ ...d, settings: { ...(d.settings || {}), restSoundSilent: !restSoundLoud(d) } }))}
+              role="switch"
+              aria-checked={loud}
+              aria-label={tr('Anche in silenzioso', 'Even when silenced')}
+            >
+              <span />
+            </button>
+          </div>
+        )}
         {soundOn && (
           <button
             className="btn small settings-test"
             onClick={() => {
               unlockRestSound()
-              playRestSound()
+              playRestSound(loud)
             }}
           >
             {tr('Prova il suono', 'Test the sound')}
@@ -152,8 +172,12 @@ export default function Settings({ data, setData, onBack }) {
       {!vib && (
         <p className="muted small note">
           {tr(
-            "Su iPhone l'avviso è solo sonoro: le app web non possono far vibrare il telefono. Il suono non si sente se il tasto silenzioso è attivo o se lo schermo è bloccato.",
-            "On iPhone the alert is sound only: web apps can't make the phone vibrate. You won't hear it if the silent switch is on or the screen is locked."
+            hasAudioSession()
+              ? "Su iPhone l'avviso è solo sonoro: le app web non possono far vibrare il telefono. A schermo bloccato il suono non si sente."
+              : "Su iPhone l'avviso è solo sonoro: le app web non possono far vibrare il telefono. Il suono non si sente se il tasto silenzioso è attivo o se lo schermo è bloccato.",
+            hasAudioSession()
+              ? "On iPhone the alert is sound only: web apps can't make the phone vibrate. You won't hear it while the screen is locked."
+              : "On iPhone the alert is sound only: web apps can't make the phone vibrate. You won't hear it if the silent switch is on or the screen is locked."
           )}
         </p>
       )}

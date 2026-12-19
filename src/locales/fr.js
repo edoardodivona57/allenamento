@@ -812,4 +812,7 @@ export default {
   "Suono quando finisce il timer": "Son à la fin du minuteur",
   "Prova il suono": "Tester le son",
   "Su iPhone l'avviso è solo sonoro: le app web non possono far vibrare il telefono. Il suono non si sente se il tasto silenzioso è attivo o se lo schermo è bloccato.": "Sur iPhone, l’alerte est uniquement sonore : les applis web ne peuvent pas faire vibrer le téléphone. Le son ne s’entend pas si le mode silencieux est activé ou si l’écran est verrouillé.",
+  "Anche in silenzioso": "Même en mode silencieux",
+  "Suona anche con il tasto silenzioso attivo. La musica di altre app può fermarsi un attimo.": "Sonne même si le mode silencieux est activé. La musique d’autres applis peut s’interrompre un instant.",
+  "Su iPhone l'avviso è solo sonoro: le app web non possono far vibrare il telefono. A schermo bloccato il suono non si sente.": "Sur iPhone, l’alerte est uniquement sonore : les applis web ne peuvent pas faire vibrer le téléphone. Écran verrouillé, le son ne s’entend pas.",
 }
