@@ -3,12 +3,14 @@
 import { exName, musclesOf } from './exercises.js'
 import { groupsOf, doneDrops } from './techniques.js'
 import { recap, weekStart, addDays, dayStart } from './recap.js'
+import { activeMs, cappedRest } from './restGaps.js'
 
 const DAY = 86400000
 const num = (v) => (v === '' || v == null || isNaN(Number(v)) ? null : Number(v))
 const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null)
 const epley = (w, r) => w * (1 + r / 30)
-const minutes = (w) => Math.max(0, (new Date(w.finishedAt || w.lastActivityAt || w.startedAt) - new Date(w.startedAt)) / 60000)
+// Durata senza le pause dimenticate (oltre il doppio del recupero valgono il recupero massimo del programma)
+const minutes = (w) => activeMs(w, w.finishedAt || w.lastActivityAt || w.startedAt) / 60000
 
 // Periodi rapidi del foglio di esportazione: { from, to } con to escluso (fine del giorno di oggi)
 export function presetRange(id, history, now = new Date()) {
@@ -52,7 +54,8 @@ const ends = (vals) => {
 }
 
 // Pause reali tra le serie dello stesso esercizio (dall'orario di spunta). Dopo un drop set la pausa parte dall'ultimo drop.
-// Contano le pause tra 10 secondi e 10 minuti (oltre è una sosta, non un recupero).
+// Una pausa oltre il doppio del recupero previsto (timer dimenticato) vale il recupero previsto.
+// Senza recupero nel programma contano le pause tra 10 secondi e 10 minuti (oltre è una sosta).
 function restsOf(w) {
   const out = []
   const inSuperset = new Set()
@@ -61,8 +64,9 @@ function restsOf(w) {
     const sets = e.setsLog.filter((s) => s.done && s.doneAt).map((s) => ({ start: new Date(s.doneAt), end: new Date(doneDrops(s).map((d) => d.doneAt).filter(Boolean).sort().pop() || s.doneAt) }))
     sets.sort((a, b) => a.start - b.start)
     for (let i = 1; i < sets.length; i++) {
-      const sec = (sets[i].start - sets[i - 1].end) / 1000
-      if (sec >= 10 && sec <= 600) out.push({ name: e.name.trim(), sec, planned: num(e.rest), superset: inSuperset.has(e) })
+      const planned = num(e.rest)
+      const sec = cappedRest((sets[i].start - sets[i - 1].end) / 1000, planned)
+      if (sec >= 10 && (planned > 0 || sec <= 600)) out.push({ name: e.name.trim(), sec, planned, superset: inSuperset.has(e) })
     }
   }
   return out

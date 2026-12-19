@@ -7,7 +7,7 @@ import { SubHeader } from '../components.jsx'
 import { changesOf } from './SessionEditSheet.jsx'
 import { FbIcon } from '../icons.jsx'
 import { supersetInfo, doneDrops } from '../techniques.js'
-import { WEIGHT_FEEDBACK, EXERCISE_FEEDBACK, findFeedback, formatDate, formatDuration } from '../store.js'
+import { WEIGHT_FEEDBACK, EXERCISE_FEEDBACK, findFeedback, formatDate, formatWorkoutDuration } from '../store.js'
 
 export default function WorkoutDetail({ data, setData, go, workoutId, back }) {
   // Torna da dove sei arrivato (Storico, Allenati o Recap)
@@ -60,7 +60,7 @@ export default function WorkoutDetail({ data, setData, go, workoutId, back }) {
       </button>
       <h1>{w.dayName}</h1>
       <p className="muted">
-        {w.programName} · {formatDuration(w.startedAt, w.finishedAt)}
+        {w.programName} · {formatWorkoutDuration(w, w.finishedAt)}
       </p>
       {w.autoClosed && <p className="muted small">{tr('Chiuso automaticamente dopo 10 minuti di inattività: la fine è l\'ultima attività registrata.', 'Closed automatically after 10 minutes of inactivity: the end is the last recorded activity.')}</p>}
 

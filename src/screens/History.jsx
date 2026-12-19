@@ -1,7 +1,7 @@
 import { tr, fmtDate } from '../i18n.js'
 import { useMemo, useState } from 'react'
 import { ChartLine, ChevronDown, Search, X, Dumbbell, FileDown } from 'lucide-react'
-import { formatDuration } from '../store.js'
+import { formatWorkoutDuration } from '../store.js'
 import { exName } from '../exercises.js'
 import { BackupReminder } from '../components.jsx'
 import HistoryAnalysis from './HistoryAnalysis.jsx'
@@ -217,7 +217,7 @@ export default function History({ data, setData, go, initial = {} }) {
                           <strong>{w.dayName}</strong>
                           <span className="muted small">
                             {!prog && programs.length > 1 && <>{w.programName} · </>}
-                            {tr('{0} serie', '{0} sets', [done])} · {formatDuration(w.startedAt, w.finishedAt)}
+                            {tr('{0} serie', '{0} sets', [done])} · {formatWorkoutDuration(w, w.finishedAt)}
                             {prog || programs.length === 1 ? <> · {exN === 1 ? tr('1 esercizio', '1 exercise') : tr('{0} esercizi', '{0} exercises', [exN])}</> : null}
                           </span>
                           {match && (
