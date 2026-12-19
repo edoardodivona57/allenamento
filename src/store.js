@@ -2,6 +2,7 @@ import { tr, locale, fmtDate } from './i18n.js'
 import { useCallback, useEffect, useState } from 'react'
 import { saveSnapshot, requestPersistence } from './autoBackup.js'
 import { initialSetsLog } from './techniques.js'
+import { activeMs } from './restGaps.js'
 
 const KEY = 'allenamento-data-v1'
 
@@ -271,10 +272,13 @@ export const RIR_OPTIONS = [
 export const formatDate = (iso) =>
   fmtDate(iso, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 
-export const formatDuration = (from, to) => {
-  const min = Math.round((new Date(to) - new Date(from)) / 60000)
+export const formatMinutes = (ms) => {
+  const min = Math.round(ms / 60000)
   return min < 60 ? `${min} min` : tr('{0} h {1} min', '{0} h {1} min', [Math.floor(min / 60), min % 60])
 }
+export const formatDuration = (from, to) => formatMinutes(new Date(to) - new Date(from))
+// Durata dell'allenamento senza le pause dimenticate (src/restGaps.js)
+export const formatWorkoutDuration = (w, to, live = false) => formatMinutes(activeMs(w, to, live))
 
 // Chiusura automatica: dopo 10 minuti senza attività l'allenamento si chiude.
 // La fine viene fissata all'ultima attività, così il tempo di inattività non conta.

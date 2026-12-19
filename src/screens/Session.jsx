@@ -9,7 +9,7 @@ import {
   findFeedback,
   lastPerformance,
   formatDate,
-  formatDuration,
+  formatWorkoutDuration,
   newExtraExercise,
 } from '../store.js'
 import { FbIcon, fbColor } from '../icons.jsx'
@@ -622,7 +622,7 @@ export default function Session({ data, setData, go }) {
           <div className="page-inner summary">
             <h2>{tr('Fine allenamento', 'Finish workout')}</h2>
             <p className="muted">
-              {doneSets} {tr('serie su', 'sets out of')} {allSets} {tr('completate ·', 'completed ·')} {formatDuration(w.startedAt, new Date().toISOString())}
+              {doneSets} {tr('serie su', 'sets out of')} {allSets} {tr('completate ·', 'completed ·')} {formatWorkoutDuration(w, new Date().toISOString(), true)}
             </p>
             <ul className="summary-list">
               {w.exercises.map((e, i) => {
