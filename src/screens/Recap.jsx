@@ -1,13 +1,8 @@
 import { tr, locale } from '../i18n.js'
-import { useState } from 'react'
-import { ChevronLeft, ChevronRight, Check } from 'lucide-react'
-import { SubHeader } from '../components.jsx'
+import { ChevronRight, Check } from 'lucide-react'
 import { muscleById } from '../exercises.js'
-import { InfoSheet, InfoBtn, Kpi } from './Analysis.jsx'
-import {
-  period, periodLabel, recap, recoveryStatus, mainMuscles, dayKey, addDays, weekdayIndex, dayStart,
-  WEEKDAYS, WEEKDAYS_LONG,
-} from '../recap.js'
+import { InfoBtn } from './Analysis.jsx'
+import { period, recap, mainMuscles, dayKey, addDays, weekdayIndex, dayStart, WEEKDAYS, WEEKDAYS_LONG } from '../recap.js'
 
 const mLabel = (id) => muscleById[id]?.label || id
 const num = (x, d = 1) => (Math.round(x * 10 ** d) / 10 ** d).toLocaleString(locale())
@@ -18,7 +13,7 @@ const sessionLabel = (w) => w.dayName || tr('Allenamento', 'Workout')
 
 // ---------- Striscia dei 7 giorni (usata sia nella card sia nel recap) ----------
 
-function WeekStrip({ from, days, onOpen, now = new Date() }) {
+export function WeekStrip({ from, days, onOpen, now = new Date() }) {
   const today = dayKey(now)
   return (
     <div className="wk-strip">
@@ -44,7 +39,7 @@ function WeekStrip({ from, days, onOpen, now = new Date() }) {
   )
 }
 
-function SessionRow({ w, onOpen }) {
+export function SessionRow({ w, onOpen }) {
   const t = new Date(w.startedAt)
   const mm = mainMuscles(w)
   return (
@@ -69,7 +64,7 @@ export function WeekCard({ history, go }) {
   const r = recap(history, p)
   const open = (w) => go('workout', { workoutId: w.id, back: { name: 'train' } })
   return (
-    <div className="card wk-card" role="button" tabIndex={0} onClick={() => go('recap')}>
+    <div className="card wk-card" role="button" tabIndex={0} onClick={() => go('history', { tab: 'analysis' })}>
       <div className="wk-head">
         <span className="eyebrow">{tr('Questa settimana', 'This week')}</span>
         <span className="wk-link">
@@ -84,7 +79,7 @@ export function WeekCard({ history, go }) {
 
 // ---------- Calendario del mese ----------
 
-function MonthGrid({ p, days, onOpen }) {
+export function MonthGrid({ p, days, onOpen }) {
   const lead = weekdayIndex(p.from)
   const n = Math.round((p.to - p.from) / 86400000)
   const today = dayKey(new Date())
@@ -112,9 +107,9 @@ function MonthGrid({ p, days, onOpen }) {
   )
 }
 
-// ---------- Schermata Recap ----------
+// ---------- Blocchi usati da Storico › Analisi ----------
 
-function RecoveryBars({ list, onInfo }) {
+export function RecoveryBars({ list, onInfo }) {
   return (
     <div className="card">
       <div className="card-title">
@@ -140,9 +135,9 @@ function RecoveryBars({ list, onInfo }) {
   )
 }
 
-const gapClass = (g) => (g == null ? '' : g < 2 ? 'short' : g > 4 ? 'long' : 'good')
+export const gapClass = (g) => (g == null ? '' : g < 2 ? 'short' : g > 4 ? 'long' : 'good')
 
-function MuscleTable({ r, month, onInfo }) {
+export function MuscleTable({ r, month, onInfo }) {
   return (
     <div className="card">
       <div className="card-title">
@@ -176,63 +171,5 @@ function MuscleTable({ r, month, onInfo }) {
         </div>
       )}
     </div>
-  )
-}
-
-export default function Recap({ data, go, initial = {} }) {
-  const [kind, setKind] = useState(initial.kind || 'week')
-  const [offset, setOffset] = useState(initial.offset || 0)
-  const open = (w) => go('workout', { workoutId: w.id, back: { name: 'recap', kind, offset } })
-  const [info, setInfo] = useState(null)
-  const p = period(kind, offset)
-  const r = recap(data.history, p)
-  const month = kind === 'month'
-  const rec = recoveryStatus(data.history)
-
-  return (
-    <>
-      <SubHeader title={tr("Recap", 'Recap')} onBack={() => go('train')} />
-      <div className="segmented">
-        {[['week', tr('Settimana', 'Week')], ['month', tr('Mese', 'Month')]].map(([k, l]) => (
-          <button key={k} className={kind === k ? 'on' : ''} onClick={() => (setKind(k), setOffset(0))}>{l}</button>
-        ))}
-      </div>
-      <div className="period-nav">
-        <button className="sq-btn" onClick={() => setOffset((o) => o + 1)} aria-label={tr("Periodo precedente", 'Previous period')}>
-          <ChevronLeft size={20} strokeWidth={2.2} aria-hidden />
-        </button>
-        <strong>{offset === 0 ? (month ? tr('Questo mese', 'This month') : tr('Questa settimana', 'This week')) : periodLabel(p)}</strong>
-        <button className="sq-btn" onClick={() => setOffset((o) => Math.max(0, o - 1))} disabled={offset === 0} aria-label={tr("Periodo successivo", 'Next period')}>
-          <ChevronRight size={20} strokeWidth={2.2} aria-hidden />
-        </button>
-      </div>
-      {offset === 0 && <p className="muted small center-text">{periodLabel(p)}</p>}
-
-      <div className="kpis">
-        <Kpi value={r.workouts.length} label={tr("Allenamenti", 'Workouts')} hint={month ? tr('{0} a settimana', '{0} per week', [num(r.workouts.length / r.weeks)]) : null} info="recapDays" onInfo={setInfo} />
-        <Kpi value={num(r.totalSets, 0)} label={month ? tr('Serie totali', 'Total sets') : tr('Serie', 'Sets')} hint={month ? tr('{0} a settimana', '{0} per week', [num(r.totalSets / r.weeks, 0)]) : null} info="muscleRest" onInfo={setInfo} />
-        <Kpi value={r.restDays} label={tr("Giorni di riposo", 'Rest days')} hint={tr('su {0} giorni', 'out of {0} days', [r.elapsedDays])} info="recapDays" onInfo={setInfo} />
-      </div>
-
-      <div className="card">
-        <div className="card-title">
-          <strong>{tr('Giorni di allenamento', 'Training days')}</strong>
-          <InfoBtn k="recapDays" onInfo={setInfo} />
-        </div>
-        {month ? <MonthGrid p={p} days={r.days} onOpen={open} /> : <WeekStrip from={p.from} days={r.days} onOpen={open} />}
-        {!month && r.workouts.length > 0 && (
-          <div className="wk-sessions">
-            {r.workouts.map((w) => (
-              <SessionRow key={w.id} w={w} onOpen={() => open(w)} />
-            ))}
-          </div>
-        )}
-      </div>
-
-      {!month && offset === 0 && <RecoveryBars list={rec} onInfo={setInfo} />}
-      <MuscleTable r={r} month={month} onInfo={setInfo} />
-
-      {info && <InfoSheet k={info} onClose={() => setInfo(null)} />}
-    </>
   )
 }

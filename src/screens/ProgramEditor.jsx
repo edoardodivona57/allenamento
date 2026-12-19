@@ -650,10 +650,7 @@ export default function ProgramEditor({ data, setData, go, programId }) {
           program={program}
           history={data.history}
           update={update}
-          bodyWeight={(() => {
-            const m = [...(data.measurements || [])].sort((a, b) => (a.date < b.date ? 1 : -1)).find((x) => Number(x.weight) > 0)
-            return m ? Number(m.weight) : null
-          })()}
+          go={go}
         />
       ) : (
       <>

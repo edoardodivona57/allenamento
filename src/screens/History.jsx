@@ -4,6 +4,7 @@ import { ChartLine, ChevronDown, Search, X, Dumbbell } from 'lucide-react'
 import { formatDuration } from '../store.js'
 import { exName } from '../exercises.js'
 import { BackupReminder } from '../components.jsx'
+import HistoryAnalysis from './HistoryAnalysis.jsx'
 
 const monthKey = (iso) => {
   const d = new Date(iso)
@@ -11,8 +12,9 @@ const monthKey = (iso) => {
 }
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
-export default function History({ data, setData, go }) {
-  const [prog, setProg] = useState(null) // nome programma filtrato
+export default function History({ data, setData, go, initial = {} }) {
+  const [tab, setTab] = useState(initial.tab === 'analysis' ? 'analysis' : 'list')
+  const [prog, setProg] = useState(initial.prog || null) // nome programma filtrato
   const [day, setDay] = useState(null) // nome giorno filtrato
   const [query, setQuery] = useState('')
   const [searching, setSearching] = useState(false)
@@ -61,7 +63,7 @@ export default function History({ data, setData, go }) {
     <>
       <header className="page-header hist-header">
         <h1>{tr('Storico', 'History')}</h1>
-        {history.length > 0 && (
+        {history.length > 0 && tab === 'list' && (
           <button
             className={`sq-btn${searching || q ? ' on' : ''}`}
             onClick={() => (searching ? (setSearching(false), setQuery('')) : setSearching(true))}
@@ -73,6 +75,34 @@ export default function History({ data, setData, go }) {
       </header>
 
       <BackupReminder data={data} setData={setData} />
+
+      {history.length > 0 && (
+        <div className="segmented">
+          <button className={tab === 'list' ? 'on' : ''} onClick={() => setTab('list')}>
+            {tr('Allenamenti', 'Workouts')}
+          </button>
+          <button className={tab === 'analysis' ? 'on' : ''} onClick={() => setTab('analysis')}>
+            {tr('Analisi', 'Analysis')}
+          </button>
+        </div>
+      )}
+
+      {tab === 'analysis' && history.length > 0 && (
+        <HistoryAnalysis
+          history={history}
+          programs={programs}
+          prog={prog}
+          setProg={(p) => (setProg(p), setDay(null))}
+          go={go}
+          initial={initial}
+          bodyWeight={(() => {
+            const m = [...(data.measurements || [])].sort((a, b) => (a.date < b.date ? 1 : -1)).find((x) => Number(x.weight) > 0)
+            return m ? Number(m.weight) : null
+          })()}
+        />
+      )}
+
+      {tab === 'list' && (<>
 
       {history.length === 0 && (
         <div className="empty-state">
@@ -194,6 +224,7 @@ export default function History({ data, setData, go }) {
           )
         })}
       </div>
+      </>)}
     </>
   )
 }
