@@ -84,7 +84,10 @@ export default function ShareSheet({ program, coachName = '', onClose }) {
     const to = email.trim().toLowerCase()
     if (!EMAIL_RE.test(to)) return setPriv({ state: 'error', error: tr('Scrivi un indirizzo email valido.', 'Enter a valid email address.') })
     const existing = shares.find((x) => x.email === to)
-    if (existing) return update(existing)
+    if (existing) {
+      if (existing.hash !== hash && !(await update(existing))) return
+      return setPriv({ state: 'done', email: to, url: privateUrl(existing.fileId) })
+    }
     setPriv({ state: 'working' })
     const file = programFile(program)
     const text = await file.text()
@@ -108,11 +111,14 @@ export default function ShareSheet({ program, coachName = '', onClose }) {
     try {
       await updateSharedFile(sh.fileId, text)
       saveShares(shares.map((x) => (x.email === sh.email ? { ...x, hash: hashOf(text), at: new Date().toISOString() } : x)))
+      setBusyEmail('')
+      return true
     } catch (e) {
       if (e.code === 404) saveShares(shares.filter((x) => x.email !== sh.email)) // file cancellato su Drive
       privFail(e)
     }
     setBusyEmail('')
+    return false
   }
   const unshare = async (sh) => {
     if (!confirm(tr('Togliere la scheda a {0}? Non potrà più scaricarla (quella già aggiunta nella sua app resta).', 'Remove the program from {0}? They won\'t be able to download it anymore (the copy already in their app stays).', [sh.email]))) return
@@ -307,15 +313,17 @@ export default function ShareSheet({ program, coachName = '', onClose }) {
                               <br />
                               <span className="muted">{sh.hash === hash ? tr('aggiornata', 'up to date') : tr('versione del {0}', 'version of {0}', [fmtDate(sh.at, { day: 'numeric', month: 'short' })])}</span>
                             </span>
-                            {sh.hash !== hash ? (
+                            {sh.hash !== hash && (
                               <button className="btn small" disabled={busyEmail === sh.email} onClick={() => update(sh)}>
                                 <RefreshCw size={14} strokeWidth={2.2} aria-hidden /> {tr('Aggiorna', 'Update')}
                               </button>
-                            ) : (
-                              <a className="btn small" href={mailHref(sh.email, privateUrl(sh.fileId))}>
-                                <Mail size={14} strokeWidth={2.2} aria-hidden /> {tr('Invito', 'Invite')}
-                              </a>
                             )}
+                            <a className="btn small" href={mailHref(sh.email, privateUrl(sh.fileId))}>
+                              <Mail size={14} strokeWidth={2.2} aria-hidden /> {tr('Mail', 'Email')}
+                            </a>
+                            <button className="btn small" onClick={() => sendLink(privateUrl(sh.fileId))}>
+                              <Share size={14} strokeWidth={2.2} aria-hidden /> {tr('Altre app', 'Other apps')}
+                            </button>
                             <button className="btn small" disabled={busyEmail === sh.email} onClick={() => unshare(sh)}>
                               {tr('Togli', 'Remove')}
                             </button>
